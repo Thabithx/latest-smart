@@ -15,6 +15,40 @@ const daysAgo = (d) => new Date(now - d * 86400000).toISOString();
 
 const products = [
    {
+      _id: 'dev-prod-tank-flow',
+      name: 'Let With The Flow Acid-Wash Tank',
+      slug: 'let-with-the-flow-acid-wash-tank',
+      description: 'Mineral-dyed charcoal sleeveless muscle tank crafted from heavyweight combed cotton with ribbed crew neckline, deep raw-edge armholes, left-chest emblem, and full distressed typographic back print.',
+      material: '100% Mineral-Dyed Cotton Jersey (300GSM)',
+      price: 4900,
+      salePrice: 0,
+      stock: 36,
+      categories: [categories[0], categories[1], categories[2]],
+      category: categories[2],
+      images: ['/images/products/flow-tank-front.svg', '/images/products/flow-tank-back.svg'],
+      colors: ['Charcoal', 'Obsidian'],
+      sizes: ['S', 'M', 'L', 'XL'],
+      variants: [
+         { size: 'S', stock: 8 },
+         { size: 'M', stock: 12 },
+         { size: 'L', stock: 10 },
+         { size: 'XL', stock: 6 }
+      ],
+      rating: 5.0,
+      numReviews: 19,
+      reviews: [
+         {
+            _id: 'rev-flow-1',
+            name: 'Nadeesha K.',
+            rating: 5,
+            comment: 'The acid-wash charcoal texture and back print look crazy clean in person. Fits relaxed around the shoulders.',
+            isVerified: true,
+            createdAt: daysAgo(1)
+         }
+      ],
+      createdAt: daysAgo(0)
+   },
+   {
       _id: 'dev-prod-tee-obsidian',
       name: 'Obsidian 320GSM Boxy Tee',
       slug: 'obsidian-320gsm-boxy-tee',

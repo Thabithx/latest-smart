@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import * as THREE from 'three';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ArrowUpRight, MoveHorizontal } from 'lucide-react';
+import { motion as Motion } from 'framer-motion';
+import { ChevronLeft, ChevronRight, ArrowUpRight, MoveHorizontal, RotateCw, Plus, Check } from 'lucide-react';
 import { buildShowroomGarments } from './HeroGarmentModels';
 import { HeroFallbackShowroom } from './HeroFallbackShowroom';
+import { useCart } from '../../context/CartContext';
 import { cn } from '../../utils/cn';
 
 const GARMENT_SPACES = 2.65;
+const DEFAULT_INDEX = 2; // Let With The Flow 3D Tank center stage
 
 function canUseWebGL() {
    try {
@@ -19,61 +22,65 @@ function canUseWebGL() {
 
 export default function Hero3DShowroom({ products = [] }) {
    const navigate = useNavigate();
+   const { addToCart } = useCart();
    const mountRef = useRef(null);
    const containerRef = useRef(null);
 
    const [webglOk, setWebglOk] = useState(() => canUseWebGL());
-   const [activeIndex, setActiveIndex] = useState(2);
+   const [activeIndex, setActiveIndex] = useState(DEFAULT_INDEX);
+   const [isBackView, setIsBackView] = useState(false);
    const [isDraggingUI, setIsDraggingUI] = useState(false);
+   const [quickAddedId, setQuickAddedId] = useState('');
 
    const showroomCatalog = useMemo(() => {
       const findMatch = (targetCategory, keywords) => {
          const catLower = targetCategory.toLowerCase();
          let found = products.find((p) =>
-            p.categories?.some((c) => c.name?.toLowerCase() === catLower) ||
-            p.category?.name?.toLowerCase() === catLower
+            keywords.some((kw) => (p.name || '').toLowerCase().includes(kw))
          );
          if (!found) {
-            found = products.find((p) => {
-               const name = (p.name || '').toLowerCase();
-               return keywords.some((kw) => name.includes(kw));
-            });
+            found = products.find((p) =>
+               p.categories?.some((c) => c.name?.toLowerCase() === catLower) ||
+               p.category?.name?.toLowerCase() === catLower
+            );
          }
          if (found) {
-            const effectivePrice = found.salePrice > 0 ? found.salePrice : found.price;
             return {
+               product: found,
                productId: found._id,
                title: found.name,
-               price: `LKR ${effectivePrice.toLocaleString()}`,
                image: found.images?.[0],
                href: `/products/${found._id}`
             };
          }
          return {
+            product: null,
             productId: null,
             href: `/products?category=${encodeURIComponent(catLower)}`
          };
       };
 
       return [
-         { id: 'tee', defaultTitle: 'Obsidian 320GSM Boxy Tee', category: 'T-Shirts', defaultPrice: 'LKR 5,800', tag: 'Essential Drop', fallbackImg: '/images/products/tee-black.jpg', ...findMatch('T-Shirts', ['tee', 't-shirt']) },
-         { id: 'shirt', defaultTitle: 'Atelier Camp Overshirt', category: 'Shirts', defaultPrice: 'LKR 8,400', tag: 'Tailored Layer', fallbackImg: '/images/products/shirt-bone.svg', ...findMatch('Shirts', ['overshirt', 'camp-collar']) },
-         { id: 'hoodie', defaultTitle: 'Crimson Signature Hoodie', category: 'Hoodies', defaultPrice: 'LKR 10,900', tag: 'Signature Piece', fallbackImg: '/images/products/hoodie-crimson.jpg', ...findMatch('Hoodies', ['hoodie', 'fleece']) },
-         { id: 'jacket', defaultTitle: 'Stealth Bomber Jacket', category: 'Jackets', defaultPrice: 'LKR 18,500', tag: 'New Arrival', fallbackImg: '/images/products/jacket-black.svg', ...findMatch('Jackets', ['jacket', 'bomber']) },
-         { id: 'polo', defaultTitle: 'Merino Blend Knit Polo', category: 'Premium Polos', defaultPrice: 'LKR 7,500', tag: 'Fine Knit', fallbackImg: '/images/products/polo-charcoal.svg', ...findMatch('Premium Polos', ['polo', 'knit']) }
+         { id: 'tee', defaultTitle: 'Obsidian 320GSM Boxy Tee', category: 'T-Shirts', tag: '320GSM Cotton', fallbackImg: '/images/products/tee-black.jpg', ...findMatch('T-Shirts', ['boxy tee', 'obsidian 320gsm']) },
+         { id: 'shirt', defaultTitle: 'Atelier Camp-Collar Overshirt', category: 'Shirts', tag: 'Japanese Twill', fallbackImg: '/images/products/shirt-bone.svg', ...findMatch('Shirts', ['overshirt', 'camp-collar']) },
+         { id: 'tank', defaultTitle: 'Let With The Flow Acid-Wash Tank', category: 'Tanks', tag: 'Featured 3D Scan', fallbackImg: '/images/products/flow-tank-front.svg', ...findMatch('T-Shirts', ['flow', 'tank', 'sleeveless']) },
+         { id: 'hoodie', defaultTitle: 'Crimson Signature Fleece Hoodie', category: 'Hoodies', tag: '480GSM Fleece', fallbackImg: '/images/products/hoodie-crimson.jpg', ...findMatch('Hoodies', ['hoodie', 'fleece']) },
+         { id: 'jacket', defaultTitle: 'Stealth Technical Bomber Jacket', category: 'Jackets', tag: 'Outerwear', fallbackImg: '/images/products/jacket-black.svg', ...findMatch('Jackets', ['jacket', 'bomber']) },
+         { id: 'polo', defaultTitle: 'Merino Blend Knit Polo', category: 'Polos', tag: 'Fine Knit', fallbackImg: '/images/products/polo-charcoal.svg', ...findMatch('Premium Polos', ['polo', 'knit']) }
       ].map((item) => ({
          ...item,
          title: item.title || item.defaultTitle,
-         price: item.price || item.defaultPrice,
          image: item.image || item.fallbackImg
       }));
    }, [products]);
 
+   const itemCount = showroomCatalog.length;
+
    const stateRef = useRef({
-      railX: 2 * GARMENT_SPACES,
-      targetRailX: 2 * GARMENT_SPACES,
-      railVel: 0,
-      activeIdx: 2,
+      railX: DEFAULT_INDEX * GARMENT_SPACES,
+      targetRailX: DEFAULT_INDEX * GARMENT_SPACES,
+      activeIdx: DEFAULT_INDEX,
+      flipRotation: 0,
       isDragging: false,
       dragAxisLocked: null,
       startX: 0,
@@ -87,20 +94,43 @@ export default function Hero3DShowroom({ products = [] }) {
    });
 
    const selectIndex = useCallback((idx) => {
-      const clamped = Math.max(0, Math.min(4, idx));
+      const clamped = Math.max(0, Math.min(itemCount - 1, idx));
       stateRef.current.activeIdx = clamped;
       stateRef.current.targetRailX = clamped * GARMENT_SPACES;
+      stateRef.current.flipRotation = 0;
+      setIsBackView(false);
       setActiveIndex(clamped);
-   }, []);
+   }, [itemCount]);
 
    const stepIndex = useCallback((delta) => {
-      const next = (stateRef.current.activeIdx + delta + 5) % 5;
+      const next = (stateRef.current.activeIdx + delta + itemCount) % itemCount;
       selectIndex(next);
-   }, [selectIndex]);
+   }, [selectIndex, itemCount]);
+
+   const toggleBackView = useCallback(() => {
+      setIsBackView((prev) => {
+         const next = !prev;
+         stateRef.current.flipRotation = next ? Math.PI : 0;
+         return next;
+      });
+   }, []);
 
    const handleNavigateToGarment = useCallback((item) => {
       navigate(item.href);
    }, [navigate]);
+
+   const handleQuickAddActive = async (item) => {
+      if (!item?.product) {
+         navigate(item.href);
+         return;
+      }
+      const sizes = item.product.sizes || ['M'];
+      const defaultSize = sizes.includes('M') ? 'M' : sizes[0];
+      const defaultColor = item.product.colors?.[0] || 'Charcoal';
+      await addToCart(item.product, 1, defaultSize, defaultColor, { openDrawer: true });
+      setQuickAddedId(item.id);
+      setTimeout(() => setQuickAddedId(''), 1800);
+   };
 
    useEffect(() => {
       if (!webglOk || !mountRef.current || !containerRef.current) return;
@@ -124,57 +154,74 @@ export default function Hero3DShowroom({ products = [] }) {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(mount.clientWidth, mount.clientHeight);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.18;
+      renderer.toneMappingExposure = 1.28;
       mount.innerHTML = '';
       mount.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
 
-      const camera = new THREE.PerspectiveCamera(38, mount.clientWidth / mount.clientHeight, 0.1, 40);
+      const camera = new THREE.PerspectiveCamera(36, mount.clientWidth / mount.clientHeight, 0.1, 45);
       const updateCameraForViewport = () => {
          const w = mount.clientWidth || window.innerWidth;
          const h = mount.clientHeight || window.innerHeight;
          camera.aspect = w / h;
-         camera.position.set(0, 0.18, w < 640 ? 6.1 : w < 1024 ? 5.5 : 5.0);
+         camera.position.set(0, 0.22, w < 640 ? 5.95 : w < 1024 ? 5.35 : 4.85);
          camera.updateProjectionMatrix();
          renderer.setSize(w, h);
       };
       updateCameraForViewport();
 
-      const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+      // Studio boutique lighting tuned for dark charcoal textiles & sculpted matte hangers
+      const ambient = new THREE.AmbientLight(0xffffff, 0.92);
       scene.add(ambient);
 
-      const keyLight = new THREE.DirectionalLight(0xfff8f2, 2.1);
-      keyLight.position.set(2.2, 4.5, 4.2);
+      const keyLight = new THREE.DirectionalLight(0xfff9f3, 2.25);
+      keyLight.position.set(2.4, 4.4, 4.4);
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xd4d8e8, 0.95);
-      fillLight.position.set(-4.0, 1.5, 3.0);
+      const fillLight = new THREE.DirectionalLight(0xdbe2f4, 1.15);
+      fillLight.position.set(-4.0, 1.6, 3.2);
       scene.add(fillLight);
 
-      const rimLight = new THREE.SpotLight(0xD71920, 4.5, 14, Math.PI / 3.5, 0.65, 1.2);
-      rimLight.position.set(0, 2.8, -2.5);
+      const frontSoftLight = new THREE.DirectionalLight(0xffffff, 0.72);
+      frontSoftLight.position.set(0, -0.3, 4.5);
+      scene.add(frontSoftLight);
+
+      const rimLight = new THREE.SpotLight(0xD71920, 4.2, 16, Math.PI / 3.4, 0.7, 1.1);
+      rimLight.position.set(0, 2.9, -2.7);
       scene.add(rimLight);
 
-      const focusSpot = new THREE.SpotLight(0xffffff, 5.2, 12, Math.PI / 5.2, 0.55, 1.0);
-      focusSpot.position.set(0, 3.4, 2.8);
+      const focusSpot = new THREE.SpotLight(0xffffff, 5.6, 13, Math.PI / 4.8, 0.58, 1.0);
+      focusSpot.position.set(0, 3.5, 2.9);
       scene.add(focusSpot);
 
+      // Architectural brushed-steel hanging rail & ceiling support rods
       const railGroup = new THREE.Group();
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0xb4b6be, metalness: 0.9, roughness: 0.2 });
+
       const railBar = new THREE.Mesh(
-         new THREE.CylinderGeometry(0.032, 0.032, 16, 20),
-         new THREE.MeshStandardMaterial({ color: 0xa1a1aa, metalness: 0.9, roughness: 0.22 })
+         new THREE.CylinderGeometry(0.028, 0.028, 22, 24),
+         steelMat
       );
       railBar.rotation.z = Math.PI / 2;
       railBar.position.y = 1.48;
       railGroup.add(railBar);
 
+      [-2.2, 5.5, 13.5].forEach((rx) => {
+         const dropRod = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.016, 0.016, 1.8, 12),
+            steelMat
+         );
+         dropRod.position.set(rx, 2.38, 0);
+         railGroup.add(dropRod);
+      });
+
       const floorRing = new THREE.Mesh(
-         new THREE.RingGeometry(0.68, 0.71, 48),
-         new THREE.MeshBasicMaterial({ color: 0xD71920, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+         new THREE.RingGeometry(0.62, 0.645, 56),
+         new THREE.MeshBasicMaterial({ color: 0xD71920, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
       );
       floorRing.rotation.x = -Math.PI / 2;
-      floorRing.position.set(0, -0.92, 0);
+      floorRing.position.set(0, -0.94, 0);
       scene.add(floorRing);
 
       const garments = buildShowroomGarments();
@@ -296,29 +343,29 @@ export default function Hero3DShowroom({ products = [] }) {
             const distFromCenter = Math.abs(worldX);
             const isActive = idx === st.activeIdx;
 
-            const targetScale = isActive ? 1.07 : THREE.MathUtils.clamp(1.0 - distFromCenter * 0.055, 0.84, 0.96);
-            const targetZ = isActive ? 0.32 : -Math.min(0.45, distFromCenter * 0.14);
+            const targetScale = isActive ? 1.09 : THREE.MathUtils.clamp(1.0 - distFromCenter * 0.06, 0.82, 0.94);
+            const targetZ = isActive ? 0.36 : -Math.min(0.48, distFromCenter * 0.15);
             g.group.scale.setScalar(THREE.MathUtils.lerp(g.group.scale.x, targetScale, 0.12));
             g.group.position.z = THREE.MathUtils.lerp(g.group.position.z, targetZ, 0.12);
 
             if (!st.reducedMotion) {
-               const swingForce = -railVelocity * 0.025 - g.physics.swingAngle * 24 - g.physics.swingVel * 4.2;
+               const swingForce = -railVelocity * 0.024 - g.physics.swingAngle * 24 - g.physics.swingVel * 4.2;
                g.physics.swingVel += swingForce * dt;
-               g.physics.swingAngle = THREE.MathUtils.clamp(g.physics.swingAngle + g.physics.swingVel * dt, -0.28, 0.28);
+               g.physics.swingAngle = THREE.MathUtils.clamp(g.physics.swingAngle + g.physics.swingVel * dt, -0.26, 0.26);
 
-               const idleSway = Math.sin(now * 0.0014 + idx * 1.4) * 0.015;
+               const idleSway = Math.sin(now * 0.0014 + idx * 1.4) * 0.012;
                g.group.rotation.z = g.physics.swingAngle + idleSway;
 
-               const targetTwist = isActive ? st.hoverX * 0.28 + Math.sin(now * 0.0011) * 0.06 : 0;
-               g.group.rotation.y = THREE.MathUtils.lerp(g.group.rotation.y, targetTwist, 0.08);
+               const baseSpin = isActive ? st.flipRotation : 0;
+               const targetTwist = baseSpin + (isActive ? st.hoverX * 0.34 + Math.sin(now * 0.0011) * 0.05 : 0);
+               g.group.rotation.y = THREE.MathUtils.lerp(g.group.rotation.y, targetTwist, 0.09);
             } else {
                g.group.rotation.z = 0;
-               g.group.rotation.y = isActive ? 0.06 : 0;
+               g.group.rotation.y = isActive ? st.flipRotation : 0;
             }
          });
 
-         floorRing.material.opacity = st.isDragging ? 0.28 : 0.55;
-
+         floorRing.material.opacity = st.isDragging ? 0.22 : 0.45;
          renderer.render(scene, camera);
       };
 
@@ -336,61 +383,67 @@ export default function Hero3DShowroom({ products = [] }) {
       };
    }, [webglOk, navigate, selectIndex, showroomCatalog]);
 
-   const activeItem = showroomCatalog[activeIndex] || showroomCatalog[2];
+   const activeItem = showroomCatalog[activeIndex] || showroomCatalog[DEFAULT_INDEX];
 
    return (
       <section
          ref={containerRef}
          aria-label="Interactive 3D Clothing Showroom"
-         className="relative w-full min-h-[calc(100dvh-11.5rem)] md:min-h-[86dvh] bg-[#080808] overflow-hidden flex flex-col justify-between border-b border-white/10 select-none"
+         className="relative w-full min-h-[calc(100dvh-10rem)] md:min-h-[86dvh] bg-[#141414] overflow-hidden flex flex-col justify-between border-b border-white/12 select-none"
       >
+         {/* Soft Seamless Studio Stage Illumination fading into #1C1C1C */}
          <div
             aria-hidden="true"
             className="absolute inset-0 pointer-events-none"
             style={{
-               background: 'radial-gradient(circle at 50% 44%, rgba(255,255,255,0.055) 0%, rgba(8,8,8,0) 62%)'
+               background:
+                  'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.06) 0%, rgba(28,28,28,0) 64%), linear-gradient(to bottom, #141414 0%, #171717 65%, #1C1C1C 100%)'
             }}
          />
 
+         {/* Oversized Editorial Backdrop Typography */}
          <div
             aria-hidden="true"
             className="absolute inset-0 flex items-center justify-center pointer-events-none px-4 text-center z-0 overflow-hidden"
          >
-            <h1 className="font-black tracking-tighter leading-[0.88] text-white/[0.08] uppercase text-[clamp(3.1rem,11vw,9.5rem)] max-w-[14ch]">
+            <h1 className="font-black tracking-tighter leading-[0.88] text-white/[0.06] uppercase text-[clamp(3rem,10.5vw,9.2rem)] max-w-[14ch]">
                Wear your confidence<span className="text-[#D71920]/60">.</span>
             </h1>
          </div>
 
-         <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-8 pt-5 sm:pt-7 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-               <span className="w-2 h-2 rounded-full bg-[#D71920]" />
-               <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/75">
-                  Digital Showroom
+         {/* Minimal Flush Top Bar */}
+         <div className="relative z-10 w-full px-3 sm:px-5 pt-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+               <span className="w-1.5 h-1.5 bg-[#D71920]" />
+               <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/65">
+                  3D Showroom
                </span>
             </div>
-            <div className="hidden sm:flex items-center gap-2 text-[11px] font-medium text-white/50">
-               <MoveHorizontal size={14} />
-               <span>Drag rack or tap any garment</span>
+            <div className="hidden sm:flex items-center gap-2 text-[11px] text-white/45">
+               <MoveHorizontal size={13} />
+               <span>Drag rail · Spin garment · Tap to open</span>
             </div>
          </div>
 
-         <div className="relative z-10 flex-1 w-full min-h-[290px] sm:min-h-[420px] flex items-center justify-center">
+         {/* Main 3D Stage */}
+         <div className="relative z-10 flex-1 w-full min-h-[300px] sm:min-h-[430px] flex items-center justify-center">
             {webglOk ? (
                <div
                   ref={mountRef}
                   role="region"
                   tabIndex={0}
-                  aria-label="3D Garment Rack. Use left and right arrow keys to switch garments, or press Enter to view selected item."
+                  aria-label="3D Garment Rack. Use Left/Right arrows to switch items, R to flip front or back, Enter to view item."
                   onKeyDown={(e) => {
                      if (e.key === 'ArrowLeft') { e.preventDefault(); stepIndex(-1); }
                      if (e.key === 'ArrowRight') { e.preventDefault(); stepIndex(1); }
+                     if (e.key === 'r' || e.key === 'R') { e.preventDefault(); toggleBackView(); }
                      if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
                         handleNavigateToGarment(activeItem);
                      }
                   }}
                   className={cn(
-                     "w-full h-[38dvh] sm:h-[52dvh] md:h-[60dvh] touch-pan-y outline-none",
+                     "w-full h-[40dvh] sm:h-[54dvh] md:h-[62dvh] touch-pan-y outline-none",
                      isDraggingUI ? "cursor-grabbing" : "cursor-grab"
                   )}
                />
@@ -402,9 +455,11 @@ export default function Hero3DShowroom({ products = [] }) {
             )}
          </div>
 
+         {/* Minimal Architectural Bottom Controls (Boxed, Zero Clutter) */}
          {webglOk && (
-            <div className="relative z-20 max-w-7xl w-full mx-auto px-3 sm:px-8 pb-4 sm:pb-8 flex flex-col items-center gap-3 sm:gap-4">
-               <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full no-scrollbar py-0.5">
+            <div className="relative z-20 w-full px-3 sm:px-5 pb-4 sm:pb-6 flex flex-col items-center gap-3">
+               {/* Piece Selector Strip */}
+               <div className="flex items-center gap-1 overflow-x-auto max-w-full no-scrollbar border-b border-white/10">
                   {showroomCatalog.map((item, idx) => {
                      const isCurrent = idx === activeIndex;
                      return (
@@ -414,57 +469,98 @@ export default function Hero3DShowroom({ products = [] }) {
                            onClick={() => selectIndex(idx)}
                            aria-current={isCurrent ? 'true' : undefined}
                            className={cn(
-                              "px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider whitespace-nowrap transition-colors min-h-[34px] sm:min-h-[36px]",
-                              isCurrent
-                                 ? "bg-white text-[#080808]"
-                                 : "bg-[#171717]/90 text-white/60 hover:text-white border border-white/10"
+                              "relative px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] whitespace-nowrap transition-colors",
+                              isCurrent ? "text-white" : "text-white/45 hover:text-white/80"
                            )}
                         >
                            {item.category}
+                           {isCurrent && (
+                              <Motion.span
+                                 layoutId="heroRackActiveUnderline"
+                                 transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                                 className="absolute inset-x-3 bottom-0 h-[1.5px] bg-[#D71920]"
+                              />
+                           )}
                         </button>
                      );
                   })}
                </div>
 
-               <div className="w-full max-w-xl bg-[#171717]/95 backdrop-blur-md border border-white/15 rounded-2xl p-2.5 sm:p-4 flex items-center justify-between gap-2 sm:gap-3 shadow-2xl">
+               {/* Boxed Control Dock */}
+               <div className="w-full max-w-2xl bg-[#181818]/95 backdrop-blur-md border border-white/12 flex items-stretch divide-x divide-white/12">
                   <button
                      type="button"
                      onClick={() => stepIndex(-1)}
                      aria-label="Previous garment"
-                     className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-white/5 hover:bg-white/15 text-white flex items-center justify-center shrink-0 transition-colors"
+                     className="w-11 sm:w-12 bg-[#161616] hover:bg-[#222222] text-white/75 hover:text-white flex items-center justify-center shrink-0 transition-colors"
                   >
-                     <ChevronLeft size={17} />
+                     <ChevronLeft size={16} />
                   </button>
 
                   <button
                      type="button"
                      onClick={() => handleNavigateToGarment(activeItem)}
-                     className="flex-1 min-w-0 flex items-center gap-3 text-left group"
+                     className="flex-1 min-w-0 px-3 sm:px-4 py-2.5 flex items-center gap-3 text-left hover:bg-[#1E1E1E] transition-colors"
                   >
                      <img
                         src={activeItem.image}
                         alt={activeItem.title}
-                        className="hidden sm:block w-11 h-14 object-cover rounded-lg border border-white/10 shrink-0 bg-[#080808]"
+                        className="hidden sm:block w-10 h-12 object-cover border border-white/10 shrink-0 bg-[#141414]"
                      />
                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                           <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#D71920]">
-                              {activeItem.tag}
-                           </span>
-                        </div>
-                        <p className="text-xs sm:text-base font-bold text-white truncate group-hover:text-white/80">
+                        <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D71920]">
+                           {activeItem.tag}
+                        </span>
+                        <p className="text-xs sm:text-sm font-medium text-white truncate mt-0.5">
                            {activeItem.title}
                         </p>
-                        <p className="text-[11px] sm:text-xs font-semibold text-white/65">{activeItem.price}</p>
                      </div>
                   </button>
 
+                  {/* 180° Front/Back Inspection Button */}
+                  <button
+                     type="button"
+                     onClick={toggleBackView}
+                     aria-pressed={isBackView}
+                     title="Flip garment front / back"
+                     className={cn(
+                        "px-3 sm:px-3.5 text-[11px] font-medium uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition-colors",
+                        isBackView
+                           ? "bg-white text-[#1C1C1C]"
+                           : "bg-[#161616] text-white/75 hover:text-white hover:bg-[#222222]"
+                     )}
+                  >
+                     <RotateCw size={13} className={cn("transition-transform duration-300", isBackView && "rotate-180")} />
+                     <span className="hidden xs:inline">{isBackView ? 'Front' : 'Back'}</span>
+                  </button>
+
+                  {/* 1-Tap Quick Add from Hero */}
+                  {activeItem.product && (
+                     <button
+                        type="button"
+                        onClick={() => handleQuickAddActive(activeItem)}
+                        aria-label={`Quick add ${activeItem.title}`}
+                        className="px-3 sm:px-4 bg-[#161616] hover:bg-white hover:text-[#1C1C1C] text-white text-[11px] font-medium uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition-colors"
+                     >
+                        {quickAddedId === activeItem.id ? (
+                           <>
+                              <Check size={13} className="text-[#D71920]" /> Added
+                           </>
+                        ) : (
+                           <>
+                              <Plus size={13} /> Bag
+                           </>
+                        )}
+                     </button>
+                  )}
+
+                  {/* Open Piece Details */}
                   <button
                      type="button"
                      onClick={() => handleNavigateToGarment(activeItem)}
-                     className="px-3 sm:px-5 min-h-[40px] sm:min-h-[44px] rounded-xl bg-[#D71920] hover:bg-[#B8141A] text-white text-[11px] sm:text-xs font-bold uppercase tracking-wider flex items-center gap-1 shrink-0 transition-colors"
+                     className="px-3.5 sm:px-5 bg-[#D71920] hover:bg-[#B8141A] text-white text-[11px] font-semibold uppercase tracking-[0.14em] flex items-center gap-1 shrink-0 transition-colors"
                   >
-                     <span>Shop</span>
+                     <span>View</span>
                      <ArrowUpRight size={14} />
                   </button>
 
@@ -472,9 +568,9 @@ export default function Hero3DShowroom({ products = [] }) {
                      type="button"
                      onClick={() => stepIndex(1)}
                      aria-label="Next garment"
-                     className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-white/5 hover:bg-white/15 text-white flex items-center justify-center shrink-0 transition-colors"
+                     className="w-11 sm:w-12 bg-[#161616] hover:bg-[#222222] text-white/75 hover:text-white flex items-center justify-center shrink-0 transition-colors"
                   >
-                     <ChevronRight size={17} />
+                     <ChevronRight size={16} />
                   </button>
                </div>
             </div>

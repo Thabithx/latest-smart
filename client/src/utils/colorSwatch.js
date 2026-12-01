@@ -42,6 +42,7 @@ export function getColorHex(name) {
 
 export function getProductFallbackImage(product) {
   const name = (product?.name || '').toLowerCase();
+  if (name.includes('tank') || name.includes('flow') || name.includes('sleeveless')) return '/images/products/flow-tank-front.svg';
   if (name.includes('hoodie')) return '/images/products/hoodie-crimson.jpg';
   if (name.includes('shirt') && !name.includes('t-shirt') && !name.includes('tee')) return '/images/products/shirt-bone.svg';
   if (name.includes('jacket') || name.includes('bomber') || name.includes('coat')) return '/images/products/jacket-black.svg';

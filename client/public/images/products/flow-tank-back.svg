@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800">
+  <defs>
+    <radialGradient id="acidWashBack" cx="50%" cy="46%" r="60%">
+      <stop offset="0%" stop-color="#3c3f45"/>
+      <stop offset="55%" stop-color="#2b2d31"/>
+      <stop offset="100%" stop-color="#1e2023"/>
+    </radialGradient>
+    <linearGradient id="hangerBlackBack" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#292a2e"/>
+      <stop offset="100%" stop-color="#101114"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="#141414"/>
+
+  <!-- Hanger -->
+  <path d="M300 105 C300 72, 336 72, 332 98 C330 112, 300 120, 300 140" fill="none" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>
+  <rect x="293" y="138" width="14" height="12" rx="2" fill="#27272a"/>
+  <path d="M300 148 L152 204 C140 209, 144 226, 158 224 L250 202 C272 197, 328 197, 350 202 L442 224 C456 226, 460 209, 448 204 Z" fill="url(#hangerBlackBack)" stroke="#3f3f46" stroke-width="1.5"/>
+
+  <!-- Back Tank Silhouette -->
+  <path d="M214 198 C242 220, 358 220, 386 198 L414 210 C395 275, 412 355, 434 398 L442 668 C395 680, 205 680, 158 668 L166 398 C188 355, 205 275, 186 210 Z" fill="url(#acidWashBack)" stroke="#40434a" stroke-width="2"/>
+  <path d="M214 198 C242 220, 358 220, 386 198" fill="none" stroke="#202226" stroke-width="9"/>
+  <path d="M186 210 C205 275, 188 355, 166 398" fill="none" stroke="#1f2125" stroke-width="8"/>
+  <path d="M414 210 C395 275, 412 355, 434 398" fill="none" stroke="#1f2125" stroke-width="8"/>
+
+  <!-- Full Back Graphic -->
+  <g transform="translate(300, 316)" text-anchor="middle" fill="#f4f4f5" font-family="sans-serif">
+    <text x="0" y="0" font-size="11" font-weight="700" letter-spacing="1.6" opacity="0.9">AHEAD</text>
+    <text x="0" y="16" font-size="10.5" font-weight="700" letter-spacing="1.1" opacity="0.88">THE HOPE IS EVERYING</text>
+    <text x="0" y="54" font-size="34" font-weight="900" letter-spacing="2" fill="none" stroke="#f4f4f5" stroke-width="1.4">LET WITH</text>
+    <text x="0" y="96" font-size="40" font-weight="900" font-style="italic" letter-spacing="1">THE FLOW</text>
+    <ellipse cx="0" cy="116" rx="22" ry="9" fill="#f4f4f5"/>
+    <text x="0" y="119" font-size="8" font-weight="900" fill="#1c1c1c">8 OFF</text>
+    <text x="0" y="140" font-size="6.5" font-weight="600" letter-spacing="0.8" opacity="0.75">YOU MAKE YOUR OWN OPPORTUNITIES</text>
+    <text x="0" y="150" font-size="5.5" font-weight="500" letter-spacing="0.5" opacity="0.65">LONGITUDE 120.21551 · DIMENSION 30.25308</text>
+    <text x="0" y="164" font-size="6" font-weight="600" letter-spacing="0.8" opacity="0.75">THE BEST IS YET TO COME</text>
+  </g>
+</svg>

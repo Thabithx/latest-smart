@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /**
  * Generates a subtle procedural woven fabric bump/roughness texture on canvas
@@ -171,69 +172,209 @@ function addSleeveWithShoulderCap(group, mat, opts) {
 }
 
 /**
- * Builds a realistic matte-obsidian + brushed-steel hanger with hook.
+ * Builds the contoured wide matte-black retail boutique hanger from the uploaded photo,
+ * featuring a curved dark wire hook, cylindrical swivel collar, and wide beveled shoulder body.
  */
-function createRealisticHanger(steelMat, woodMat) {
+function createRealisticHanger(steelMat, bodyMat, { shoulderSpan = 0.68, showHangtag = false } = {}) {
    const hangerGroup = new THREE.Group();
 
+   // 1. Curved metal top hook looping onto the showroom bar at y = 0
    const hookCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.05, -0.02),
-      new THREE.Vector3(0.055, 0.04, 0),
-      new THREE.Vector3(0.055, -0.02, 0),
-      new THREE.Vector3(0, -0.08, 0),
+      new THREE.Vector3(0, 0.055, -0.02),
+      new THREE.Vector3(0.055, 0.042, 0),
+      new THREE.Vector3(0.055, -0.025, 0),
+      new THREE.Vector3(0, -0.095, 0),
       new THREE.Vector3(0, -0.22, 0)
    ]);
-   const hookGeo = new THREE.TubeGeometry(hookCurve, 24, 0.015, 12, false);
-   const hookMesh = new THREE.Mesh(hookGeo, steelMat);
-   hangerGroup.add(hookMesh);
+   const hookGeo = new THREE.TubeGeometry(hookCurve, 28, 0.014, 12, false);
+   hangerGroup.add(new THREE.Mesh(hookGeo, steelMat));
 
+   // 2. Swivel neck collar boss
    const ferrule = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.024, 0.028, 0.055, 16),
-      steelMat
+      new THREE.CylinderGeometry(0.025, 0.032, 0.06, 16),
+      bodyMat
    );
    ferrule.position.set(0, -0.22, 0);
    hangerGroup.add(ferrule);
 
-   const armCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.74, -0.46, 0.02),
-      new THREE.Vector3(-0.42, -0.32, 0.03),
-      new THREE.Vector3(0, -0.25, 0),
-      new THREE.Vector3(0.42, -0.32, 0.03),
-      new THREE.Vector3(0.74, -0.46, 0.02)
-   ]);
-   const armGeo = new THREE.TubeGeometry(armCurve, 28, 0.028, 12, false);
-   const armMesh = new THREE.Mesh(armGeo, woodMat);
-   hangerGroup.add(armMesh);
+   // 3. Sculpted wide contoured polymer shoulder fin (matching retail hanger photo)
+   const halfSpan = shoulderSpan;
+   const finShape = new THREE.Shape();
+   finShape.moveTo(-halfSpan, -0.45);
+   finShape.quadraticCurveTo(-halfSpan * 0.65, -0.34, -0.14, -0.245);
+   finShape.quadraticCurveTo(0, -0.215, 0.14, -0.245);
+   finShape.quadraticCurveTo(halfSpan * 0.65, -0.34, halfSpan, -0.45);
+   finShape.quadraticCurveTo(halfSpan + 0.02, -0.495, halfSpan - 0.04, -0.495);
+   finShape.quadraticCurveTo(halfSpan * 0.48, -0.415, 0, -0.385);
+   finShape.quadraticCurveTo(-halfSpan * 0.48, -0.415, -halfSpan + 0.04, -0.495);
+   finShape.quadraticCurveTo(-halfSpan - 0.02, -0.495, -halfSpan, -0.45);
 
+   const finGeo = new THREE.ExtrudeGeometry(finShape, {
+      depth: 0.036,
+      bevelEnabled: true,
+      bevelThickness: 0.014,
+      bevelSize: 0.012,
+      bevelSegments: 4,
+      curveSegments: 24
+   });
+   finGeo.translate(0, 0, -0.018);
+   const finMesh = new THREE.Mesh(finGeo, bodyMat);
+   hangerGroup.add(finMesh);
+
+   // Subtle top grip ridges on shoulder slopes (prevents straps slipping)
+   [-1, 1].forEach((side) => {
+      for (let r = 0; r < 3; r++) {
+         const notch = new THREE.Mesh(
+            new THREE.BoxGeometry(0.016, 0.012, 0.062),
+            bodyMat
+         );
+         notch.position.set(side * (halfSpan * 0.68 + r * 0.04), -0.365 - r * 0.018, 0);
+         notch.rotation.z = side * -0.32;
+         hangerGroup.add(notch);
+      }
+   });
+
+   // Subtle crimson atelier signature bar inset at hanger center
    const inlay = new THREE.Mesh(
-      new THREE.BoxGeometry(0.09, 0.018, 0.06),
-      new THREE.MeshStandardMaterial({ color: 0xD71920, roughness: 0.4, metalness: 0.2 })
+      new THREE.BoxGeometry(0.085, 0.016, 0.064),
+      new THREE.MeshStandardMaterial({ color: 0xD71920, roughness: 0.35, metalness: 0.2 })
    );
-   inlay.position.set(0, -0.255, 0.005);
+   inlay.position.set(0, -0.31, 0);
    hangerGroup.add(inlay);
+
+   // Optional white retail swing tag matching the uploaded photo
+   if (showHangtag) {
+      const tagMat = new THREE.MeshStandardMaterial({
+         color: 0xf4f4f5,
+         roughness: 0.6,
+         metalness: 0.02
+      });
+      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.165, 0.008), tagMat);
+      tag.position.set(0.20, -0.36, 0.085);
+      tag.rotation.z = 0.12;
+      tag.rotation.y = -0.15;
+      hangerGroup.add(tag);
+
+      const cord = new THREE.Mesh(
+         new THREE.CylinderGeometry(0.004, 0.004, 0.09, 8),
+         steelMat
+      );
+      cord.position.set(0.18, -0.26, 0.06);
+      cord.rotation.z = 0.25;
+      hangerGroup.add(cord);
+   }
 
    return hangerGroup;
 }
 
 /**
- * Builds the 5 distinct hanging garments for the interactive showroom.
+ * Loads the uploaded 3D Tank Top GLB model, aligns its shoulders cleanly underneath
+ * the contoured matte-black hanger, and ensures crisp textile shading under studio lights.
  */
-export function buildShowroomGarments() {
+function attachGlbTankTop(garmentBody, onLoaded) {
+   // Lightweight instant fallback tank silhouette while the 6.2MB GLB streams in
+   const fallbackGroup = new THREE.Group();
+   const fallbackMat = new THREE.MeshStandardMaterial({
+      color: 0x2c2e33,
+      roughness: 0.9,
+      metalness: 0.03
+   });
+   const fallbackTorso = new THREE.Mesh(
+      createSculptedTorso({
+         shoulderWidth: 0.45,
+         chestWidth: 0.48,
+         waistWidth: 0.45,
+         hemWidth: 0.48,
+         height: 1.48,
+         depthTop: 0.15,
+         depthBottom: 0.18,
+         foldAmplitude: 0.022,
+         neckDrop: 0.16
+      }),
+      fallbackMat
+   );
+   fallbackTorso.position.y = -1.03;
+   fallbackGroup.add(fallbackTorso);
+   garmentBody.add(fallbackGroup);
+
+   const loader = new GLTFLoader();
+   loader.load(
+      '/models/tank_top_3d.glb',
+      (gltf) => {
+         const model = gltf.scene;
+         model.updateMatrixWorld(true);
+
+         const box = new THREE.Box3().setFromObject(model);
+         const size = new THREE.Vector3();
+         const center = new THREE.Vector3();
+         box.getSize(size);
+         box.getCenter(center);
+
+         const targetHeight = 1.56;
+         const scale = size.y > 0 ? targetHeight / size.y : 1.95;
+
+         model.scale.setScalar(scale);
+         model.position.set(
+            -center.x * scale,
+            -0.27 - box.max.y * scale,
+            -center.z * scale
+         );
+
+         model.traverse((obj) => {
+            if (obj.isMesh) {
+               obj.userData.garmentId = 'tank';
+               obj.castShadow = true;
+               obj.receiveShadow = true;
+
+               if (obj.material) {
+                  const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                  mats.forEach((m) => {
+                     if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+                     m.envMapIntensity = 1.0;
+                     m.needsUpdate = true;
+                  });
+               }
+            }
+         });
+
+         garmentBody.remove(fallbackGroup);
+         fallbackTorso.geometry.dispose();
+         fallbackMat.dispose();
+         garmentBody.add(model);
+         onLoaded?.();
+      },
+      undefined,
+      () => {
+         // Keep sculpted fallback cleanly if network/GLB fails
+      }
+   );
+}
+
+/**
+ * Builds the 6 curated hanging garments for the interactive showroom.
+ */
+export function buildShowroomGarments({ onModelUpdate } = {}) {
    const cottonTex = createFabricTexture('cotton');
    const twillTex = createFabricTexture('twill');
    const fleeceTex = createFabricTexture('fleece');
    const nylonTex = createFabricTexture('nylon');
 
-   const steelMat = new THREE.MeshStandardMaterial({
+   const steelHookMat = new THREE.MeshStandardMaterial({
+      color: 0x3b3d42,
+      metalness: 0.85,
+      roughness: 0.28
+   });
+
+   const steelZipMat = new THREE.MeshStandardMaterial({
       color: 0xd4d4d8,
       metalness: 0.88,
       roughness: 0.24
    });
 
-   const hangerWoodMat = new THREE.MeshStandardMaterial({
-      color: 0x1a1a1d,
-      metalness: 0.15,
-      roughness: 0.52
+   const contouredPolymerMat = new THREE.MeshStandardMaterial({
+      color: 0x16171a,
+      metalness: 0.12,
+      roughness: 0.42
    });
 
    const buttonMat = new THREE.MeshStandardMaterial({
@@ -253,8 +394,8 @@ export function buildShowroomGarments() {
          id: 'tee',
          title: 'Obsidian 320GSM Tee',
          category: 'T-Shirts',
-         price: 'LKR 5,800',
          tag: 'Essential Drop',
+         shoulderSpan: 0.68,
          build: (group) => {
             const mat = new THREE.MeshStandardMaterial({
                color: 0x19191d,
@@ -303,8 +444,8 @@ export function buildShowroomGarments() {
          id: 'shirt',
          title: 'Atelier Camp Overshirt',
          category: 'Shirts',
-         price: 'LKR 8,400',
          tag: 'Tailored Layer',
+         shoulderSpan: 0.70,
          build: (group) => {
             const mat = new THREE.MeshStandardMaterial({
                color: 0xdcd6cb,
@@ -364,11 +505,22 @@ export function buildShowroomGarments() {
          }
       },
       {
+         id: 'tank',
+         title: 'Let With The Flow Tank',
+         category: 'Tanks',
+         tag: 'Featured 3D Scan',
+         shoulderSpan: 0.52,
+         showHangtag: true,
+         build: (group) => {
+            attachGlbTankTop(group, onModelUpdate);
+         }
+      },
+      {
          id: 'hoodie',
          title: 'Crimson Signature Hoodie',
          category: 'Hoodies',
-         price: 'LKR 10,900',
          tag: 'Best Seller',
+         shoulderSpan: 0.72,
          build: (group) => {
             const mat = new THREE.MeshStandardMaterial({
                color: 0x9e1118,
@@ -442,8 +594,8 @@ export function buildShowroomGarments() {
          id: 'jacket',
          title: 'Stealth Bomber Jacket',
          category: 'Jackets',
-         price: 'LKR 18,500',
          tag: 'New Drop',
+         shoulderSpan: 0.74,
          build: (group) => {
             const mat = new THREE.MeshStandardMaterial({
                color: 0x17181c,
@@ -474,11 +626,11 @@ export function buildShowroomGarments() {
             collar.position.set(0, -0.32, 0);
             group.add(collar);
 
-            const zipTrack = new THREE.Mesh(new THREE.BoxGeometry(0.032, 1.22, 0.03), steelMat);
+            const zipTrack = new THREE.Mesh(new THREE.BoxGeometry(0.032, 1.22, 0.03), steelZipMat);
             zipTrack.position.set(0, -1.03, 0.235);
             group.add(zipTrack);
 
-            const zipPull = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.08, 0.045), steelMat);
+            const zipPull = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.08, 0.045), steelZipMat);
             zipPull.position.set(0, -0.48, 0.255);
             group.add(zipPull);
 
@@ -512,9 +664,9 @@ export function buildShowroomGarments() {
       {
          id: 'polo',
          title: 'Merino Knit Polo',
-         category: 'Premium Polos',
-         price: 'LKR 7,500',
+         category: 'Polos',
          tag: 'Fine Knit',
+         shoulderSpan: 0.66,
          build: (group) => {
             const mat = new THREE.MeshStandardMaterial({
                color: 0x2c2d33,
@@ -566,7 +718,10 @@ export function buildShowroomGarments() {
 
    return specs.map((spec) => {
       const root = new THREE.Group();
-      const hanger = createRealisticHanger(steelMat, hangerWoodMat);
+      const hanger = createRealisticHanger(steelHookMat, contouredPolymerMat, {
+         shoulderSpan: spec.shoulderSpan || 0.68,
+         showHangtag: Boolean(spec.showHangtag)
+      });
       root.add(hanger);
 
       const garmentBody = new THREE.Group();
