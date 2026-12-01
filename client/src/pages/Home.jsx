@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ChevronDown, RefreshCw } from 'lucide-react';
+import { ArrowRight, ChevronDown, RefreshCw, MessageSquareQuote, Quote } from 'lucide-react';
 import Meta from '../components/ui/Meta';
 import { ProductCard } from '../components/ui/ProductCard';
 import { ShowroomSection } from '../components/ShowroomSection';
@@ -331,11 +331,13 @@ export function Home() {
          </section>
 
          {/* 5. HIGHLIGHTED VISITOR NOTES */}
-         <section className="w-full border-t-2 border-t-[#D71920] bg-[#161616]">
+         <section className="w-full border-t border-white/15 border-b-2 border-b-[#D71920] bg-[#161616] mb-12 sm:mb-16">
             <MotionReveal>
                <div className="px-4 sm:px-6 py-5 border-b border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#191919]">
                   <div className="flex items-center gap-3">
-                     <span className="w-2 h-2 bg-[#D71920]" aria-hidden="true" />
+                     <span className="w-8 h-8 border border-white/15 bg-[#161616] flex items-center justify-center text-[#D71920]">
+                        <MessageSquareQuote size={16} strokeWidth={1.8} />
+                     </span>
                      <h2 className="text-sm sm:text-base font-bold uppercase tracking-[0.2em] text-white">
                         Visitor Notes
                      </h2>
@@ -346,17 +348,13 @@ export function Home() {
                </div>
 
                <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-white/15">
-                  {testimonials.map((t, idx) => (
+                  {testimonials.map((t) => (
                      <blockquote
                         key={t.id}
                         className="p-6 sm:p-8 flex flex-col justify-between gap-6 bg-[#161616] hover:bg-[#1B1B1B] transition-colors"
                      >
                         <div className="space-y-3">
-                           <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#D71920]">
-                                 0{idx + 1} · Verified Visit
-                              </span>
-                           </div>
+                           <Quote size={16} className="text-[#D71920]/80" />
                            <p className="text-sm sm:text-base font-medium text-white/95 leading-relaxed">
                               “{t.quote}”
                            </p>
