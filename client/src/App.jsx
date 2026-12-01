@@ -1,9 +1,9 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import { Layout } from './components/layout/Layout';
 import ScrollToTop from './components/ScrollToTop';
 import * as metaPixel from './utils/metaPixel';
-import { useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 
 // Lazy load pages
@@ -68,7 +68,7 @@ function PixelTracker() {
     const logInternalVisit = async () => {
       try {
         await api.post('/analytics/log-visit', { path: location.pathname });
-      } catch (err) {
+      } catch {
         // Fail silently
       }
     };
@@ -80,49 +80,51 @@ function PixelTracker() {
 
 function App() {
   return (
-    <Router>
-      <PixelTracker />
-      <ScrollToTop />
-      <Suspense fallback={<Loading />}>
-        <Routes>
-          {/* Storefront Routes */}
-          <Route path="/" element={<Layout><Home /></Layout>} />
-          <Route path="/products" element={<Layout><ProductList /></Layout>} />
-          <Route path="/products/:id" element={<Layout><ProductDetail /></Layout>} />
-          <Route path="/cart" element={<Layout><Cart /></Layout>} />
-          <Route path="/checkout" element={<Layout><Checkout /></Layout>} />
-          <Route path="/login" element={<Layout><Login /></Layout>} />
-          <Route path="/register" element={<Layout><Register /></Layout>} />
-          <Route path="/profile" element={<Layout><Profile /></Layout>} />
-          <Route path="/forgot-password" element={<Layout><ForgotPassword /></Layout>} />
-          <Route path="/reset-password" element={<Layout><ResetPassword /></Layout>} />
-          <Route path="/payment-success" element={<Layout><PaymentSuccess /></Layout>} />
+    <MotionConfig reducedMotion="user">
+      <Router>
+        <PixelTracker />
+        <ScrollToTop />
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            {/* Storefront Routes */}
+            <Route path="/" element={<Layout><Home /></Layout>} />
+            <Route path="/products" element={<Layout><ProductList /></Layout>} />
+            <Route path="/products/:id" element={<Layout><ProductDetail /></Layout>} />
+            <Route path="/cart" element={<Layout><Cart /></Layout>} />
+            <Route path="/checkout" element={<Layout><Checkout /></Layout>} />
+            <Route path="/login" element={<Layout><Login /></Layout>} />
+            <Route path="/register" element={<Layout><Register /></Layout>} />
+            <Route path="/profile" element={<Layout><Profile /></Layout>} />
+            <Route path="/forgot-password" element={<Layout><ForgotPassword /></Layout>} />
+            <Route path="/reset-password" element={<Layout><ResetPassword /></Layout>} />
+            <Route path="/payment-success" element={<Layout><PaymentSuccess /></Layout>} />
 
-          {/* Policy Routes */}
-          <Route path="/exchange-policy" element={<Layout><ExchangePolicy /></Layout>} />
-          <Route path="/privacy-policy" element={<Layout><PrivacyPolicy /></Layout>} />
-          <Route path="/refund-policy" element={<Layout><RefundPolicy /></Layout>} />
-          <Route path="/shipping-policy" element={<Layout><ShippingPolicy /></Layout>} />
-          <Route path="/terms-and-conditions" element={<Layout><TermsAndConditions /></Layout>} />
-          <Route path="/return-policy" element={<Layout><ReturnPolicy /></Layout>} />
+            {/* Policy Routes */}
+            <Route path="/exchange-policy" element={<Layout><ExchangePolicy /></Layout>} />
+            <Route path="/privacy-policy" element={<Layout><PrivacyPolicy /></Layout>} />
+            <Route path="/refund-policy" element={<Layout><RefundPolicy /></Layout>} />
+            <Route path="/shipping-policy" element={<Layout><ShippingPolicy /></Layout>} />
+            <Route path="/terms-and-conditions" element={<Layout><TermsAndConditions /></Layout>} />
+            <Route path="/return-policy" element={<Layout><ReturnPolicy /></Layout>} />
 
-          {/* User Pages */}
-          <Route path="/contact" element={<Layout><Contact /></Layout>} />
-          <Route path="/faq" element={<Layout><FAQ /></Layout>} />
+            {/* User Pages */}
+            <Route path="/contact" element={<Layout><Contact /></Layout>} />
+            <Route path="/faq" element={<Layout><FAQ /></Layout>} />
 
-          {/* Admin Routes */}
-          <Route path="/admin" element={<AdminLayout><Dashboard /></AdminLayout>} />
-          <Route path="/admin/products" element={<AdminLayout><AdminProducts /></AdminLayout>} />
-          <Route path="/admin/categories" element={<AdminLayout><AdminCategories /></AdminLayout>} />
-          <Route path="/admin/orders" element={<AdminLayout><AdminOrders /></AdminLayout>} />
-          <Route path="/admin/orders/drafts" element={<AdminLayout><AdminDraftOrders /></AdminLayout>} />
-          <Route path="/admin/users" element={<AdminLayout><AdminUsers /></AdminLayout>} />
-          <Route path="/admin/faq" element={<AdminLayout><AdminFAQ /></AdminLayout>} />
-          <Route path="/admin/contact" element={<AdminLayout><AdminContact /></AdminLayout>} />
-          <Route path="/admin/settings" element={<AdminLayout><AdminSettings /></AdminLayout>} />
-        </Routes>
-      </Suspense>
-    </Router>
+            {/* Admin Routes */}
+            <Route path="/admin" element={<AdminLayout><Dashboard /></AdminLayout>} />
+            <Route path="/admin/products" element={<AdminLayout><AdminProducts /></AdminLayout>} />
+            <Route path="/admin/categories" element={<AdminLayout><AdminCategories /></AdminLayout>} />
+            <Route path="/admin/orders" element={<AdminLayout><AdminOrders /></AdminLayout>} />
+            <Route path="/admin/orders/drafts" element={<AdminLayout><AdminDraftOrders /></AdminLayout>} />
+            <Route path="/admin/users" element={<AdminLayout><AdminUsers /></AdminLayout>} />
+            <Route path="/admin/faq" element={<AdminLayout><AdminFAQ /></AdminLayout>} />
+            <Route path="/admin/contact" element={<AdminLayout><AdminContact /></AdminLayout>} />
+            <Route path="/admin/settings" element={<AdminLayout><AdminSettings /></AdminLayout>} />
+          </Routes>
+        </Suspense>
+      </Router>
+    </MotionConfig>
   );
 }
 

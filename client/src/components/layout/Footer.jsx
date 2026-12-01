@@ -8,7 +8,7 @@ const FooterSection = ({ title, children, id, activeSection, toggleSection }) =>
    const isOpen = activeSection === id;
 
    return (
-      <div className="border-b border-white/15 lg:border-b-0 lg:border-r last:border-r-0 border-white/15">
+      <div className="border-b border-white/10 lg:border-b-0 lg:border-r last:border-r-0 border-white/10">
          <button
             type="button"
             onClick={() => toggleSection(id)}
@@ -60,7 +60,7 @@ export function Footer() {
    };
 
    return (
-      <footer className="bg-[#161616] text-white border-t border-white/15">
+      <footer className="bg-[#161616] text-white border-t border-white/10">
          <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-5">
                <FooterSection
@@ -189,7 +189,7 @@ export function Footer() {
                </FooterSection>
             </div>
 
-            <div className="px-5 py-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
+            <div className="px-5 py-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
                <div className="flex items-center gap-3">
                   <BrandMark className="text-xs" />
                   <span>© {new Date().getFullYear()} All rights reserved.</span>

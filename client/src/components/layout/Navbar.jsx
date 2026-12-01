@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ShoppingBag, User, Search, Menu, LogOut, X, ArrowRight } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { NotificationBell } from '../NotificationBell';
@@ -18,6 +18,7 @@ export function Navbar() {
    const { cart, openCart, lastAddedItem } = useCart();
    const { user, logout } = useAuth();
    const navigate = useNavigate();
+   const location = useLocation();
 
    const drawerRef = useRef(null);
    const drawerScrollerRef = useRef(null);
@@ -169,17 +170,22 @@ export function Navbar() {
       : allProducts.slice(0, 4);
 
    const desktopLinks = [
-      { label: 'Shop All', to: '/products' },
+      { label: 'Shop', to: '/products' },
       { label: 'T-Shirts', to: '/products?category=t-shirts' },
+      { label: 'Shirts', to: '/products?category=shirts' },
       { label: 'Hoodies', to: '/products?category=hoodies' },
       { label: 'Jackets', to: '/products?category=jackets' },
-      { label: 'Showroom', to: '/#showroom' },
-      { label: 'Sale', to: '/products?category=sale', accent: true }
+      { label: 'Showroom', to: '/#showroom' }
    ];
+
+   const isLinkActive = (to) => {
+      if (to === '/#showroom') return location.hash === '#showroom';
+      return `${location.pathname}${location.search}` === to;
+   };
 
    return (
       <>
-         <header className="sticky top-0 z-[90] bg-[#1C1C1C]/95 backdrop-blur-md border-b border-white/15">
+         <header className="sticky top-0 z-[90] bg-[#1C1C1C]/95 backdrop-blur-md border-b border-white/10">
             <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
                {/* Left: Mobile Menu + Desktop Category Links */}
                <div className="flex-1 flex items-center min-w-0">
@@ -190,25 +196,29 @@ export function Navbar() {
                      aria-label="Open navigation menu"
                      aria-expanded={drawerOpen}
                      aria-controls="latest-smart-nav-drawer"
-                     className="lg:hidden w-11 h-11 -ml-2 border border-transparent hover:border-white/20 flex items-center justify-center text-white hover:bg-[#161616] transition-colors"
+                     className="lg:hidden w-11 h-11 -ml-2 border border-transparent hover:border-white/15 flex items-center justify-center text-white hover:bg-[#181818] transition-colors"
                   >
-                     <Menu size={22} />
+                     <Menu size={21} />
                   </button>
 
                   <nav aria-label="Primary categories" className="hidden lg:flex items-center gap-6">
-                     {desktopLinks.map((item) => (
-                        <Link
-                           key={item.label}
-                           to={item.to}
-                           className={
-                              item.accent
-                                 ? 'text-xs font-extrabold uppercase tracking-[0.14em] text-[#D71920] hover:text-white transition-colors whitespace-nowrap'
-                                 : 'text-xs font-semibold uppercase tracking-[0.14em] text-white/75 hover:text-white transition-colors whitespace-nowrap'
-                           }
-                        >
-                           {item.label}
-                        </Link>
-                     ))}
+                     {desktopLinks.map((item) => {
+                        const active = isLinkActive(item.to);
+                        return (
+                           <Link
+                              key={item.label}
+                              to={item.to}
+                              className={`relative py-1 text-xs font-medium tracking-[0.12em] uppercase transition-colors whitespace-nowrap ${
+                                 active ? 'text-white' : 'text-white/60 hover:text-white'
+                              }`}
+                           >
+                              {item.label}
+                              {active && (
+                                 <span className="absolute inset-x-0 -bottom-0.5 h-[1.5px] bg-[#D71920]" aria-hidden="true" />
+                              )}
+                           </Link>
+                        );
+                     })}
                   </nav>
                </div>
 

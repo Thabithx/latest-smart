@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { ProductCard } from '../components/ui/ProductCard';
 import Meta from '../components/ui/Meta';
 import { SlidersHorizontal, Search, X, RefreshCw, ChevronDown } from 'lucide-react';
@@ -197,26 +198,26 @@ export function ProductList() {
          />
 
          {/* Header & Search */}
-         <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-8 sm:pt-12 pb-6 space-y-6">
+         <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-10 sm:pt-14 pb-6 space-y-6">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">
-                     Latest Smart Catalog
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45 mb-2">
+                     Catalog
                   </p>
-                  <h1 className="text-3xl sm:text-5xl font-black tracking-tight capitalize text-white">
+                  <h1 className="text-3xl sm:text-5xl font-bold tracking-tight capitalize text-white">
                      {activeCategory === 'all' ? 'All Pieces' : activeCategory.replace(/[+-]/g, ' ')}
                   </h1>
                </div>
 
                <div className="relative w-full md:w-80">
-                  <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
                   <input
                      type="search"
                      aria-label="Filter collection by keyword"
-                     placeholder="Search pieces..."
+                     placeholder="Search styles..."
                      value={localSearch}
                      onChange={(e) => handleSearchChange(e.target.value)}
-                     className="w-full min-h-[44px] bg-[#161616] border border-white/20 pl-10 pr-9 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-[#D71920]"
+                     className="w-full min-h-[42px] bg-[#181818] border border-white/10 pl-10 pr-9 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/40 transition-colors"
                   />
                   {localSearch && (
                      <button
@@ -231,35 +232,47 @@ export function ProductList() {
                </div>
             </div>
 
-            {/* Boxed Category Tabs */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 py-1">
+            {/* Minimal Underline Category Tabs */}
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-white/10">
                <button
                   type="button"
                   onClick={() => setActiveCategory('all')}
                   className={cn(
-                     "px-4 min-h-[40px] text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors border",
-                     activeCategory === 'all'
-                        ? "bg-[#D71920] text-white border-[#D71920]"
-                        : "bg-[#161616] text-white/70 border-white/15 hover:text-white hover:border-white/35"
+                     "relative px-3.5 py-2.5 text-xs font-medium tracking-wide whitespace-nowrap transition-colors",
+                     activeCategory === 'all' ? "text-white" : "text-white/50 hover:text-white/85"
                   )}
                >
-                  All
+                  All Pieces
+                  {activeCategory === 'all' && (
+                     <Motion.span
+                        layoutId="catalogCategoryUnderline"
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        className="absolute inset-x-3.5 bottom-0 h-[2px] bg-[#D71920]"
+                     />
+                  )}
                </button>
                {categories.map((cat) => {
-                  const isActive = activeCategory.toLowerCase() === cat.name.toLowerCase() || activeCategory.toLowerCase() === cat.slug?.toLowerCase();
+                  const isActive =
+                     activeCategory.toLowerCase() === cat.name.toLowerCase() ||
+                     activeCategory.toLowerCase() === cat.slug?.toLowerCase();
                   return (
                      <button
                         type="button"
                         key={cat._id}
                         onClick={() => setActiveCategory(cat.name.toLowerCase())}
                         className={cn(
-                           "px-4 min-h-[40px] text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors border",
-                           isActive
-                              ? "bg-[#D71920] text-white border-[#D71920]"
-                              : "bg-[#161616] text-white/70 border-white/15 hover:text-white hover:border-white/35"
+                           "relative px-3.5 py-2.5 text-xs font-medium tracking-wide whitespace-nowrap transition-colors",
+                           isActive ? "text-white" : "text-white/50 hover:text-white/85"
                         )}
                      >
                         {cat.name}
+                        {isActive && (
+                           <Motion.span
+                              layoutId="catalogCategoryUnderline"
+                              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                              className="absolute inset-x-3.5 bottom-0 h-[2px] bg-[#D71920]"
+                           />
+                        )}
                      </button>
                   );
                })}
@@ -267,7 +280,7 @@ export function ProductList() {
          </div>
 
          {/* Sticky Filter & Sort Toolbar */}
-         <div className="sticky top-16 z-40 bg-[#1C1C1C]/95 backdrop-blur-md border-y border-white/15">
+         <div className="sticky top-16 z-40 bg-[#1C1C1C]/95 backdrop-blur-md border-y border-white/10">
             <div className="max-w-7xl mx-auto px-4 sm:px-8 h-14 flex items-center justify-between gap-4">
                <div className="flex items-center gap-3">
                   <button
@@ -275,22 +288,22 @@ export function ProductList() {
                      onClick={() => setIsFilterOpen(!isFilterOpen)}
                      aria-expanded={isFilterOpen}
                      className={cn(
-                        "inline-flex items-center gap-2 px-3.5 min-h-[38px] border text-xs font-bold uppercase tracking-wider transition-colors",
+                        "inline-flex items-center gap-2 px-3.5 min-h-[36px] border text-xs font-medium tracking-wide transition-colors",
                         isFilterOpen || activeFiltersCount > 0
                            ? "bg-white text-[#1C1C1C] border-white"
-                           : "bg-[#161616] text-white border-white/20 hover:border-white/40"
+                           : "bg-[#181818] text-white border-white/10 hover:border-white/30"
                      )}
                   >
                      <SlidersHorizontal size={14} />
                      <span>Filters</span>
                      {activeFiltersCount > 0 && (
-                        <span className="w-5 h-5 bg-[#D71920] text-white text-[10px] flex items-center justify-center">
+                        <span className="w-4 h-4 bg-[#D71920] text-white text-[10px] font-bold flex items-center justify-center">
                            {activeFiltersCount}
                         </span>
                      )}
                   </button>
 
-                  <span className="text-xs text-white/50 font-medium">
+                  <span className="text-xs text-white/45">
                      {loading ? 'Loading...' : `${sortedProducts.length} ${sortedProducts.length === 1 ? 'piece' : 'pieces'}`}
                   </span>
                </div>
@@ -301,151 +314,173 @@ export function ProductList() {
                      id="catalog-sort"
                      value={sortBy}
                      onChange={(e) => setSortBy(e.target.value)}
-                     className="min-h-[38px] bg-[#161616] border border-white/20 pl-3 pr-8 text-xs font-bold uppercase tracking-wider text-white appearance-none cursor-pointer focus:outline-none focus:border-[#D71920]"
+                     className="min-h-[36px] bg-[#181818] border border-white/10 hover:border-white/25 pl-3.5 pr-8 text-xs font-medium text-white appearance-none cursor-pointer focus:outline-none focus:border-white/40 transition-colors"
                   >
                      <option value="newest">Newest</option>
-                     <option value="price-low">Price: Low → High</option>
-                     <option value="price-high">Price: High → Low</option>
+                     <option value="price-low">Price: Low to High</option>
+                     <option value="price-high">Price: High to Low</option>
                      <option value="sale">On Sale</option>
                   </select>
-                  <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/50 pointer-events-none" />
+                  <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none" />
                </div>
             </div>
 
-            {isFilterOpen && (
-               <div className="border-t border-white/15 bg-[#161616]">
-                  <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                     <div className="space-y-2.5">
-                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/50">Price</p>
-                        <div className="flex flex-wrap gap-1.5">
-                           {[
-                              { id: 'all', label: 'All' },
-                              { id: 'under10k', label: 'Under 10k' },
-                              { id: '10k-25k', label: '10k – 25k' },
-                              { id: '25k-50k', label: '25k – 50k' },
-                              { id: '50k+', label: '50k+' }
-                           ].map((opt) => (
+            <AnimatePresence initial={false}>
+               {isFilterOpen && (
+                  <Motion.div
+                     initial={{ opacity: 0, height: 0 }}
+                     animate={{ opacity: 1, height: 'auto' }}
+                     exit={{ opacity: 0, height: 0 }}
+                     transition={{ duration: 0.22, ease: 'easeOut' }}
+                     className="border-t border-white/10 bg-[#181818] overflow-hidden"
+                  >
+                     <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div className="space-y-2.5">
+                           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Price</p>
+                           <div className="flex flex-wrap gap-1.5">
+                              {[
+                                 { id: 'all', label: 'All' },
+                                 { id: 'under10k', label: 'Under 10k' },
+                                 { id: '10k-25k', label: '10k – 25k' },
+                                 { id: '25k-50k', label: '25k – 50k' },
+                                 { id: '50k+', label: '50k+' }
+                              ].map((opt) => (
+                                 <button
+                                    type="button"
+                                    key={opt.id}
+                                    onClick={() => setPriceFilter(opt.id)}
+                                    className={cn(
+                                       "px-3 py-1.5 text-xs font-medium border transition-colors",
+                                       priceFilter === opt.id
+                                          ? "bg-white text-[#1C1C1C] border-white"
+                                          : "bg-[#1C1C1C] text-white/70 border-white/10 hover:border-white/30"
+                                    )}
+                                 >
+                                    {opt.label}
+                                 </button>
+                              ))}
+                           </div>
+                        </div>
+
+                        <div className="space-y-2.5">
+                           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Color</p>
+                           <div className="flex flex-wrap gap-1.5">
+                              {['all', 'black', 'white', 'charcoal', 'red', 'brown', 'green'].map((c) => (
+                                 <button
+                                    type="button"
+                                    key={c}
+                                    onClick={() => setColorFilter(c)}
+                                    className={cn(
+                                       "px-3 py-1.5 text-xs font-medium capitalize border transition-colors",
+                                       colorFilter === c
+                                          ? "bg-white text-[#1C1C1C] border-white"
+                                          : "bg-[#1C1C1C] text-white/70 border-white/10 hover:border-white/30"
+                                    )}
+                                 >
+                                    {c}
+                                 </button>
+                              ))}
+                           </div>
+                        </div>
+
+                        <div className="space-y-2.5">
+                           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Size</p>
+                           <div className="flex flex-wrap gap-1.5">
+                              {['all', 'S', 'M', 'L', 'XL', '30', '32', '34'].map((s) => (
+                                 <button
+                                    type="button"
+                                    key={s}
+                                    onClick={() => setSizeFilter(s)}
+                                    className={cn(
+                                       "px-3 py-1.5 text-xs font-medium uppercase border transition-colors",
+                                       sizeFilter === s
+                                          ? "bg-white text-[#1C1C1C] border-white"
+                                          : "bg-[#1C1C1C] text-white/70 border-white/10 hover:border-white/30"
+                                    )}
+                                 >
+                                    {s}
+                                 </button>
+                              ))}
+                           </div>
+                        </div>
+
+                        <div className="flex flex-col justify-between gap-4">
+                           <label className="flex items-center gap-3 cursor-pointer">
+                              <input
+                                 type="checkbox"
+                                 checked={inStockOnly}
+                                 onChange={(e) => setInStockOnly(e.target.checked)}
+                                 className="w-4 h-4 accent-[#D71920]"
+                              />
+                              <span className="text-xs font-medium text-white/85">In-stock pieces only</span>
+                           </label>
+
+                           <div className="flex items-center gap-2">
                               <button
                                  type="button"
-                                 key={opt.id}
-                                 onClick={() => setPriceFilter(opt.id)}
-                                 className={cn(
-                                    "px-3 py-1.5 text-xs font-semibold border transition-colors",
-                                    priceFilter === opt.id
-                                       ? "bg-[#D71920] text-white border-[#D71920]"
-                                       : "bg-[#1C1C1C] text-white/75 border-white/15 hover:border-white/35"
-                                 )}
+                                 onClick={resetFilters}
+                                 className="px-4 py-2 border border-white/15 text-xs font-medium text-white/70 hover:text-white hover:border-white/35"
                               >
-                                 {opt.label}
+                                 Reset
                               </button>
-                           ))}
-                        </div>
-                     </div>
-
-                     <div className="space-y-2.5">
-                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/50">Color</p>
-                        <div className="flex flex-wrap gap-1.5">
-                           {['all', 'black', 'white', 'charcoal', 'red', 'brown', 'green'].map((c) => (
                               <button
                                  type="button"
-                                 key={c}
-                                 onClick={() => setColorFilter(c)}
-                                 className={cn(
-                                    "px-3 py-1.5 text-xs font-semibold capitalize border transition-colors",
-                                    colorFilter === c
-                                       ? "bg-[#D71920] text-white border-[#D71920]"
-                                       : "bg-[#1C1C1C] text-white/75 border-white/15 hover:border-white/35"
-                                 )}
+                                 onClick={() => setIsFilterOpen(false)}
+                                 className="px-4 py-2 bg-white text-[#1C1C1C] text-xs font-semibold"
                               >
-                                 {c}
+                                 Apply
                               </button>
-                           ))}
+                           </div>
                         </div>
                      </div>
-
-                     <div className="space-y-2.5">
-                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/50">Size</p>
-                        <div className="flex flex-wrap gap-1.5">
-                           {['all', 'S', 'M', 'L', 'XL', '30', '32', '34'].map((s) => (
-                              <button
-                                 type="button"
-                                 key={s}
-                                 onClick={() => setSizeFilter(s)}
-                                 className={cn(
-                                    "px-3 py-1.5 text-xs font-semibold uppercase border transition-colors",
-                                    sizeFilter === s
-                                       ? "bg-[#D71920] text-white border-[#D71920]"
-                                       : "bg-[#1C1C1C] text-white/75 border-white/15 hover:border-white/35"
-                                 )}
-                              >
-                                 {s}
-                              </button>
-                           ))}
-                        </div>
-                     </div>
-
-                     <div className="flex flex-col justify-between gap-4">
-                        <label className="flex items-center gap-3 cursor-pointer">
-                           <input
-                              type="checkbox"
-                              checked={inStockOnly}
-                              onChange={(e) => setInStockOnly(e.target.checked)}
-                              className="w-4 h-4 accent-[#D71920]"
-                           />
-                           <span className="text-xs font-semibold text-white">In-stock pieces only</span>
-                        </label>
-
-                        <div className="flex items-center gap-2">
-                           <button
-                              type="button"
-                              onClick={resetFilters}
-                              className="px-4 py-2 border border-white/20 text-xs font-bold text-white/75 hover:text-white hover:border-white/40"
-                           >
-                              Reset All
-                           </button>
-                           <button
-                              type="button"
-                              onClick={() => setIsFilterOpen(false)}
-                              className="px-4 py-2 bg-white text-[#1C1C1C] text-xs font-bold"
-                           >
-                              Done
-                           </button>
-                        </div>
-                     </div>
-                  </div>
-               </div>
-            )}
+                  </Motion.div>
+               )}
+            </AnimatePresence>
          </div>
 
-         {/* Product Grid */}
-         <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-8">
+         {/* Spacious Product Grid */}
+         <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-10">
             {loading ? (
-               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-8">
                   {Array(8).fill(0).map((_, i) => (
-                     <div key={i} className="aspect-[3/4] bg-[#161616] animate-pulse border border-white/10" />
+                     <div key={i} className="space-y-3">
+                        <div className="aspect-[3/4] bg-[#181818] animate-pulse border border-white/10" />
+                        <div className="h-4 w-2/3 bg-[#181818] animate-pulse" />
+                     </div>
                   ))}
                </div>
             ) : error ? (
-               <div className="bg-[#161616] border border-white/15 p-10 text-center space-y-4">
-                  <p className="text-base font-bold text-white">Couldn't load the catalog</p>
-                  <button type="button" onClick={fetchData} className="btn-brand">
+               <div className="bg-[#181818] border border-white/10 p-10 text-center space-y-4">
+                  <p className="text-base font-medium text-white">Couldn't load the catalog</p>
+                  <button type="button" onClick={fetchData} className="btn-brand-outline">
                      <RefreshCw size={14} /> Try Again
                   </button>
                </div>
             ) : sortedProducts.length > 0 ? (
-               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-                  {sortedProducts.map((product) => (
-                     <ProductCard key={product._id} product={product} />
-                  ))}
-               </div>
+               <Motion.div layout className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-8">
+                  <AnimatePresence mode="popLayout">
+                     {sortedProducts.map((product) => (
+                        <Motion.div
+                           key={product._id}
+                           layout
+                           initial={{ opacity: 0, y: 8 }}
+                           animate={{ opacity: 1, y: 0 }}
+                           exit={{ opacity: 0, scale: 0.98 }}
+                           transition={{ duration: 0.22 }}
+                        >
+                           <ProductCard product={product} />
+                        </Motion.div>
+                     ))}
+                  </AnimatePresence>
+               </Motion.div>
             ) : (
-               <div className="bg-[#161616] border border-white/15 p-12 text-center space-y-4">
-                  <p className="text-lg font-bold text-white">No matching pieces found</p>
-                  <p className="text-xs text-white/55 max-w-md mx-auto">
+               <div className="bg-[#181818] border border-white/10 p-12 text-center space-y-4">
+                  <p className="text-lg font-medium text-white">No matching pieces found</p>
+                  <p className="text-xs text-white/50 max-w-md mx-auto">
                      Try clearing one of your active filters or searching for another style.
                   </p>
-                  <button type="button" onClick={resetFilters} className="btn-brand">
-                     Clear All Filters
+                  <button type="button" onClick={resetFilters} className="btn-brand-outline">
+                     Clear Filters
                   </button>
                </div>
             )}

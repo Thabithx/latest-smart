@@ -1,39 +1,53 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useMemo, Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Star, RefreshCw, ShieldCheck } from 'lucide-react';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
+import { ArrowRight, ChevronDown, RefreshCw } from 'lucide-react';
 import Meta from '../components/ui/Meta';
 import { ProductCard } from '../components/ui/ProductCard';
 import CountdownTimer from '../components/ui/CountdownTimer';
 import { ShowroomSection } from '../components/ShowroomSection';
+import { MotionReveal } from '../components/ui/MotionReveal';
 import api from '../services/api';
+import { cn } from '../utils/cn';
 
 const Hero3DShowroom = lazy(() => import('../components/hero/Hero3DShowroom'));
 
 const COLLECTION_CARDS = [
    {
       title: 'T-Shirts',
-      subtitle: '320GSM Heavyweight',
+      subtitle: 'Heavyweight Cotton',
       slug: 't-shirts',
       image: '/images/products/tee-black.jpg'
    },
    {
       title: 'Shirts',
-      subtitle: 'Architectural Cuts',
+      subtitle: 'Relaxed Tailoring',
       slug: 'shirts',
       image: '/images/products/shirt-bone.svg'
    },
    {
       title: 'Hoodies',
-      subtitle: '480GSM Fleece',
+      subtitle: 'Brushed Fleece',
       slug: 'hoodies',
       image: '/images/products/hoodie-crimson.jpg'
    },
    {
       title: 'Jackets',
-      subtitle: 'Technical Outerwear',
+      subtitle: 'Structured Outerwear',
       slug: 'jackets',
       image: '/images/products/jacket-black.svg'
    }
+];
+
+const SHOWROOM_FILTERS = [
+   { id: 'all', label: 'All Pieces' },
+   { id: 't-shirts', label: 'T-Shirts' },
+   { id: 'shirts', label: 'Shirts' },
+   { id: 'hoodies', label: 'Hoodies' },
+   { id: 'jackets', label: 'Jackets' },
+   { id: 'premium polos', label: 'Polos' },
+   { id: 'premium chinos', label: 'Chinos' },
+   { id: 'sale', label: 'Sale' }
 ];
 
 const DEFAULT_TESTIMONIALS = [
@@ -42,21 +56,21 @@ const DEFAULT_TESTIMONIALS = [
       name: 'Kaveesha P.',
       location: 'Colombo',
       item: 'Obsidian 320GSM Boxy Tee',
-      quote: 'The fabric weight and collar structure put this above every tee in my wardrobe. Zero shrinkage after multiple washes.'
+      quote: 'Clean drape and substantial cotton weight. Keeps its neckline shape even after weeks of wear.'
    },
    {
       id: 't2',
       name: 'Aryan F.',
       location: 'Kandy',
       item: 'Crimson Signature Hoodie',
-      quote: 'Delivered in two days. The crimson tone looks even sharper in person and the double-lined hood sits perfectly.'
+      quote: 'Quick order flow and fast islandwide courier. The fleece weight and stitch finish are understated and sharp.'
    },
    {
       id: 't3',
       name: 'Dilantha S.',
       location: 'Anuradhapura',
       item: 'Atelier Camp Overshirt',
-      quote: 'Picked up directly at the Latest Smart showroom. Effortless fit and super quick checkout.'
+      quote: 'Visited the showroom near New Bus Stand, tried two sizes in five minutes, and walked out with the exact fit.'
    }
 ];
 
@@ -75,12 +89,13 @@ function HeroSkeleton() {
 
 export function Home() {
    const [allProducts, setAllProducts] = useState([]);
-   const [newArrivals, setNewArrivals] = useState([]);
-   const [bestSellers, setBestSellers] = useState([]);
    const [saleProducts, setSaleProducts] = useState([]);
    const [globalSettings, setGlobalSettings] = useState(null);
    const [loading, setLoading] = useState(true);
    const [error, setError] = useState(false);
+
+   const [selectedCategory, setSelectedCategory] = useState('all');
+   const [sortBy, setSortBy] = useState('featured');
 
    const loadStorefront = async () => {
       setLoading(true);
@@ -95,24 +110,13 @@ export function Home() {
          setAllProducts(products);
          setGlobalSettings(settingsRes.data?.data || null);
 
-         const matchesCategory = (p, name) => {
-            const search = name.toLowerCase();
-            return (
-               p.categories?.some((cat) => cat.name?.toLowerCase() === search) ||
-               p.category?.name?.toLowerCase() === search
-            );
-         };
-
-         const taggedNew = products.filter((p) => matchesCategory(p, 'new') || matchesCategory(p, 'new arrivals'));
-         const taggedBest = products.filter((p) => matchesCategory(p, 'best sellers') || matchesCategory(p, 'bestsellers'));
-         const taggedSale = products.filter((p) => p.salePrice > 0 || matchesCategory(p, 'sale'));
-
-         const byNewest = [...products].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-         const byRating = [...products].sort((a, b) => (b.rating || 0) - (a.rating || 0));
-
-         setNewArrivals((taggedNew.length >= 4 ? taggedNew : byNewest).slice(0, 4));
-         setBestSellers((taggedBest.length >= 4 ? taggedBest : byRating).slice(0, 4));
-         setSaleProducts(taggedSale);
+         const matchesSale = products.filter(
+            (p) =>
+               p.salePrice > 0 ||
+               p.categories?.some((cat) => cat?.name?.toLowerCase() === 'sale') ||
+               p.category?.name?.toLowerCase() === 'sale'
+         );
+         setSaleProducts(matchesSale);
       } catch {
          setError(true);
       } finally {
@@ -124,24 +128,68 @@ export function Home() {
       loadStorefront();
    }, []);
 
-   const testimonials = React.useMemo(() => {
+   const showroomProducts = useMemo(() => {
+      const filtered = allProducts.filter((product) => {
+         if (selectedCategory === 'all') return true;
+         if (selectedCategory === 'sale') {
+            return (
+               (product.salePrice > 0 && product.salePrice < product.price) ||
+               product.categories?.some((cat) => cat?.name?.toLowerCase() === 'sale')
+            );
+         }
+
+         const target = selectedCategory.toLowerCase();
+         const inCategories = product.categories?.some(
+            (cat) => cat?.name?.toLowerCase() === target || cat?.slug?.toLowerCase() === target
+         );
+         const inSingleCategory =
+            product.category?.name?.toLowerCase() === target ||
+            product.category?.slug?.toLowerCase() === target;
+
+         return Boolean(inCategories || inSingleCategory);
+      });
+
+      const sorted = [...filtered].sort((a, b) => {
+         const priceA = a.salePrice > 0 ? a.salePrice : a.price;
+         const priceB = b.salePrice > 0 ? b.salePrice : b.price;
+         switch (sortBy) {
+            case 'price-low':
+               return priceA - priceB;
+            case 'price-high':
+               return priceB - priceA;
+            case 'newest':
+               return new Date(b.createdAt) - new Date(a.createdAt);
+            case 'featured':
+            default:
+               return (b.rating || 0) - (a.rating || 0);
+         }
+      });
+
+      return sorted.slice(0, 8);
+   }, [allProducts, selectedCategory, sortBy]);
+
+   const testimonials = useMemo(() => {
       const liveReviews = allProducts
-         .flatMap((p) => (p.reviews || []).map((r) => ({
-            id: r._id || `${p._id}-${r.name}`,
-            name: r.name || 'Verified Client',
-            location: 'Verified Buyer',
-            item: p.name,
-            quote: r.comment
-         })))
+         .flatMap((p) =>
+            (p.reviews || []).map((r) => ({
+               id: r._id || `${p._id}-${r.name}`,
+               name: r.name || 'Verified Client',
+               location: 'Verified Buyer',
+               item: p.name,
+               quote: r.comment
+            }))
+         )
          .slice(0, 3);
-      return liveReviews.length >= 3 ? liveReviews : [...liveReviews, ...DEFAULT_TESTIMONIALS].slice(0, 3);
+      return liveReviews.length >= 3
+         ? liveReviews
+         : [...liveReviews, ...DEFAULT_TESTIMONIALS].slice(0, 3);
    }, [allProducts]);
 
    return (
       <div className="min-h-screen bg-[#1C1C1C] text-white">
          <Meta
             title="Wear Your Confidence"
-            description="Latest Smart — Contemporary men's clothing designed for effortless shopping. Quick-add essentials, express checkout, and physical showroom."
+            description="Latest Smart — Contemporary minimal menswear showroom. Browse curated essentials, select your size, and order effortlessly."
          />
 
          {/* 1. INTERACTIVE 3D CLOTHING HERO (Preserved) */}
@@ -149,212 +197,288 @@ export function Home() {
             <Hero3DShowroom products={allProducts} />
          </Suspense>
 
-         {/* 2. FEATURED COLLECTIONS (BOXED GRID) */}
-         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-14 sm:py-20">
-            <div className="flex items-end justify-between mb-6 sm:mb-8 gap-4 border-b border-white/15 pb-4">
-               <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">Collections</p>
-                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">Shop by Category</h2>
-               </div>
-               <Link
-                  to="/products"
-                  className="text-xs font-bold uppercase tracking-wider text-white/75 hover:text-white flex items-center gap-1.5 shrink-0 py-2"
-               >
-                  All Pieces <ArrowRight size={14} />
-               </Link>
-            </div>
+         {/* 2. INTERACTIVE MINIMAL SHOWROOM GRID */}
+         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-24">
+            <MotionReveal>
+               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-white/10">
+                  <div>
+                     <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45 mb-2">
+                        Showroom
+                     </p>
+                     <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
+                        Selected Pieces
+                     </h2>
+                  </div>
 
-            <div className="flex md:grid md:grid-cols-4 gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
-               {COLLECTION_CARDS.map((col) => (
-                  <Link
-                     key={col.slug}
-                     to={`/products?category=${col.slug}`}
-                     className="snap-start shrink-0 w-[68vw] sm:w-[44vw] md:w-auto group relative aspect-[3/4] overflow-hidden bg-[#161616] border border-white/15 hover:border-white/40 transition-colors"
+                  <div className="flex items-center gap-6">
+                     <span className="text-xs text-white/45 hidden sm:inline">
+                        {loading ? 'Loading...' : `${showroomProducts.length} of ${allProducts.length} styles`}
+                     </span>
+                     <Link
+                        to="/products"
+                        className="text-xs font-semibold uppercase tracking-[0.16em] text-white/80 hover:text-white inline-flex items-center gap-2 py-2 transition-colors group"
+                     >
+                        Full Catalog
+                        <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-1" />
+                     </Link>
+                  </div>
+               </div>
+
+               {/* Clean Inline Category & Sort Bar */}
+               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-5 border-b border-white/10">
+                  <div
+                     role="tablist"
+                     aria-label="Filter showroom by category"
+                     className="flex items-center gap-1 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0"
                   >
-                     <img
-                        src={col.image}
-                        alt={col.title}
-                        loading="lazy"
-                        width="600"
-                        height="800"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                     {SHOWROOM_FILTERS.map((cat) => {
+                        const active = selectedCategory === cat.id;
+                        return (
+                           <button
+                              key={cat.id}
+                              type="button"
+                              role="tab"
+                              aria-selected={active}
+                              onClick={() => setSelectedCategory(cat.id)}
+                              className={cn(
+                                 "relative px-3.5 py-2 text-xs font-medium tracking-wide whitespace-nowrap transition-colors",
+                                 active ? "text-white" : "text-white/50 hover:text-white/85"
+                              )}
+                           >
+                              {cat.label}
+                              {active && (
+                                 <Motion.span
+                                    layoutId="homeShowroomUnderline"
+                                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                                    className="absolute inset-x-3.5 bottom-0 h-[2px] bg-[#D71920]"
+                                 />
+                              )}
+                           </button>
+                        );
+                     })}
+                  </div>
+
+                  <div className="relative self-start md:self-auto shrink-0">
+                     <label htmlFor="home-showroom-sort" className="visually-hidden">
+                        Sort showroom products
+                     </label>
+                     <select
+                        id="home-showroom-sort"
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value)}
+                        className="min-h-[38px] bg-[#181818] border border-white/10 hover:border-white/25 pl-3.5 pr-9 text-xs font-medium text-white/85 appearance-none cursor-pointer focus:outline-none focus:border-white/40 transition-colors"
+                     >
+                        <option value="featured">Sort: Featured</option>
+                        <option value="newest">Sort: Newest</option>
+                        <option value="price-low">Price: Low to High</option>
+                        <option value="price-high">Price: High to Low</option>
+                     </select>
+                     <ChevronDown
+                        size={14}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none"
                      />
-                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-                     <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
-                        <div>
-                           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/65">{col.subtitle}</p>
-                           <h3 className="text-lg font-extrabold text-white mt-0.5">{col.title}</h3>
+                  </div>
+               </div>
+            </MotionReveal>
+
+            {/* Showroom Grid */}
+            <div className="pt-8 sm:pt-10">
+               {error && !loading ? (
+                  <div className="bg-[#181818] border border-white/10 p-10 text-center space-y-4">
+                     <p className="text-sm font-medium text-white/80">
+                        Unable to load showroom items right now.
+                     </p>
+                     <button type="button" onClick={loadStorefront} className="btn-brand-outline">
+                        <RefreshCw size={14} /> Retry
+                     </button>
+                  </div>
+               ) : loading ? (
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-8">
+                     {[1, 2, 3, 4].map((i) => (
+                        <div key={i} className="space-y-4">
+                           <div className="aspect-[3/4] bg-[#181818] border border-white/10 animate-pulse" />
+                           <div className="h-4 w-2/3 bg-[#181818] animate-pulse" />
                         </div>
-                        <span className="w-9 h-9 bg-[#161616] border border-white/25 group-hover:bg-[#D71920] group-hover:border-[#D71920] text-white flex items-center justify-center transition-colors">
-                           <ArrowRight size={15} />
-                        </span>
-                     </div>
-                  </Link>
-               ))}
+                     ))}
+                  </div>
+               ) : showroomProducts.length > 0 ? (
+                  <Motion.div
+                     layout
+                     className="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-8"
+                  >
+                     <AnimatePresence mode="popLayout">
+                        {showroomProducts.map((product) => (
+                           <Motion.div
+                              key={product._id}
+                              layout
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, scale: 0.98 }}
+                              transition={{ duration: 0.25, ease: 'easeOut' }}
+                           >
+                              <ProductCard product={product} />
+                           </Motion.div>
+                        ))}
+                     </AnimatePresence>
+                  </Motion.div>
+               ) : (
+                  <div className="bg-[#181818] border border-white/10 p-12 text-center space-y-4">
+                     <p className="text-sm text-white/70">No pieces found in this category yet.</p>
+                     <button
+                        type="button"
+                        onClick={() => setSelectedCategory('all')}
+                        className="btn-brand-outline"
+                     >
+                        Show All Pieces
+                     </button>
+                  </div>
+               )}
+
+               {!loading && !error && allProducts.length > 0 && (
+                  <div className="mt-10 sm:mt-12 flex justify-center">
+                     <Link
+                        to={selectedCategory === 'all' ? '/products' : `/products?category=${encodeURIComponent(selectedCategory)}`}
+                        className="inline-flex items-center gap-2.5 px-7 min-h-[46px] border border-white/15 hover:border-white hover:bg-white hover:text-[#1C1C1C] text-xs font-semibold uppercase tracking-[0.18em] text-white transition-colors duration-200 group"
+                     >
+                        Explore Full Collection
+                        <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-1" />
+                     </Link>
+                  </div>
+               )}
             </div>
          </section>
 
-         {/* Error Fallback */}
-         {error && !loading && (
-            <section className="max-w-7xl mx-auto px-4 sm:px-8 pb-16">
-               <div className="bg-[#161616] border border-white/15 p-8 text-center space-y-4">
-                  <p className="text-base font-bold text-white">Unable to load products right now</p>
-                  <p className="text-xs text-white/60">Please check your connection and try refreshing the catalog.</p>
-                  <button type="button" onClick={loadStorefront} className="btn-brand">
-                     <RefreshCw size={14} /> Retry
-                  </button>
-               </div>
-            </section>
-         )}
-
-         {/* 3. NEW ARRIVALS (QUICK ADD READY) */}
-         {!error && (
-            <section className="max-w-7xl mx-auto px-4 sm:px-8 py-12 sm:py-16 border-t border-white/15">
-               <div className="flex items-end justify-between mb-6 sm:mb-8 gap-4">
+         {/* 3. MINIMAL SILHOUETTE INDEX (NO GRADIENTS) */}
+         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-14 sm:py-20 border-t border-white/10">
+            <MotionReveal>
+               <div className="flex items-end justify-between mb-8 gap-4">
                   <div>
-                     <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">Just Landed</p>
-                     <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">New Arrivals</h2>
+                     <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45 mb-2">
+                        Departments
+                     </p>
+                     <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                        Browse by Category
+                     </h2>
                   </div>
-                  <Link
-                     to="/products?category=new%20arrivals"
-                     className="text-xs font-bold uppercase tracking-wider text-white/75 hover:text-white flex items-center gap-1.5 shrink-0 py-2"
-                  >
-                     View All <ArrowRight size={14} />
-                  </Link>
                </div>
 
-               {loading ? (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                     {[1, 2, 3, 4].map((i) => (
-                        <div key={i} className="aspect-[3/4] bg-[#161616] animate-pulse border border-white/10" />
-                     ))}
-                  </div>
-               ) : (
-                  <div className="flex md:grid md:grid-cols-4 gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
-                     {newArrivals.map((product) => (
-                        <div key={product._id} className="snap-start shrink-0 w-[64vw] sm:w-[44vw] md:w-auto">
-                           <ProductCard product={product} />
+               <div className="grid grid-cols-2 lg:grid-cols-4 border border-white/10 divide-y sm:divide-y-0 sm:divide-x divide-white/10 bg-[#181818]">
+                  {COLLECTION_CARDS.map((col) => (
+                     <Link
+                        key={col.slug}
+                        to={`/products?category=${col.slug}`}
+                        className="group flex flex-col justify-between transition-colors hover:bg-[#1E1E1E]"
+                     >
+                        <div className="aspect-[4/5] bg-[#141414] border-b border-white/10 overflow-hidden">
+                           <img
+                              src={col.image}
+                              alt={col.title}
+                              loading="lazy"
+                              width="600"
+                              height="750"
+                              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                           />
                         </div>
-                     ))}
-                  </div>
-               )}
-            </section>
-         )}
-
-         {/* 4. BEST SELLERS */}
-         {!error && (
-            <section className="max-w-7xl mx-auto px-4 sm:px-8 py-12 sm:py-16 border-t border-white/15">
-               <div className="flex items-end justify-between mb-6 sm:mb-8 gap-4">
-                  <div>
-                     <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/50 mb-1">Client Favorites</p>
-                     <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">Best Sellers</h2>
-                  </div>
-                  <Link
-                     to="/products?category=best%20sellers"
-                     className="text-xs font-bold uppercase tracking-wider text-white/75 hover:text-white flex items-center gap-1.5 shrink-0 py-2"
-                  >
-                     Shop Best Sellers <ArrowRight size={14} />
-                  </Link>
-               </div>
-
-               {loading ? (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                     {[1, 2, 3, 4].map((i) => (
-                        <div key={i} className="aspect-[3/4] bg-[#161616] animate-pulse border border-white/10" />
-                     ))}
-                  </div>
-               ) : (
-                  <div className="flex md:grid md:grid-cols-4 gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
-                     {bestSellers.map((product) => (
-                        <div key={product._id} className="snap-start shrink-0 w-[64vw] sm:w-[44vw] md:w-auto">
-                           <ProductCard product={product} />
+                        <div className="p-4 sm:p-5 flex items-center justify-between gap-3">
+                           <div>
+                              <h3 className="text-sm font-semibold text-white">{col.title}</h3>
+                              <p className="text-[11px] text-white/45 mt-0.5">{col.subtitle}</p>
+                           </div>
+                           <ArrowRight
+                              size={15}
+                              className="text-white/40 group-hover:text-white group-hover:translate-x-1 transition-all duration-200 shrink-0"
+                           />
                         </div>
-                     ))}
-                  </div>
-               )}
-            </section>
-         )}
-
-         {/* 5. MINIMAL BOXED PROMOTIONAL BANNER */}
-         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-10 sm:py-14">
-            <div className="bg-[#161616] border border-white/15 p-7 sm:p-12 md:p-14 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-               <div className="space-y-4 max-w-xl">
-                  <span className="inline-flex items-center px-3 py-1 bg-[#D71920]/15 border border-[#D71920] text-[#D71920] text-[11px] font-bold uppercase tracking-widest">
-                     {saleProducts.length > 0 ? 'Seasonal Archive Sale' : 'Complimentary Delivery'}
-                  </span>
-                  <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-[1.1]">
-                     {saleProducts.length > 0
-                        ? 'Elevated essentials. Limited archive reductions.'
-                        : 'Built to last. Delivered free over LKR 10,000.'}
-                  </h2>
-                  <p className="text-sm text-white/65 leading-relaxed">
-                     Architectural cuts, heavyweight combed cotton, and split-payment flexibility with Koko Pay or Cash on Delivery across Sri Lanka.
-                  </p>
-
-                  {globalSettings?.timerEnabled && (
-                     <div className="pt-2">
-                        <CountdownTimer
-                           endTime={globalSettings.timerEndTime}
-                           message={globalSettings.timerMessage}
-                        />
-                     </div>
-                  )}
+                     </Link>
+                  ))}
                </div>
-
-               <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
-                  <Link to={saleProducts.length > 0 ? '/products?category=sale' : '/products'} className="btn-brand">
-                     {saleProducts.length > 0 ? 'Shop Archive Sale' : 'Explore Collection'} <ArrowRight size={15} />
-                  </Link>
-                  <Link to="/products" className="btn-brand-outline">
-                     Browse All Pieces
-                  </Link>
-               </div>
-            </div>
+            </MotionReveal>
          </section>
 
-         {/* 6. PHYSICAL SHOWROOM & LOCATIONS (CREATIVE BOXED EXPERIENCE) */}
-         <ShowroomSection />
-
-         {/* 7. CUSTOMER TESTIMONIALS */}
-         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-12 sm:py-16 border-t border-white/15">
-            <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-               <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">Verified Feedback</p>
-                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">Worn by Clients</h2>
-               </div>
-               <div className="flex items-center gap-2 text-xs text-white/60">
-                  <ShieldCheck size={16} className="text-[#D71920]" />
-                  <span>4.9 / 5 average rating across verified orders</span>
-               </div>
-            </div>
-
-            <div className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
-               {testimonials.map((t) => (
-                  <blockquote
-                     key={t.id}
-                     className="snap-start shrink-0 w-[80vw] sm:w-[55vw] md:w-auto bg-[#161616] border border-white/15 p-6 flex flex-col justify-between gap-5"
-                  >
-                     <div className="space-y-3">
-                        <div className="flex items-center gap-1 text-[#D71920]" aria-label="5 out of 5 stars">
-                           {[1, 2, 3, 4, 5].map((s) => (
-                              <Star key={s} size={13} fill="currentColor" strokeWidth={0} />
-                           ))}
-                        </div>
-                        <p className="text-sm text-white/85 leading-relaxed">“{t.quote}”</p>
+         {/* 4. MINIMAL EDITORIAL NOTE / SEASONAL OFFER */}
+         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-10 sm:py-16">
+            <MotionReveal>
+               <div className="bg-[#181818] border border-white/10 p-8 sm:p-14 flex flex-col lg:flex-row lg:items-center justify-between gap-10">
+                  <div className="space-y-4 max-w-xl">
+                     <div className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/55">
+                        <span className="w-1.5 h-1.5 bg-[#D71920]" aria-hidden="true" />
+                        <span>{saleProducts.length > 0 ? 'Archive Pricing' : 'Complimentary Shipping'}</span>
                      </div>
+                     <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white leading-[1.15]">
+                        {saleProducts.length > 0
+                           ? 'Refined daily silhouettes with seasonal archive reductions.'
+                           : 'Considered essentials. Delivered free over LKR 10,000.'}
+                     </h2>
+                     <p className="text-sm text-white/55 leading-relaxed">
+                        Heavyweight combed cotton, relaxed tailoring, Cash on Delivery across Sri Lanka, and 3-installment flexibility with Koko Pay.
+                     </p>
 
-                     <footer className="pt-4 border-t border-white/10 flex items-center justify-between gap-2 text-xs">
-                        <div>
-                           <p className="font-bold text-white">{t.name}</p>
-                           <p className="text-white/45">{t.location}</p>
+                     {globalSettings?.timerEnabled && (
+                        <div className="pt-2">
+                           <CountdownTimer
+                              endTime={globalSettings.timerEndTime}
+                              message={globalSettings.timerMessage}
+                           />
                         </div>
-                        <span className="text-[11px] font-semibold text-white/55 text-right line-clamp-1 max-w-[160px]">
-                           {t.item}
-                        </span>
-                     </footer>
-                  </blockquote>
-               ))}
-            </div>
+                     )}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+                     <Link
+                        to={saleProducts.length > 0 ? '/products?category=sale' : '/products'}
+                        className="btn-brand"
+                     >
+                        {saleProducts.length > 0 ? 'Shop Sale Pieces' : 'Shop Collection'}
+                        <ArrowRight size={15} />
+                     </Link>
+                     <Link to="/products" className="btn-brand-outline">
+                        Browse All
+                     </Link>
+                  </div>
+               </div>
+            </MotionReveal>
+         </section>
+
+         {/* 5. PHYSICAL SHOWROOM & LOCATIONS */}
+         <MotionReveal>
+            <ShowroomSection />
+         </MotionReveal>
+
+         {/* 6. CLIENT NOTES */}
+         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-24 border-t border-white/10">
+            <MotionReveal>
+               <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                  <div>
+                     <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45 mb-2">
+                        Client Feedback
+                     </p>
+                     <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                        Worn Daily
+                     </h2>
+                  </div>
+                  <p className="text-xs text-white/45">4.9 / 5 average across verified orders</p>
+               </div>
+
+               <div className="grid grid-cols-1 md:grid-cols-3 border border-white/10 divide-y md:divide-y-0 md:divide-x divide-white/10 bg-[#181818]">
+                  {testimonials.map((t) => (
+                     <blockquote key={t.id} className="p-7 sm:p-8 flex flex-col justify-between gap-8">
+                        <p className="text-sm text-white/80 leading-relaxed font-normal">
+                           “{t.quote}”
+                        </p>
+
+                        <footer className="pt-5 border-t border-white/10 flex items-center justify-between gap-3 text-xs">
+                           <div>
+                              <p className="font-semibold text-white">{t.name}</p>
+                              <p className="text-white/40 mt-0.5">{t.location}</p>
+                           </div>
+                           <span className="text-[11px] text-white/45 text-right line-clamp-1 max-w-[160px]">
+                              {t.item}
+                           </span>
+                        </footer>
+                     </blockquote>
+                  ))}
+               </div>
+            </MotionReveal>
          </section>
       </div>
    );
