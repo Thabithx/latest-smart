@@ -330,28 +330,43 @@ export function Home() {
             </MotionReveal>
          </section>
 
-         {/* 5. CLIENT NOTES */}
-         <section className="w-full">
+         {/* 5. HIGHLIGHTED VISITOR NOTES */}
+         <section className="w-full border-t-2 border-t-[#D71920] bg-[#161616]">
             <MotionReveal>
-               <div className="px-3 sm:px-5 py-3 border-b border-white/12 flex items-center justify-between">
-                  <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">
-                     Visitor Notes
-                  </h2>
-                  <p className="text-[11px] text-white/45">Anuradhapura Flagship</p>
+               <div className="px-4 sm:px-6 py-5 border-b border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#191919]">
+                  <div className="flex items-center gap-3">
+                     <span className="w-2 h-2 bg-[#D71920]" aria-hidden="true" />
+                     <h2 className="text-sm sm:text-base font-bold uppercase tracking-[0.2em] text-white">
+                        Visitor Notes
+                     </h2>
+                  </div>
+                  <p className="text-xs font-medium text-white/75">
+                     4.9 / 5 Average · Anuradhapura Flagship Showroom
+                  </p>
                </div>
 
-               <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-white/12 bg-[#1C1C1C]">
-                  {testimonials.map((t) => (
-                     <blockquote key={t.id} className="px-3 sm:px-5 py-5 flex flex-col justify-between gap-5">
-                        <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
-                           “{t.quote}”
-                        </p>
+               <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-white/15">
+                  {testimonials.map((t, idx) => (
+                     <blockquote
+                        key={t.id}
+                        className="p-6 sm:p-8 flex flex-col justify-between gap-6 bg-[#161616] hover:bg-[#1B1B1B] transition-colors"
+                     >
+                        <div className="space-y-3">
+                           <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#D71920]">
+                                 0{idx + 1} · Verified Visit
+                              </span>
+                           </div>
+                           <p className="text-sm sm:text-base font-medium text-white/95 leading-relaxed">
+                              “{t.quote}”
+                           </p>
+                        </div>
 
-                        <footer className="flex items-center justify-between gap-2 text-[11px]">
-                           <span className="font-medium text-white">
-                              {t.name} <span className="text-white/40">· {t.location}</span>
+                        <footer className="pt-4 border-t border-white/12 flex items-center justify-between gap-2 text-xs">
+                           <span className="font-semibold text-white">
+                              {t.name} <span className="text-white/50 font-normal">· {t.location}</span>
                            </span>
-                           <span className="text-white/45 truncate max-w-[160px]">
+                           <span className="text-white/60 font-medium truncate max-w-[170px]">
                               {t.item}
                            </span>
                         </footer>

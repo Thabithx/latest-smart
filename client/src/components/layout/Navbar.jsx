@@ -165,21 +165,19 @@ export function Navbar() {
       { label: 'T-Shirts', to: '/products?category=t-shirts' },
       { label: 'Shirts', to: '/products?category=shirts' },
       { label: 'Hoodies', to: '/products?category=hoodies' },
-      { label: 'Jackets', to: '/products?category=jackets' },
-      { label: 'Showroom', to: '/#showroom' }
+      { label: 'Jackets', to: '/products?category=jackets' }
    ];
 
    const isLinkActive = (to) => {
-      if (to === '/#showroom') return location.hash === '#showroom';
       return `${location.pathname}${location.search}` === to;
    };
 
    return (
       <>
          <header className="sticky top-0 z-[90] bg-[#1C1C1C]/95 backdrop-blur-md border-b border-white/10">
-            <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-               {/* Left: Mobile Menu + Desktop Category Links */}
-               <div className="flex-1 flex items-center min-w-0">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+               {/* Left: Mobile Menu + Compact Desktop Category Links */}
+               <div className="flex items-center min-w-0">
                   <button
                      ref={openBtnRef}
                      type="button"
@@ -187,19 +185,19 @@ export function Navbar() {
                      aria-label="Open navigation menu"
                      aria-expanded={drawerOpen}
                      aria-controls="latest-smart-nav-drawer"
-                     className="lg:hidden w-11 h-11 -ml-2 border border-transparent hover:border-white/15 flex items-center justify-center text-white hover:bg-[#181818] transition-colors"
+                     className="lg:hidden w-11 h-11 -ml-2 border border-transparent hover:border-white/15 flex items-center justify-center text-white hover:bg-[#181818] transition-colors shrink-0"
                   >
                      <Menu size={21} />
                   </button>
 
-                  <nav aria-label="Primary categories" className="hidden lg:flex items-center gap-6">
+                  <nav aria-label="Primary categories" className="hidden lg:flex items-center gap-4 xl:gap-5 min-w-0">
                      {desktopLinks.map((item) => {
                         const active = isLinkActive(item.to);
                         return (
                            <Link
                               key={item.label}
                               to={item.to}
-                              className={`relative py-1 text-xs font-medium tracking-[0.12em] uppercase transition-colors whitespace-nowrap ${
+                              className={`relative py-1 text-[11px] font-medium tracking-[0.11em] uppercase transition-colors whitespace-nowrap ${
                                  active ? 'text-white' : 'text-white/60 hover:text-white'
                               }`}
                            >
@@ -214,19 +212,19 @@ export function Navbar() {
                </div>
 
                {/* Center: Latest Smart BrandMark */}
-               <div className="flex-none flex justify-center">
-                  <Link to="/" aria-label="Latest Smart Home" className="whitespace-nowrap">
+               <div className="flex justify-center shrink-0">
+                  <Link to="/" aria-label="Latest Smart Home" className="whitespace-nowrap px-2">
                      <BrandMark className="text-base sm:text-xl" />
                   </Link>
                </div>
 
-               {/* Right: Utility Tools (Search + Saved Favourites Only) */}
-               <div className="flex-1 flex items-center justify-end gap-1 sm:gap-2 min-w-0">
+               {/* Right: Utility Tools (Search + Saved Favourites Heart with Centered Count) */}
+               <div className="flex items-center justify-end gap-1 sm:gap-2 min-w-0">
                   <button
                      type="button"
                      onClick={() => setIsSearchOpen(true)}
                      aria-label="Search pieces"
-                     className="w-11 h-11 flex items-center justify-center text-white/80 hover:text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-colors"
+                     className="w-11 h-11 flex items-center justify-center text-white/80 hover:text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-colors shrink-0"
                   >
                      <Search size={19} strokeWidth={1.8} />
                   </button>
@@ -235,19 +233,21 @@ export function Navbar() {
                      type="button"
                      onClick={openFavorites}
                      aria-label={`Open saved favourites${favCount > 0 ? `, ${favCount} pieces` : ''}`}
-                     className={`w-11 h-11 flex items-center justify-center text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-transform relative ${favBump ? 'scale-110' : 'scale-100'}`}
+                     className={`w-11 h-11 flex items-center justify-center text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-transform shrink-0 ${favBump ? 'scale-110' : 'scale-100'}`}
                   >
-                     <Heart
-                        size={19}
-                        strokeWidth={1.8}
-                        className={favCount > 0 ? 'text-[#D71920]' : ''}
-                        fill={favCount > 0 ? 'currentColor' : 'none'}
-                     />
-                     {favCount > 0 && (
-                        <span className="absolute top-1.5 right-1.5 min-w-[17px] h-[17px] px-1 text-[10px] font-extrabold flex items-center justify-center bg-[#D71920] text-white">
-                           {favCount > 99 ? '99+' : favCount}
-                        </span>
-                     )}
+                     <span className="relative inline-flex items-center justify-center w-6 h-6">
+                        <Heart
+                           size={23}
+                           strokeWidth={1.7}
+                           className={favCount > 0 ? 'text-[#D71920]' : 'text-white/85'}
+                           fill={favCount > 0 ? 'currentColor' : 'none'}
+                        />
+                        {favCount > 0 && (
+                           <span className="absolute inset-0 flex items-center justify-center text-[9px] font-black leading-none text-white pb-[1px] pointer-events-none tabular-nums">
+                              {favCount > 99 ? '99' : favCount}
+                           </span>
+                        )}
+                     </span>
                   </button>
                </div>
             </div>

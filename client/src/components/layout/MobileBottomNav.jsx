@@ -50,14 +50,14 @@ export function MobileBottomNav() {
                onClick={openDrawer}
                className="flex flex-col items-center justify-center py-1.5 text-[10px] font-medium tracking-wider min-h-[48px] text-white/50 hover:text-white relative"
             >
-               <div className="relative">
-                  <Heart size={18} className={favCount > 0 ? "text-[#D71920]" : ""} fill={favCount > 0 ? "currentColor" : "none"} />
+               <span className="relative inline-flex items-center justify-center w-6 h-6">
+                  <Heart size={22} className={favCount > 0 ? "text-[#D71920]" : ""} fill={favCount > 0 ? "currentColor" : "none"} />
                   {favCount > 0 && (
-                     <span className="absolute -top-1.5 -right-2 min-w-[15px] h-4 px-1 text-[9px] font-bold flex items-center justify-center bg-[#D71920] text-white">
-                        {favCount}
+                     <span className="absolute inset-0 flex items-center justify-center text-[9px] font-black leading-none text-white pb-[1px] pointer-events-none tabular-nums">
+                        {favCount > 99 ? '99' : favCount}
                      </span>
                   )}
-               </div>
+               </span>
                <span className="mt-1">Saved</span>
             </button>
 

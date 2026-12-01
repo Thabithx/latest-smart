@@ -22,11 +22,52 @@ const SHOWROOM_FLOORS = [
    {
       id: 'floor-1',
       code: '01',
-      label: '01 · Lounge',
-      title: 'Ground Lounge & Knitwear',
-      subtitle: 'Timber Louver Wall · Textured Polos & Tailored Knits',
+      label: '01 · Loft',
+      title: 'Brick Bay & Polo Vault',
+      subtitle: 'Stone-Brick Columns · Earth-Tone Polos & Overshirts',
+      image: '/images/showroom/floor-3.jpg',
+      alt: 'Latest Smart Anuradhapura polo vault with stone-brick columns and center polo racks',
+      hotspots: [
+         {
+            id: 'hs-spectrum',
+            x: 49,
+            y: 72,
+            zone: 'Center Rail',
+            title: 'Curated Palette Polos',
+            desc: 'Full seasonal run across slate, bone, sage, and obsidian colorways.',
+            keywords: ['polo', 'merino'],
+            fallbackImg: '/images/products/polo-charcoal.svg'
+         },
+         {
+            id: 'hs-brick-bay',
+            x: 16,
+            y: 38,
+            zone: 'Brick Column Bay',
+            title: 'Architectural Overshirts',
+            desc: 'Crisp cotton-twill camp collars and textured button-downs lined along stone-brick bays.',
+            keywords: ['overshirt', 'shirt'],
+            fallbackImg: '/images/products/shirt-bone.svg'
+         },
+         {
+            id: 'hs-table',
+            x: 88,
+            y: 66,
+            zone: 'Heritage Fitting Table',
+            title: 'In-Store Fit Consultation',
+            desc: 'Compare fabric hand-feel and inspect exact measurements alongside our team.',
+            keywords: ['jacket', 'bomber'],
+            fallbackImg: '/images/products/jacket-black.svg'
+         }
+      ]
+   },
+   {
+      id: 'floor-2',
+      code: '02',
+      label: '02 · Atrium',
+      title: 'Main Atrium & Lounge',
+      subtitle: 'Timber Louver Wall · Textured Knits & Tailored Ensembles',
       image: '/images/showroom/floor-1.jpg',
-      alt: 'Latest Smart Anuradhapura ground floor entrance lounge with timber wall racks',
+      alt: 'Latest Smart main atrium featuring timber louver wall, spotlight ceiling, and knitwear aisle',
       hotspots: [
          {
             id: 'hs-louver',
@@ -61,13 +102,13 @@ const SHOWROOM_FLOORS = [
       ]
    },
    {
-      id: 'floor-2',
-      code: '02',
-      label: '02 · Atrium',
-      title: 'Main Atrium & Graphic Tanks',
-      subtitle: 'Latest Smart Signature Wall · Acid-Wash Tanks & Tees',
+      id: 'floor-3',
+      code: '03',
+      label: '03 · Studio',
+      title: 'Tank Studio & Signature Wall',
+      subtitle: 'Carved Latest Smart Wall · Mineral-Dyed Tanks & Tees',
       image: '/images/showroom/floor-2.jpg',
-      alt: 'Latest Smart main atrium featuring tank mannequin, wooden A-frame rack, and signature wall',
+      alt: 'Latest Smart tank studio featuring mineral-dyed tank mannequin and signature wood wall',
       hotspots: [
          {
             id: 'hs-tank-mannequin',
@@ -98,47 +139,6 @@ const SHOWROOM_FLOORS = [
             desc: 'Clean single-pleat cotton gabardine trousers displayed beneath our carved wood wall.',
             keywords: ['chino', 'taper'],
             fallbackImg: '/images/products/chinos-black.svg'
-         }
-      ]
-   },
-   {
-      id: 'floor-3',
-      code: '03',
-      label: '03 · Vault',
-      title: 'Upper Loft & Colorway Vault',
-      subtitle: 'Brick Columns · Earth-Tone Polos & Overshirts',
-      image: '/images/showroom/floor-3.jpg',
-      alt: 'Latest Smart upper loft showroom with brick columns and colorway polo rails',
-      hotspots: [
-         {
-            id: 'hs-spectrum',
-            x: 49,
-            y: 72,
-            zone: 'Center Rail',
-            title: 'Curated Palette Polos',
-            desc: 'Full seasonal run across slate, bone, sage, and obsidian colorways.',
-            keywords: ['polo', 'merino'],
-            fallbackImg: '/images/products/polo-charcoal.svg'
-         },
-         {
-            id: 'hs-brick-bay',
-            x: 16,
-            y: 38,
-            zone: 'Brick Column Bay',
-            title: 'Architectural Overshirts',
-            desc: 'Crisp cotton-twill camp collars and textured button-downs lined along stone-brick bays.',
-            keywords: ['overshirt', 'shirt'],
-            fallbackImg: '/images/products/shirt-bone.svg'
-         },
-         {
-            id: 'hs-table',
-            x: 88,
-            y: 66,
-            zone: 'Heritage Fitting Table',
-            title: 'In-Store Fit Consultation',
-            desc: 'Compare fabric hand-feel and inspect exact measurements alongside our team.',
-            keywords: ['jacket', 'bomber'],
-            fallbackImg: '/images/products/jacket-black.svg'
          }
       ]
    }
@@ -245,7 +245,7 @@ export function ShowroomSection({ products = [] }) {
                      className="relative w-full min-h-[74dvh] md:min-h-[82dvh] flex flex-col justify-between overflow-hidden"
                   >
                      <img
-                        src="/images/showroom/floor-1.jpg"
+                        src="/images/showroom/floor-2.jpg"
                         alt="Latest Smart Flagship Entrance"
                         style={{
                            transform: `scale(1.06) translate3d(${cursor.dx}px, ${cursor.dy}px, 0)`
@@ -546,7 +546,7 @@ export function ShowroomSection({ products = [] }) {
                         ) : (
                            <>
                               <img
-                                 src="/images/showroom/floor-2.jpg"
+                                 src="/images/showroom/floor-1.jpg"
                                  alt="Latest Smart Flagship Store"
                                  className="w-full h-full object-cover brightness-[0.82] contrast-[1.12] saturate-[0.84]"
                               />

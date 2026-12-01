@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ArrowRight, Check } from 'lucide-react';
+import { ChevronDown, ArrowRight, Check, MapPin, Phone, MessageCircle, Clock } from 'lucide-react';
 import { BrandMark } from '../ui/BrandMark';
 import api from '../../services/api';
 
@@ -186,12 +186,53 @@ export function Footer() {
                </FooterSection>
             </div>
 
-            <div className="px-5 py-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
+            <div className="px-5 py-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
                <div className="flex items-center gap-3">
                   <BrandMark className="text-xs" />
                   <span>© {new Date().getFullYear()} All rights reserved.</span>
                </div>
                <p className="font-semibold tracking-wider uppercase text-[10px]">Wear your confidence.</p>
+            </div>
+         </div>
+
+         {/* Bottom-most Direct Contact & Showroom Address Bar */}
+         <div className="w-full bg-[#121212] border-t border-white/12 px-4 sm:px-8 py-4">
+            <div className="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-[11px] text-white/70">
+               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <a
+                     href="https://www.google.com/maps/search/?api=1&query=New+Bus+Stand+Near+BOC+Bank+Anuradhapura+50000+Sri+Lanka"
+                     target="_blank"
+                     rel="noopener noreferrer"
+                     className="inline-flex items-center gap-2 hover:text-white transition-colors"
+                  >
+                     <MapPin size={13} className="text-[#D71920] shrink-0" />
+                     <span>New Bus Stand, Near BOC Bank, Anuradhapura 50000, Sri Lanka</span>
+                  </a>
+
+                  <span className="inline-flex items-center gap-2 text-white/55">
+                     <Clock size={13} className="text-white/40 shrink-0" />
+                     <span>Mon – Sat · 9:00 AM – 7:00 PM</span>
+                  </span>
+               </div>
+
+               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <a href="tel:0764800541" className="inline-flex items-center gap-1.5 font-medium text-white hover:text-[#D71920] transition-colors">
+                     <Phone size={12} className="text-[#D71920]" />
+                     <span>Store: 076 480 0541</span>
+                  </a>
+                  <a
+                     href="https://wa.me/94781423168"
+                     target="_blank"
+                     rel="noopener noreferrer"
+                     className="inline-flex items-center gap-1.5 font-medium text-white hover:text-[#D71920] transition-colors"
+                  >
+                     <MessageCircle size={12} className="text-[#D71920]" />
+                     <span>WhatsApp: 078 142 3168</span>
+                  </a>
+                  <Link to="/contact" className="font-semibold uppercase tracking-wider text-white/80 hover:text-white underline underline-offset-4">
+                     Contact Desk
+                  </Link>
+               </div>
             </div>
          </div>
       </footer>
