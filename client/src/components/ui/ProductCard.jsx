@@ -33,7 +33,7 @@ export function ProductCard({ product }) {
    return (
       <article className="group relative flex flex-col bg-[#1C1C1C] h-full">
          {/* Edge-to-Edge Full-Bleed Image Frame */}
-         <div className="relative aspect-[3/4] bg-[#161616] overflow-hidden">
+         <div className="relative aspect-[3/4] bg-[#1C1C1C] overflow-hidden">
             <Link to={`/products/${product._id}`} className="block w-full h-full">
                <img
                   src={imageUrl}

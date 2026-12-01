@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800">
+  <defs>
+    <linearGradient id="stealthNylon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a2c32"/>
+      <stop offset="50%" stop-color="#191a1e"/>
+      <stop offset="100%" stop-color="#101114"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="#1C1C1C"/>
+  <path d="M300 95 C300 62, 336 62, 332 88 C330 102, 300 110, 300 130" fill="none" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>
+  <path d="M228 182 L120 222 L66 508 L138 524 L172 325 L176 638 L424 638 L428 325 L462 524 L534 508 L480 222 L372 182 Q300 206 228 182 Z" fill="url(#stealthNylon)" stroke="#3b3e46" stroke-width="1.5"/>
+  <!-- Ribbed Bomber Collar, Cuffs & Hem -->
+  <path d="M236 172 Q300 202 364 172 L364 202 Q300 226 236 202 Z" fill="#141518" stroke="#363940" stroke-width="1"/>
+  <rect x="176" y="616" width="248" height="36" fill="#121316" stroke="#303238" stroke-width="1"/>
+  <rect x="66" y="492" width="72" height="32" transform="rotate(12 102 508)" fill="#121316" stroke="#303238" stroke-width="1"/>
+  <rect x="462" y="492" width="72" height="32" transform="rotate(-12 498 508)" fill="#121316" stroke="#303238" stroke-width="1"/>
+  <!-- Center Brushed Metal Zip -->
+  <line x1="300" y1="210" x2="300" y2="646" stroke="#a1a1aa" stroke-width="4"/>
+  <rect x="295" y="230" width="10" height="20" fill="#d4d4d8"/>
+</svg>

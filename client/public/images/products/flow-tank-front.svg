@@ -10,7 +10,7 @@
       <stop offset="100%" stop-color="#101114"/>
     </linearGradient>
   </defs>
-  <rect width="600" height="800" fill="#141414"/>
+  <rect width="600" height="800" fill="#1C1C1C"/>
 
   <!-- Hanger hook + contoured matte black hanger -->
   <path d="M300 105 C300 72, 336 72, 332 98 C330 112, 300 120, 300 140" fill="none" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>

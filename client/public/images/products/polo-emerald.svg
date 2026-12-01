@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800">
+  <defs>
+    <linearGradient id="emeraldPique" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#284b37"/>
+      <stop offset="55%" stop-color="#1b3426"/>
+      <stop offset="100%" stop-color="#12241a"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="#1C1C1C"/>
+  <path d="M300 95 C300 62, 336 62, 332 88 C330 102, 300 110, 300 130" fill="none" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>
+  <path d="M300 136 L124 202 C110 208, 114 226, 130 222 L240 198 C268 192, 332 192, 360 198 L470 222 C486 226, 490 208, 476 202 Z" fill="#111214"/>
+  <path d="M226 186 L132 222 L92 380 L158 398 L178 308 L182 674 Q300 686 418 674 L422 308 L442 398 L508 380 L468 222 L374 186 Q300 214 226 186 Z" fill="url(#emeraldPique)" stroke="#355e46" stroke-width="1.5"/>
+  <path d="M226 186 L278 248 L300 218 L322 248 L374 186 Z" fill="#162b1f" stroke="#2d543e" stroke-width="1"/>
+  <rect x="291" y="218" width="18" height="118" fill="#15291e" stroke="#2d543e" stroke-width="1"/>
+  <circle cx="300" cy="248" r="3.5" fill="#111"/>
+  <circle cx="300" cy="284" r="3.5" fill="#111"/>
+  <circle cx="300" cy="320" r="3.5" fill="#111"/>
+</svg>

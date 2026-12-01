@@ -279,6 +279,81 @@ const products = [
       numReviews: 9,
       reviews: [],
       createdAt: daysAgo(10)
+   },
+   {
+      _id: 'dev-prod-polo-emerald',
+      name: 'Emerald Fine Piqué Polo',
+      slug: 'emerald-fine-pique-polo',
+      description: 'Structured forest-emerald cotton piqué polo featuring a clean rib-knit spread collar and balanced shoulder silhouette.',
+      material: '100% Combed Mercerized Piqué Cotton',
+      price: 7800,
+      salePrice: 0,
+      stock: 22,
+      categories: [categories[0], categories[6]],
+      category: categories[6],
+      images: ['/images/products/polo-emerald.svg'],
+      colors: ['Green', 'Obsidian', 'Charcoal'],
+      sizes: ['S', 'M', 'L', 'XL'],
+      variants: [
+         { size: 'S', stock: 5 },
+         { size: 'M', stock: 8 },
+         { size: 'L', stock: 6 },
+         { size: 'XL', stock: 3 }
+      ],
+      rating: 4.9,
+      numReviews: 7,
+      reviews: [],
+      createdAt: daysAgo(1)
+   },
+   {
+      _id: 'dev-prod-shirt-slate',
+      name: 'Slate Waffle Knit Half-Shirt',
+      slug: 'slate-waffle-knit-half-shirt',
+      description: 'Textured waffle-knit half-sleeve button-down tailored with matte tonal buttons and relaxed drape.',
+      material: '100% Textured Waffle Cotton',
+      price: 8200,
+      salePrice: 0,
+      stock: 20,
+      categories: [categories[0], categories[3]],
+      category: categories[3],
+      images: ['/images/products/shirt-slate.svg'],
+      colors: ['Slate', 'Charcoal', 'Bone'],
+      sizes: ['S', 'M', 'L', 'XL'],
+      variants: [
+         { size: 'S', stock: 4 },
+         { size: 'M', stock: 7 },
+         { size: 'L', stock: 6 },
+         { size: 'XL', stock: 3 }
+      ],
+      rating: 4.8,
+      numReviews: 5,
+      reviews: [],
+      createdAt: daysAgo(2)
+   },
+   {
+      _id: 'dev-prod-tank-bone',
+      name: 'Bone Heavyweight Sleeveless Tank',
+      slug: 'bone-heavyweight-sleeveless-tank',
+      description: 'Minimal heavyweight combed cotton sleeveless cut in chalk bone with deep ribbed armholes and clean collar.',
+      material: '100% Heavyweight Cotton Jersey (300GSM)',
+      price: 4600,
+      salePrice: 0,
+      stock: 28,
+      categories: [categories[0], categories[2]],
+      category: categories[2],
+      images: ['/images/products/tank-bone.svg'],
+      colors: ['Bone', 'Charcoal', 'Obsidian'],
+      sizes: ['S', 'M', 'L', 'XL'],
+      variants: [
+         { size: 'S', stock: 7 },
+         { size: 'M', stock: 9 },
+         { size: 'L', stock: 8 },
+         { size: 'XL', stock: 4 }
+      ],
+      rating: 4.9,
+      numReviews: 6,
+      reviews: [],
+      createdAt: daysAgo(1)
    }
 ];
 

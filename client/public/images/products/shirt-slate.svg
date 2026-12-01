@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800">
+  <defs>
+    <linearGradient id="slateWaffle" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5a6573"/>
+      <stop offset="55%" stop-color="#454f5b"/>
+      <stop offset="100%" stop-color="#323a44"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="#1C1C1C"/>
+  <path d="M300 95 C300 62, 336 62, 332 88 C330 102, 300 110, 300 130" fill="none" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>
+  <path d="M300 136 L124 202 C110 208, 114 226, 130 222 L240 198 C268 192, 332 192, 360 198 L470 222 C486 226, 490 208, 476 202 Z" fill="#121316"/>
+  <path d="M220 185 L128 224 L90 385 L154 402 L176 308 L180 676 Q300 690 420 676 L424 308 L446 402 L510 385 L472 224 L380 185 Q300 218 220 185 Z" fill="url(#slateWaffle)" stroke="#687484" stroke-width="1.5"/>
+  <path d="M220 185 L278 258 L300 226 L322 258 L380 185 Z" fill="#3b444f" stroke="#626e7d" stroke-width="1"/>
+  <line x1="300" y1="226" x2="300" y2="680" stroke="#626e7d" stroke-width="1.5"/>
+  <circle cx="300" cy="285" r="4" fill="#1e2228"/>
+  <circle cx="300" cy="365" r="4" fill="#1e2228"/>
+  <circle cx="300" cy="445" r="4" fill="#1e2228"/>
+</svg>

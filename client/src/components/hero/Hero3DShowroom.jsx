@@ -160,7 +160,7 @@ export default function Hero3DShowroom({ products = [] }) {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(mount.clientWidth, mount.clientHeight);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.28;
+      renderer.toneMappingExposure = 0.88;
       mount.innerHTML = '';
       mount.appendChild(renderer.domElement);
 
@@ -177,27 +177,24 @@ export default function Hero3DShowroom({ products = [] }) {
       };
       updateCameraForViewport();
 
-      const ambient = new THREE.AmbientLight(0xffffff, 0.92);
+      // Balanced studio lighting: preserves deep charcoal tones and natural cloth fold shadows
+      const ambient = new THREE.AmbientLight(0xffffff, 0.30);
       scene.add(ambient);
 
-      const keyLight = new THREE.DirectionalLight(0xfff9f3, 2.25);
-      keyLight.position.set(2.4, 4.4, 4.4);
+      const keyLight = new THREE.DirectionalLight(0xfff6ed, 1.28);
+      keyLight.position.set(3.2, 4.2, 3.8);
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xdbe2f4, 1.15);
-      fillLight.position.set(-4.0, 1.6, 3.2);
+      const fillLight = new THREE.DirectionalLight(0xc2cad8, 0.38);
+      fillLight.position.set(-3.8, 1.4, 2.8);
       scene.add(fillLight);
 
-      const frontSoftLight = new THREE.DirectionalLight(0xffffff, 0.72);
-      frontSoftLight.position.set(0, -0.3, 4.5);
-      scene.add(frontSoftLight);
-
-      const rimLight = new THREE.SpotLight(0xeef2ff, 3.2, 16, Math.PI / 3.4, 0.7, 1.1);
-      rimLight.position.set(0, 2.9, -2.7);
+      const rimLight = new THREE.SpotLight(0xdbe4f0, 0.95, 16, Math.PI / 3.2, 0.75, 1.1);
+      rimLight.position.set(0, 2.8, -3.2);
       scene.add(rimLight);
 
-      const focusSpot = new THREE.SpotLight(0xffffff, 5.6, 13, Math.PI / 4.8, 0.58, 1.0);
-      focusSpot.position.set(0, 3.5, 2.9);
+      const focusSpot = new THREE.SpotLight(0xffffff, 1.85, 14, Math.PI / 4.2, 0.85, 1.0);
+      focusSpot.position.set(0, 3.8, 2.4);
       scene.add(focusSpot);
 
       // Endless horizontal brushed-steel hanging rail spanning edge-to-edge
@@ -400,10 +397,20 @@ export default function Hero3DShowroom({ products = [] }) {
                   g.group.rotation.y = THREE.MathUtils.lerp(g.group.rotation.y, 0, 0.1);
                   g.group.rotation.x = THREE.MathUtils.lerp(g.group.rotation.x, 0, 0.1);
                }
+
+               // Feed instantaneous rotational + linear velocity to GPU cloth wave shader
+               const instRotVel = (g.group.rotation.y - g.physics.prevRotY) / Math.max(dt, 0.008);
+               g.physics.prevRotY = g.group.rotation.y;
+               g.physics.smoothSpinVel = THREE.MathUtils.lerp(g.physics.smoothSpinVel, instRotVel, 0.22);
+               if (g.clothUniform) {
+                  const motionEnergy = Math.min(1.0, Math.abs(g.physics.smoothSpinVel) * 0.2 + Math.abs(railVelocity) * 0.25);
+                  g.clothUniform.value.set(g.physics.smoothSpinVel, railVelocity, now * 0.001, motionEnergy);
+               }
             } else {
                g.group.rotation.z = 0;
                g.group.rotation.y = isActive ? st.targetSpinY : 0;
                g.group.rotation.x = 0;
+               if (g.clothUniform) g.clothUniform.value.set(0, 0, 0, 0);
             }
          });
 
@@ -432,15 +439,15 @@ export default function Hero3DShowroom({ products = [] }) {
       <section
          ref={containerRef}
          aria-label="Interactive 3D Clothing Showroom"
-         className="relative w-full min-h-[calc(100dvh-4.5rem)] md:min-h-[88dvh] bg-[#141414] overflow-hidden flex flex-col justify-between border-b border-white/12 select-none"
+         className="relative w-full min-h-[calc(100dvh-4.5rem)] md:min-h-[88dvh] bg-[#1C1C1C] overflow-hidden flex flex-col justify-between border-b border-white/12 select-none"
       >
-         {/* Studio Stage Illumination fading into #1C1C1C */}
+         {/* Soft Seamless Studio Stage Illumination Matching #1C1C1C */}
          <div
             aria-hidden="true"
             className="absolute inset-0 pointer-events-none"
             style={{
                background:
-                  'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.06) 0%, rgba(28,28,28,0) 64%), linear-gradient(to bottom, #141414 0%, #171717 65%, #1C1C1C 100%)'
+                  'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.035) 0%, rgba(28,28,28,0) 64%), linear-gradient(to bottom, #181818 0%, #1C1C1C 100%)'
             }}
          />
 

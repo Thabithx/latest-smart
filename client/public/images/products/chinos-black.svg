@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800">
+  <defs>
+    <linearGradient id="chinoSlate" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2c2e33"/>
+      <stop offset="55%" stop-color="#1e2024"/>
+      <stop offset="100%" stop-color="#151619"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="#1C1C1C"/>
+  <!-- Tailored Tapered Trousers -->
+  <path d="M192 140 L408 140 L432 695 L344 700 L300 355 L256 700 L168 695 Z" fill="url(#chinoSlate)" stroke="#3e4148" stroke-width="1.5"/>
+  <rect x="192" y="140" width="216" height="36" fill="#191a1e" stroke="#3e4148" stroke-width="1.2"/>
+  <circle cx="300" cy="158" r="5" fill="#71717a"/>
+  <line x1="252" y1="188" x2="215" y2="694" stroke="#383b42" stroke-width="1.5"/>
+  <line x1="348" y1="188" x2="385" y2="694" stroke="#383b42" stroke-width="1.5"/>
+</svg>
