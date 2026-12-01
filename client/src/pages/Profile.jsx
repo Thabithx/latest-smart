@@ -28,12 +28,12 @@ const OrderDetailsModal = ({ isOpen, onClose, order, user }) => {
          aria-labelledby="order-modal-title"
          onClose={onClose}
          onClick={(e) => { if (e.target === dialogRef.current) onClose(); }}
-         className="bg-[#161616] text-white border border-white/20 w-[calc(100%-2rem)] max-w-3xl max-h-[88dvh] overflow-y-auto p-0 m-auto rounded-none"
+         className="bg-[#161616] text-white border border-white/20 w-[calc(100%-2rem)] max-w-3xl max-h-[88dvh] overflow-y-auto p-0 m-auto shadow-2xl"
       >
          <div className="sticky top-0 bg-[#1C1C1C] border-b border-white/15 p-5 sm:p-6 flex justify-between items-center z-10">
             <div>
-               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E53935]">Order Details</p>
-               <h1 id="order-modal-title" className="text-xl font-extrabold tracking-tight">
+               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920]">Order Details</p>
+               <h1 id="order-modal-title" className="text-xl font-black tracking-tight">
                   LS-{order._id.slice(-8).toUpperCase()}
                </h1>
                <p className="text-xs text-white/45 mt-0.5">
@@ -45,7 +45,7 @@ const OrderDetailsModal = ({ isOpen, onClose, order, user }) => {
                autoFocus
                onClick={onClose}
                aria-label="Close order details"
-               className="w-10 h-10 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10"
+               className="w-10 h-10 border border-white/15 flex items-center justify-center text-white/60 hover:text-white hover:bg-[#161616]"
             >
                <X size={20} />
             </button>
@@ -59,7 +59,7 @@ const OrderDetailsModal = ({ isOpen, onClose, order, user }) => {
                      const isActive = i <= currentStatusIndex;
                      return (
                         <div key={status} className="flex flex-col items-center gap-2 min-w-[60px]">
-                           <div className={`w-3 h-3 border ${isActive ? 'bg-[#E53935] border-[#E53935]' : 'bg-[#1C1C1C] border-white/25'}`} />
+                           <div className={`w-3 h-3 border ${isActive ? 'bg-[#D71920] border-[#D71920]' : 'bg-[#1C1C1C] border-white/25'}`} />
                            <span className={`text-[10px] font-semibold text-center ${isActive ? 'text-white' : 'text-white/35'}`}>
                               {status}
                            </span>
@@ -85,7 +85,7 @@ const OrderDetailsModal = ({ isOpen, onClose, order, user }) => {
                      <span>Payment</span>
                      <span className="text-white font-semibold">{order.paymentMethod || 'Standard'}</span>
                   </div>
-                  <div className="flex justify-between text-base font-extrabold text-white pt-2 border-t border-white/10">
+                  <div className="flex justify-between text-base font-extrabold text-white pt-2 border-t border-white/15">
                      <span>Total</span>
                      <span>LKR {order.totalPrice?.toLocaleString()}</span>
                   </div>
@@ -97,7 +97,7 @@ const OrderDetailsModal = ({ isOpen, onClose, order, user }) => {
                <div className="divide-y divide-white/10 border border-white/15 bg-[#1C1C1C]">
                   {order.orderItems?.map((item, i) => (
                      <div key={i} className="flex p-4 gap-4 items-center">
-                        <div className="w-16 aspect-[3/4] bg-[#222222] overflow-hidden shrink-0">
+                        <div className="w-16 aspect-[3/4] bg-[#161616] border border-white/15 overflow-hidden shrink-0">
                            <img src={item.image} alt="" className="w-full h-full object-cover" />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -146,7 +146,7 @@ export function Profile() {
                   await api.put('/orders/sync', { email: guestEmail });
                   clearGuestProfile();
                } catch {
-                  // Ignore guest order sync errors
+                  // Ignore guest sync failure
                }
             }
             const res = await api.get(`/orders/myorders?page=${page}&limit=10`);
@@ -205,27 +205,27 @@ export function Profile() {
       }
    };
 
-   const profileUser = user || { name: 'Guest Customer', email: guestEmail };
+   const profileUser = user || { name: 'Guest Client', email: guestEmail };
    const isAnonymous = !user && !guestEmail;
 
    return (
-      <div className="min-h-screen bg-[#1C1C1C] text-white py-10 sm:py-14 px-4 sm:px-6">
-         <Meta title={`Account | ${profileUser.name} | Latest Smart`} />
+      <div className="min-h-screen bg-[#1C1C1C] text-white py-10 sm:py-16 px-4 sm:px-8">
+         <Meta title={`Account | ${profileUser.name}`} />
 
-         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
             <aside className="lg:col-span-4 space-y-6">
                <div className="bg-[#161616] border border-white/15 p-6 space-y-6">
                   <div className="flex items-center gap-4">
-                     <div className="w-12 h-12 bg-[#E53935] text-white flex items-center justify-center text-lg font-extrabold shrink-0">
+                     <div className="w-14 h-14 bg-[#D71920] text-white flex items-center justify-center text-xl font-black shrink-0">
                         {profileUser.name ? profileUser.name[0].toUpperCase() : 'U'}
                      </div>
                      <div className="min-w-0">
-                        <h1 className="text-base font-extrabold text-white truncate">{profileUser.name}</h1>
+                        <h1 className="text-lg font-extrabold text-white truncate">{profileUser.name}</h1>
                         <p className="text-xs text-white/55 truncate">{profileUser.email || 'Not signed in'}</p>
                      </div>
                   </div>
 
-                  <div className="space-y-2 pt-4 border-t border-white/10">
+                  <div className="space-y-2 pt-4 border-t border-white/15">
                      {[
                         { id: 'orders', icon: Package, label: 'Orders' },
                         ...(user ? [{ id: 'settings', icon: UserIcon, label: 'Account Details' }] : [])
@@ -236,8 +236,8 @@ export function Profile() {
                            onClick={() => setActiveTab(item.id)}
                            className={`w-full flex items-center justify-between px-4 py-3 text-xs font-bold uppercase tracking-wider border transition-colors ${
                               activeTab === item.id
-                                 ? 'bg-[#E53935] text-white border-[#E53935]'
-                                 : 'bg-[#1C1C1C] text-white/75 border-white/15 hover:text-white'
+                                 ? 'bg-[#D71920] text-white border-[#D71920]'
+                                 : 'bg-[#1C1C1C] text-white/70 border-white/15 hover:text-white'
                            }`}
                         >
                            <span className="flex items-center gap-2.5"><item.icon size={15} /> {item.label}</span>
@@ -249,14 +249,14 @@ export function Profile() {
                         <button
                            type="button"
                            onClick={logout}
-                           className="w-full flex items-center gap-2.5 px-4 py-3 border border-white/15 text-xs font-bold uppercase tracking-wider text-white/65 hover:text-[#E53935] hover:border-[#E53935] transition-colors"
+                           className="w-full flex items-center gap-2.5 px-4 py-3 border border-transparent text-xs font-bold uppercase tracking-wider text-white/60 hover:text-[#D71920] hover:bg-white/5 transition-colors"
                         >
                            <LogOut size={15} /> Sign Out
                         </button>
                      ) : isAnonymous ? (
                         <div className="pt-4 space-y-4">
                            <p className="text-xs text-white/60 leading-relaxed">
-                              Track a guest order using the email used at checkout, or sign in.
+                              Track a guest order using the email used at checkout, or sign in to your account.
                            </p>
                            <form onSubmit={handleManualIdentity} className="space-y-3">
                               <Input
@@ -286,7 +286,7 @@ export function Profile() {
                {activeTab === 'orders' ? (
                   <>
                      <div className="flex justify-between items-end pb-4 border-b border-white/15">
-                        <h2 className="text-2xl font-extrabold tracking-tight">Order History</h2>
+                        <h2 className="text-2xl sm:text-3xl font-black tracking-tight">Order History</h2>
                         <span className="text-xs font-semibold text-white/50">{pagination.total || orders.length} orders</span>
                      </div>
 
@@ -297,11 +297,11 @@ export function Profile() {
                      ) : orders.length === 0 ? (
                         <div className="bg-[#161616] border border-white/15 p-12 text-center space-y-4">
                            <p className="text-base font-bold text-white">No orders found</p>
-                           <p className="text-xs text-white/55">Your placed orders will appear here with live tracking.</p>
+                           <p className="text-xs text-white/55">When you place an order, it will appear here with live tracking.</p>
                            <Link to="/products" className="btn-brand">Shop Collection</Link>
                         </div>
                      ) : (
-                        <div className="divide-y divide-white/10 border border-white/15 bg-[#161616]">
+                        <div className="space-y-3">
                            {orders.map((order) => (
                               <button
                                  type="button"
@@ -310,18 +310,18 @@ export function Profile() {
                                     setSelectedOrder(order);
                                     setIsModalOpen(true);
                                  }}
-                                 className="w-full text-left hover:bg-white/[0.03] p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-colors"
+                                 className="w-full text-left bg-[#161616] border border-white/15 hover:border-white/40 p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-colors"
                               >
                                  <div className="flex items-center gap-4">
                                     <div className="flex -space-x-3">
                                        {order.orderItems?.slice(0, 3).map((item, i) => (
-                                          <div key={i} className="w-12 aspect-[3/4] bg-[#222222] border border-white/15 overflow-hidden">
+                                          <div key={i} className="w-12 aspect-[3/4] bg-[#1C1C1C] border border-white/20 overflow-hidden">
                                              <img src={item.image} alt="" className="w-full h-full object-cover" />
                                           </div>
                                        ))}
                                     </div>
                                     <div>
-                                       <p className="text-xs font-bold uppercase tracking-wider text-white/50">
+                                       <p className="text-xs font-bold uppercase tracking-wider text-white/45">
                                           LS-{order._id.slice(-8).toUpperCase()}
                                        </p>
                                        <p className="text-sm font-bold text-white mt-0.5">
@@ -334,7 +334,7 @@ export function Profile() {
                                     <span className={`px-3 py-1 text-[11px] font-bold uppercase tracking-wider border ${
                                        order.status?.toLowerCase() === 'delivered'
                                           ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                                          : 'bg-[#1C1C1C] text-white border-white/15'
+                                          : 'bg-[#1C1C1C] text-white border-white/20'
                                     }`}>
                                        {order.status}
                                     </span>
@@ -347,7 +347,7 @@ export function Profile() {
                   </>
                ) : (
                   <div className="bg-[#161616] border border-white/15 p-6 sm:p-8 space-y-6">
-                     <h2 className="text-xl font-extrabold tracking-tight border-b border-white/10 pb-4">Account Settings</h2>
+                     <h2 className="text-2xl font-black tracking-tight border-b border-white/15 pb-4">Account Settings</h2>
                      <form onSubmit={handleUpdateProfile} className="space-y-4 max-w-lg">
                         <Input
                            id="prof-name"

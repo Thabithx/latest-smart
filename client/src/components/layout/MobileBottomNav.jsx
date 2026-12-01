@@ -23,28 +23,28 @@ export function MobileBottomNav() {
    return (
       <nav
          aria-label="Mobile quick navigation"
-         className="md:hidden fixed bottom-0 inset-x-0 z-[85] bg-[#161616] border-t border-white/15 px-2 pb-[max(env(safe-area-inset-bottom),4px)] pt-1"
+         className="md:hidden fixed bottom-0 inset-x-0 z-[85] bg-[#161616]/95 backdrop-blur-md border-t border-white/15 px-2 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5"
       >
          <div className="grid grid-cols-4 gap-1">
             <Link
                to="/"
                className={cn(
-                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-bold uppercase tracking-wider min-h-[48px]",
+                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-bold tracking-wider min-h-[48px]",
                   isHome ? "text-white" : "text-white/50 hover:text-white"
                )}
             >
-               <Home size={18} className={isHome ? "text-[#E53935]" : ""} />
+               <Home size={19} className={isHome ? "text-[#D71920]" : ""} />
                <span className="mt-1">Home</span>
             </Link>
 
             <Link
                to="/products"
                className={cn(
-                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-bold uppercase tracking-wider min-h-[48px]",
+                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-bold tracking-wider min-h-[48px]",
                   isShop ? "text-white" : "text-white/50 hover:text-white"
                )}
             >
-               <LayoutGrid size={18} className={isShop ? "text-[#E53935]" : ""} />
+               <LayoutGrid size={19} className={isShop ? "text-[#D71920]" : ""} />
                <span className="mt-1">Shop</span>
             </Link>
 
@@ -52,14 +52,14 @@ export function MobileBottomNav() {
                type="button"
                onClick={openCart}
                className={cn(
-                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-bold uppercase tracking-wider min-h-[48px] relative",
+                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-bold tracking-wider min-h-[48px] relative",
                   isCart ? "text-white" : "text-white/50 hover:text-white"
                )}
             >
                <div className="relative">
-                  <ShoppingBag size={18} className={isCart ? "text-[#E53935]" : ""} />
+                  <ShoppingBag size={19} className={isCart ? "text-[#D71920]" : ""} />
                   {cartCount > 0 && (
-                     <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 text-[9px] font-extrabold flex items-center justify-center bg-[#E53935] text-white">
+                     <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 text-[9px] font-extrabold flex items-center justify-center bg-[#D71920] text-white">
                         {cartCount}
                      </span>
                   )}
@@ -70,11 +70,11 @@ export function MobileBottomNav() {
             <Link
                to={user?.role === 'admin' ? '/admin' : '/profile'}
                className={cn(
-                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-bold uppercase tracking-wider min-h-[48px]",
+                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-bold tracking-wider min-h-[48px]",
                   isAccount ? "text-white" : "text-white/50 hover:text-white"
                )}
             >
-               <User size={18} className={isAccount ? "text-[#E53935]" : ""} />
+               <User size={19} className={isAccount ? "text-[#D71920]" : ""} />
                <span className="mt-1">Account</span>
             </Link>
          </div>

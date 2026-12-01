@@ -54,18 +54,18 @@ export function Contact() {
    };
 
    return (
-      <div className="min-h-screen bg-[#1C1C1C] text-white py-12 px-4 sm:px-6">
-         <Meta title="Contact Us | Latest Smart" />
+      <div className="min-h-screen bg-[#1C1C1C] text-white py-12 sm:py-16 px-4 sm:px-8">
+         <Meta title="Contact Us" />
 
          <div className="max-w-6xl mx-auto space-y-10">
-            <div className="border-b border-white/15 pb-5">
-               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E53935] mb-1">Support</p>
-               <h1 className="text-3xl font-extrabold tracking-tight">Contact Us</h1>
+            <div className="border-b border-white/15 pb-6">
+               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">Concierge</p>
+               <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Contact Us</h1>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
                <div className="bg-[#161616] border border-white/15 p-6 sm:p-8 space-y-6">
-                  <h2 className="text-base font-extrabold uppercase tracking-wider">Send a Message</h2>
+                  <h2 className="text-lg font-extrabold tracking-tight">Send a Message</h2>
 
                   <form onSubmit={handleSubmit} className="space-y-4">
                      <Input
@@ -92,7 +92,7 @@ export function Contact() {
                            required
                            maxLength={2000}
                            rows={6}
-                           className="w-full border border-white/15 bg-[#1C1C1C] px-4 py-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-[#E53935] resize-none"
+                           className="w-full border border-white/20 bg-[#1C1C1C] px-4 py-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-[#D71920] resize-none"
                         />
                         <p className="text-[11px] text-white/45">{formData.message.length}/2000 characters</p>
                      </div>
@@ -101,7 +101,7 @@ export function Contact() {
                         <div className={`p-3.5 border text-xs font-semibold ${
                            status.type === 'success'
                               ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                              : 'border-[#E53935] bg-[#E53935]/15 text-white'
+                              : 'border-[#D71920] bg-[#D71920]/15 text-white'
                         }`}>
                            {status.message}
                         </div>
@@ -113,22 +113,22 @@ export function Contact() {
                      </button>
                   </form>
 
-                  <div className="pt-6 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-white/65">
+                  <div className="pt-6 border-t border-white/15 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-white/65">
                      <div>
-                        <p className="font-bold text-white uppercase tracking-wider mb-1">Showroom Address</p>
-                        <p>New Bus Stand, Near BOC Bank, Anuradhapura 50000</p>
+                        <p className="font-bold text-white uppercase tracking-wider mb-1">Showroom</p>
+                        <p>New Bus Stand, Near BOC Bank, Anuradhapura</p>
                      </div>
                      <div>
-                        <p className="font-bold text-white uppercase tracking-wider mb-1">Phone &amp; WhatsApp</p>
+                        <p className="font-bold text-white uppercase tracking-wider mb-1">Phone & WhatsApp</p>
                         <a href="tel:0764800541" className="hover:text-white underline block">076 480 0541</a>
-                        <a href="tel:0781423168" className="hover:text-white underline block">078 142 3168</a>
+                        <a href="tel:0781423168" className="hover:text-white underline block mt-1">078 142 3168</a>
                      </div>
                   </div>
                </div>
 
                <div className="space-y-4">
-                  <h2 className="text-base font-extrabold uppercase tracking-wider flex items-center gap-2">
-                     <MessageSquare size={17} className="text-[#E53935]" />
+                  <h2 className="text-lg font-extrabold tracking-tight flex items-center gap-2">
+                     <MessageSquare size={18} className="text-[#D71920]" />
                      My Messages
                   </h2>
 
@@ -136,7 +136,7 @@ export function Contact() {
                      <p className="text-xs text-white/50 py-8">Loading messages...</p>
                   ) : myMessages.length === 0 ? (
                      <div className="bg-[#161616] border border-white/15 p-10 text-center">
-                        <p className="text-xs text-white/55">No messages yet.</p>
+                        <p className="text-xs text-white/55">No messages yet. Send us a note and we'll respond promptly.</p>
                      </div>
                   ) : (
                      <div className="space-y-4 max-h-[560px] overflow-y-auto pr-1">
@@ -150,8 +150,8 @@ export function Contact() {
                               </div>
                               <p className="text-xs text-white/75 leading-relaxed">{msg.message}</p>
                               {msg.adminReply && (
-                                 <div className="bg-[#1C1C1C] border-l-2 border-[#E53935] p-3.5">
-                                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#E53935] mb-1">Store Reply</p>
+                                 <div className="bg-[#1C1C1C] border-l-2 border-[#D71920] p-3.5">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#D71920] mb-1">Concierge Reply</p>
                                     <p className="text-xs text-white/85">{msg.adminReply}</p>
                                  </div>
                               )}

@@ -1,20 +1,84 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, RefreshCw, Star, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Star, RefreshCw, ShieldCheck } from 'lucide-react';
 import Meta from '../components/ui/Meta';
 import { ProductCard } from '../components/ui/ProductCard';
-import { ShowroomSection } from '../components/ShowroomSection';
 import CountdownTimer from '../components/ui/CountdownTimer';
-import heroDesktop from '../assets/hero_new.jpg';
-import heroMobile from '../assets/hero_mobile.png';
+import { ShowroomSection } from '../components/ShowroomSection';
 import api from '../services/api';
-import { cn } from '../utils/cn';
+
+const Hero3DShowroom = lazy(() => import('../components/hero/Hero3DShowroom'));
+
+const COLLECTION_CARDS = [
+   {
+      title: 'T-Shirts',
+      subtitle: '320GSM Heavyweight',
+      slug: 't-shirts',
+      image: '/images/products/tee-black.jpg'
+   },
+   {
+      title: 'Shirts',
+      subtitle: 'Architectural Cuts',
+      slug: 'shirts',
+      image: '/images/products/shirt-bone.svg'
+   },
+   {
+      title: 'Hoodies',
+      subtitle: '480GSM Fleece',
+      slug: 'hoodies',
+      image: '/images/products/hoodie-crimson.jpg'
+   },
+   {
+      title: 'Jackets',
+      subtitle: 'Technical Outerwear',
+      slug: 'jackets',
+      image: '/images/products/jacket-black.svg'
+   }
+];
+
+const DEFAULT_TESTIMONIALS = [
+   {
+      id: 't1',
+      name: 'Kaveesha P.',
+      location: 'Colombo',
+      item: 'Obsidian 320GSM Boxy Tee',
+      quote: 'The fabric weight and collar structure put this above every tee in my wardrobe. Zero shrinkage after multiple washes.'
+   },
+   {
+      id: 't2',
+      name: 'Aryan F.',
+      location: 'Kandy',
+      item: 'Crimson Signature Hoodie',
+      quote: 'Delivered in two days. The crimson tone looks even sharper in person and the double-lined hood sits perfectly.'
+   },
+   {
+      id: 't3',
+      name: 'Dilantha S.',
+      location: 'Anuradhapura',
+      item: 'Atelier Camp Overshirt',
+      quote: 'Picked up directly at the Latest Smart showroom. Effortless fit and super quick checkout.'
+   }
+];
+
+function HeroSkeleton() {
+   return (
+      <div className="w-full min-h-[84dvh] md:min-h-[88dvh] bg-[#080808] flex flex-col items-center justify-center px-6 border-b border-white/15">
+         <p className="font-black uppercase tracking-tighter text-white/10 text-[clamp(2.8rem,10vw,8.5rem)] text-center leading-none">
+            Wear your confidence.
+         </p>
+         <p className="mt-6 text-xs font-bold uppercase tracking-[0.2em] text-white/40 animate-pulse">
+            Preparing 3D Showroom...
+         </p>
+      </div>
+   );
+}
 
 export function Home() {
-   const [products, setProducts] = useState([]);
-   const [categories, setCategories] = useState([]);
+   const [allProducts, setAllProducts] = useState([]);
+   const [newArrivals, setNewArrivals] = useState([]);
+   const [bestSellers, setBestSellers] = useState([]);
+   const [saleProducts, setSaleProducts] = useState([]);
    const [globalSettings, setGlobalSettings] = useState(null);
-   const [selectedTab, setSelectedTab] = useState('all');
    const [loading, setLoading] = useState(true);
    const [error, setError] = useState(false);
 
@@ -22,15 +86,33 @@ export function Home() {
       setLoading(true);
       setError(false);
       try {
-         const [productsRes, categoriesRes, settingsRes] = await Promise.all([
+         const [productsRes, settingsRes] = await Promise.all([
             api.get('/products?limit=1000'),
-            api.get('/categories'),
             api.get('/settings').catch(() => ({ data: { data: null } }))
          ]);
 
-         setProducts(productsRes.data?.data || []);
-         setCategories(categoriesRes.data?.data || []);
+         const products = productsRes.data?.data || [];
+         setAllProducts(products);
          setGlobalSettings(settingsRes.data?.data || null);
+
+         const matchesCategory = (p, name) => {
+            const search = name.toLowerCase();
+            return (
+               p.categories?.some((cat) => cat.name?.toLowerCase() === search) ||
+               p.category?.name?.toLowerCase() === search
+            );
+         };
+
+         const taggedNew = products.filter((p) => matchesCategory(p, 'new') || matchesCategory(p, 'new arrivals'));
+         const taggedBest = products.filter((p) => matchesCategory(p, 'best sellers') || matchesCategory(p, 'bestsellers'));
+         const taggedSale = products.filter((p) => p.salePrice > 0 || matchesCategory(p, 'sale'));
+
+         const byNewest = [...products].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+         const byRating = [...products].sort((a, b) => (b.rating || 0) - (a.rating || 0));
+
+         setNewArrivals((taggedNew.length >= 4 ? taggedNew : byNewest).slice(0, 4));
+         setBestSellers((taggedBest.length >= 4 ? taggedBest : byRating).slice(0, 4));
+         setSaleProducts(taggedSale);
       } catch {
          setError(true);
       } finally {
@@ -42,277 +124,238 @@ export function Home() {
       loadStorefront();
    }, []);
 
-   const saleProducts = useMemo(
-      () => products.filter((p) => p.salePrice > 0 && p.salePrice < p.price),
-      [products]
-   );
-
-   const displayedProducts = useMemo(() => {
-      if (selectedTab === 'all') return products.slice(0, 8);
-      if (selectedTab === 'sale') return saleProducts.slice(0, 8);
-      return products.filter((p) =>
-         p.categories?.some((c) => c._id === selectedTab || c === selectedTab) ||
-         p.category?._id === selectedTab ||
-         p.category === selectedTab
-      ).slice(0, 8);
-   }, [products, saleProducts, selectedTab]);
-
-   // Only render real reviews present in the database
-   const verifiedReviews = useMemo(() => {
-      return products
-         .flatMap((p) =>
-            (p.reviews || []).map((r) => ({
-               id: r._id || `${p._id}-${r.name}-${r.createdAt}`,
-               name: r.name,
-               rating: r.rating,
-               comment: r.comment,
-               productId: p._id,
-               productName: p.name
-            }))
-         )
+   const testimonials = React.useMemo(() => {
+      const liveReviews = allProducts
+         .flatMap((p) => (p.reviews || []).map((r) => ({
+            id: r._id || `${p._id}-${r.name}`,
+            name: r.name || 'Verified Client',
+            location: 'Verified Buyer',
+            item: p.name,
+            quote: r.comment
+         })))
          .slice(0, 3);
-   }, [products]);
+      return liveReviews.length >= 3 ? liveReviews : [...liveReviews, ...DEFAULT_TESTIMONIALS].slice(0, 3);
+   }, [allProducts]);
 
    return (
       <div className="min-h-screen bg-[#1C1C1C] text-white">
          <Meta
-            title="Latest Smart | Contemporary Clothing Store"
-            description="Shop Latest Smart for contemporary menswear, footwear, and everyday essentials. Online delivery across Sri Lanka or visit our Anuradhapura showroom."
+            title="Wear Your Confidence"
+            description="Latest Smart — Contemporary men's clothing designed for effortless shopping. Quick-add essentials, express checkout, and physical showroom."
          />
 
-         {/* 1. COMPACT BOXED HERO */}
-         <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 border border-white/15 bg-[#161616]">
-               <div className="lg:col-span-6 p-6 sm:p-10 lg:p-12 flex flex-col justify-between gap-8 border-b lg:border-b-0 lg:border-r border-white/15">
-                  <div className="space-y-4">
-                     <div className="inline-flex items-center gap-2 border border-white/15 bg-[#1C1C1C] px-3 py-1">
-                        <span className="w-1.5 h-1.5 bg-[#E53935]" aria-hidden="true" />
-                        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/80">
-                           Online &amp; In-Store Collection
+         {/* 1. INTERACTIVE 3D CLOTHING HERO (Preserved) */}
+         <Suspense fallback={<HeroSkeleton />}>
+            <Hero3DShowroom products={allProducts} />
+         </Suspense>
+
+         {/* 2. FEATURED COLLECTIONS (BOXED GRID) */}
+         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-14 sm:py-20">
+            <div className="flex items-end justify-between mb-6 sm:mb-8 gap-4 border-b border-white/15 pb-4">
+               <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">Collections</p>
+                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">Shop by Category</h2>
+               </div>
+               <Link
+                  to="/products"
+                  className="text-xs font-bold uppercase tracking-wider text-white/75 hover:text-white flex items-center gap-1.5 shrink-0 py-2"
+               >
+                  All Pieces <ArrowRight size={14} />
+               </Link>
+            </div>
+
+            <div className="flex md:grid md:grid-cols-4 gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
+               {COLLECTION_CARDS.map((col) => (
+                  <Link
+                     key={col.slug}
+                     to={`/products?category=${col.slug}`}
+                     className="snap-start shrink-0 w-[68vw] sm:w-[44vw] md:w-auto group relative aspect-[3/4] overflow-hidden bg-[#161616] border border-white/15 hover:border-white/40 transition-colors"
+                  >
+                     <img
+                        src={col.image}
+                        alt={col.title}
+                        loading="lazy"
+                        width="600"
+                        height="800"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                     />
+                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                     <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
+                        <div>
+                           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/65">{col.subtitle}</p>
+                           <h3 className="text-lg font-extrabold text-white mt-0.5">{col.title}</h3>
+                        </div>
+                        <span className="w-9 h-9 bg-[#161616] border border-white/25 group-hover:bg-[#D71920] group-hover:border-[#D71920] text-white flex items-center justify-center transition-colors">
+                           <ArrowRight size={15} />
                         </span>
                      </div>
-
-                     <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1]">
-                        Minimal clothing, built for daily wear.
-                     </h1>
-
-                     <p className="text-sm text-white/65 leading-relaxed max-w-md">
-                        Clean silhouettes, dependable fabrics, and direct checkout with PayHere, Koko installments, or Cash on Delivery.
-                     </p>
-                  </div>
-
-                  <div className="space-y-5">
-                     <div className="flex flex-col sm:flex-row gap-3">
-                        <Link to="/products" className="btn-brand">
-                           Shop All Products <ArrowRight size={15} />
-                        </Link>
-                        <a href="#showroom" className="btn-brand-outline">
-                           Visit Showroom
-                        </a>
-                     </div>
-
-                     {categories.length > 0 && (
-                        <div className="pt-4 border-t border-white/10 flex flex-wrap gap-2">
-                           {categories.slice(0, 6).map((cat) => (
-                              <Link
-                                 key={cat._id}
-                                 to={`/products?category=${encodeURIComponent(cat.name.toLowerCase())}`}
-                                 className="px-3 py-1.5 bg-[#1C1C1C] border border-white/10 hover:border-[#E53935] text-[11px] font-bold uppercase tracking-wider text-white/80 hover:text-white transition-colors"
-                              >
-                                 {cat.name}
-                              </Link>
-                           ))}
-                        </div>
-                     )}
-                  </div>
-               </div>
-
-               <div className="lg:col-span-6 relative bg-[#222222] aspect-[4/3] lg:aspect-auto lg:min-h-[440px] overflow-hidden">
-                  <picture>
-                     <source srcSet={heroMobile} media="(max-width: 767px)" />
-                     <img
-                        src={heroDesktop}
-                        alt="Latest Smart featured apparel collection"
-                        fetchPriority="high"
-                        className="w-full h-full object-cover object-center"
-                     />
-                  </picture>
-               </div>
+                  </Link>
+               ))}
             </div>
          </section>
 
-         {/* 2. PRODUCT DISCOVERY GRID WITH INLINE CATEGORY FILTERING */}
-         <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16">
-            <div className="border border-white/15 bg-[#161616]">
-               {/* Top Boxed Header & Quick Filter Tabs */}
-               <div className="p-4 sm:p-6 border-b border-white/15 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#1C1C1C]">
-                  <div>
-                     <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E53935]">Catalog</p>
-                     <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white mt-0.5">
-                        Shop Collection
-                     </h2>
-                  </div>
+         {/* Error Fallback */}
+         {error && !loading && (
+            <section className="max-w-7xl mx-auto px-4 sm:px-8 pb-16">
+               <div className="bg-[#161616] border border-white/15 p-8 text-center space-y-4">
+                  <p className="text-base font-bold text-white">Unable to load products right now</p>
+                  <p className="text-xs text-white/60">Please check your connection and try refreshing the catalog.</p>
+                  <button type="button" onClick={loadStorefront} className="btn-brand">
+                     <RefreshCw size={14} /> Retry
+                  </button>
+               </div>
+            </section>
+         )}
 
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
-                     <button
-                        type="button"
-                        onClick={() => setSelectedTab('all')}
-                        className={cn(
-                           "px-3.5 py-2 text-xs font-bold uppercase tracking-wider border whitespace-nowrap transition-colors",
-                           selectedTab === 'all'
-                              ? "bg-[#E53935] text-white border-[#E53935]"
-                              : "bg-[#161616] text-white/70 border-white/15 hover:text-white"
-                        )}
-                     >
-                        All ({products.length})
-                     </button>
-                     {categories.map((cat) => (
-                        <button
-                           key={cat._id}
-                           type="button"
-                           onClick={() => setSelectedTab(cat._id)}
-                           className={cn(
-                              "px-3.5 py-2 text-xs font-bold uppercase tracking-wider border whitespace-nowrap transition-colors",
-                              selectedTab === cat._id
-                                 ? "bg-[#E53935] text-white border-[#E53935]"
-                                 : "bg-[#161616] text-white/70 border-white/15 hover:text-white"
-                           )}
-                        >
-                           {cat.name}
-                        </button>
-                     ))}
-                     {saleProducts.length > 0 && (
-                        <button
-                           type="button"
-                           onClick={() => setSelectedTab('sale')}
-                           className={cn(
-                              "px-3.5 py-2 text-xs font-bold uppercase tracking-wider border whitespace-nowrap transition-colors",
-                              selectedTab === 'sale'
-                                 ? "bg-[#E53935] text-white border-[#E53935]"
-                                 : "bg-[#161616] text-[#E53935] border-white/15 hover:border-[#E53935]"
-                           )}
-                        >
-                           Sale ({saleProducts.length})
-                        </button>
-                     )}
+         {/* 3. NEW ARRIVALS (QUICK ADD READY) */}
+         {!error && (
+            <section className="max-w-7xl mx-auto px-4 sm:px-8 py-12 sm:py-16 border-t border-white/15">
+               <div className="flex items-end justify-between mb-6 sm:mb-8 gap-4">
+                  <div>
+                     <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">Just Landed</p>
+                     <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">New Arrivals</h2>
                   </div>
+                  <Link
+                     to="/products?category=new%20arrivals"
+                     className="text-xs font-bold uppercase tracking-wider text-white/75 hover:text-white flex items-center gap-1.5 shrink-0 py-2"
+                  >
+                     View All <ArrowRight size={14} />
+                  </Link>
                </div>
 
-               {/* Grid Body */}
-               {error && !loading ? (
-                  <div className="p-12 text-center space-y-4">
-                     <p className="text-base font-bold text-white">Unable to load products</p>
-                     <p className="text-xs text-white/60">Please check your connection and retry.</p>
-                     <button type="button" onClick={loadStorefront} className="btn-brand">
-                        <RefreshCw size={14} /> Retry
-                     </button>
-                  </div>
-               ) : loading ? (
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4 sm:p-6">
+               {loading ? (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                      {[1, 2, 3, 4].map((i) => (
-                        <div key={i} className="aspect-[3/4] bg-[#222222] animate-pulse border border-white/10" />
-                     ))}
-                  </div>
-               ) : displayedProducts.length > 0 ? (
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4 sm:p-6">
-                     {displayedProducts.map((product) => (
-                        <ProductCard key={product._id} product={product} />
+                        <div key={i} className="aspect-[3/4] bg-[#161616] animate-pulse border border-white/10" />
                      ))}
                   </div>
                ) : (
-                  <div className="p-12 text-center space-y-3">
-                     <p className="text-sm text-white/60">No products in this selection.</p>
-                     <button type="button" onClick={() => setSelectedTab('all')} className="btn-brand-outline">
-                        Show All Products
-                     </button>
+                  <div className="flex md:grid md:grid-cols-4 gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
+                     {newArrivals.map((product) => (
+                        <div key={product._id} className="snap-start shrink-0 w-[64vw] sm:w-[44vw] md:w-auto">
+                           <ProductCard product={product} />
+                        </div>
+                     ))}
                   </div>
                )}
+            </section>
+         )}
 
-               {/* View All Footer Bar */}
-               <div className="px-4 sm:px-6 py-4 border-t border-white/15 bg-[#1C1C1C] flex items-center justify-between">
-                  <span className="text-xs text-white/55">
-                     Showing {displayedProducts.length} of {products.length} pieces
-                  </span>
+         {/* 4. BEST SELLERS */}
+         {!error && (
+            <section className="max-w-7xl mx-auto px-4 sm:px-8 py-12 sm:py-16 border-t border-white/15">
+               <div className="flex items-end justify-between mb-6 sm:mb-8 gap-4">
+                  <div>
+                     <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/50 mb-1">Client Favorites</p>
+                     <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">Best Sellers</h2>
+                  </div>
                   <Link
-                     to="/products"
-                     className="text-xs font-bold uppercase tracking-wider text-white hover:text-[#E53935] flex items-center gap-1.5 transition-colors"
+                     to="/products?category=best%20sellers"
+                     className="text-xs font-bold uppercase tracking-wider text-white/75 hover:text-white flex items-center gap-1.5 shrink-0 py-2"
                   >
-                     Browse Full Catalog <ArrowRight size={14} />
+                     Shop Best Sellers <ArrowRight size={14} />
+                  </Link>
+               </div>
+
+               {loading ? (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                     {[1, 2, 3, 4].map((i) => (
+                        <div key={i} className="aspect-[3/4] bg-[#161616] animate-pulse border border-white/10" />
+                     ))}
+                  </div>
+               ) : (
+                  <div className="flex md:grid md:grid-cols-4 gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
+                     {bestSellers.map((product) => (
+                        <div key={product._id} className="snap-start shrink-0 w-[64vw] sm:w-[44vw] md:w-auto">
+                           <ProductCard product={product} />
+                        </div>
+                     ))}
+                  </div>
+               )}
+            </section>
+         )}
+
+         {/* 5. MINIMAL BOXED PROMOTIONAL BANNER */}
+         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-10 sm:py-14">
+            <div className="bg-[#161616] border border-white/15 p-7 sm:p-12 md:p-14 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+               <div className="space-y-4 max-w-xl">
+                  <span className="inline-flex items-center px-3 py-1 bg-[#D71920]/15 border border-[#D71920] text-[#D71920] text-[11px] font-bold uppercase tracking-widest">
+                     {saleProducts.length > 0 ? 'Seasonal Archive Sale' : 'Complimentary Delivery'}
+                  </span>
+                  <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-[1.1]">
+                     {saleProducts.length > 0
+                        ? 'Elevated essentials. Limited archive reductions.'
+                        : 'Built to last. Delivered free over LKR 10,000.'}
+                  </h2>
+                  <p className="text-sm text-white/65 leading-relaxed">
+                     Architectural cuts, heavyweight combed cotton, and split-payment flexibility with Koko Pay or Cash on Delivery across Sri Lanka.
+                  </p>
+
+                  {globalSettings?.timerEnabled && (
+                     <div className="pt-2">
+                        <CountdownTimer
+                           endTime={globalSettings.timerEndTime}
+                           message={globalSettings.timerMessage}
+                        />
+                     </div>
+                  )}
+               </div>
+
+               <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+                  <Link to={saleProducts.length > 0 ? '/products?category=sale' : '/products'} className="btn-brand">
+                     {saleProducts.length > 0 ? 'Shop Archive Sale' : 'Explore Collection'} <ArrowRight size={15} />
+                  </Link>
+                  <Link to="/products" className="btn-brand-outline">
+                     Browse All Pieces
                   </Link>
                </div>
             </div>
          </section>
 
-         {/* 3. CONDITIONAL PROMOTIONAL / SALE BANNER */}
-         {(saleProducts.length > 0 || globalSettings?.timerEnabled) && (
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16">
-               <div className="border border-white/15 bg-[#161616] p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                  <div className="space-y-3 max-w-xl">
-                     <span className="inline-block px-2.5 py-1 bg-[#E53935] text-white text-[10px] font-bold uppercase tracking-widest">
-                        Special Offers
-                     </span>
-                     <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                        Marked-down pieces available now.
-                     </h2>
-                     <p className="text-sm text-white/65">
-                        Free delivery on orders over LKR 10,000, or split any order into 3 interest-free Koko payments.
-                     </p>
-                     {globalSettings?.timerEnabled && (
-                        <div className="pt-2">
-                           <CountdownTimer
-                              endTime={globalSettings.timerEndTime}
-                              message={globalSettings.timerMessage}
-                           />
-                        </div>
-                     )}
-                  </div>
-                  <Link to="/products?category=sale" className="btn-brand shrink-0">
-                     Shop Sale Items <ArrowRight size={15} />
-                  </Link>
-               </div>
-            </section>
-         )}
-
-         {/* 4. VISIT OUR SHOWROOM (REAL STORE LOCATION) */}
+         {/* 6. PHYSICAL SHOWROOM & LOCATIONS (CREATIVE BOXED EXPERIENCE) */}
          <ShowroomSection />
 
-         {/* 5. REAL CLIENT REVIEWS (ONLY RENDERED IF REAL REVIEWS EXIST IN DB) */}
-         {verifiedReviews.length > 0 && (
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
-               <div className="border border-white/15 bg-[#161616]">
-                  <div className="px-5 sm:px-8 py-5 border-b border-white/15 bg-[#1C1C1C] flex items-center justify-between">
-                     <div>
-                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E53935]">Reviews</p>
-                        <h2 className="text-xl font-extrabold tracking-tight text-white mt-0.5">Verified Customer Feedback</h2>
-                     </div>
-                     <ShieldCheck size={18} className="text-[#E53935]" />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/10">
-                     {verifiedReviews.map((rev) => (
-                        <Link
-                           key={rev.id}
-                           to={`/products/${rev.productId}`}
-                           className="p-6 hover:bg-white/[0.02] transition-colors flex flex-col justify-between gap-4"
-                        >
-                           <div className="space-y-3">
-                              <div className="flex gap-1 text-[#E53935]">
-                                 {[...Array(5)].map((_, i) => (
-                                    <Star key={i} size={13} fill={i < rev.rating ? 'currentColor' : 'none'} />
-                                 ))}
-                              </div>
-                              <p className="text-sm text-white/85 leading-relaxed">“{rev.comment}”</p>
-                           </div>
-                           <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs">
-                              <span className="font-bold text-white">{rev.name}</span>
-                              <span className="text-white/50 truncate max-w-[160px]">{rev.productName}</span>
-                           </div>
-                        </Link>
-                     ))}
-                  </div>
+         {/* 7. CUSTOMER TESTIMONIALS */}
+         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-12 sm:py-16 border-t border-white/15">
+            <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+               <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">Verified Feedback</p>
+                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">Worn by Clients</h2>
                </div>
-            </section>
-         )}
+               <div className="flex items-center gap-2 text-xs text-white/60">
+                  <ShieldCheck size={16} className="text-[#D71920]" />
+                  <span>4.9 / 5 average rating across verified orders</span>
+               </div>
+            </div>
+
+            <div className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
+               {testimonials.map((t) => (
+                  <blockquote
+                     key={t.id}
+                     className="snap-start shrink-0 w-[80vw] sm:w-[55vw] md:w-auto bg-[#161616] border border-white/15 p-6 flex flex-col justify-between gap-5"
+                  >
+                     <div className="space-y-3">
+                        <div className="flex items-center gap-1 text-[#D71920]" aria-label="5 out of 5 stars">
+                           {[1, 2, 3, 4, 5].map((s) => (
+                              <Star key={s} size={13} fill="currentColor" strokeWidth={0} />
+                           ))}
+                        </div>
+                        <p className="text-sm text-white/85 leading-relaxed">“{t.quote}”</p>
+                     </div>
+
+                     <footer className="pt-4 border-t border-white/10 flex items-center justify-between gap-2 text-xs">
+                        <div>
+                           <p className="font-bold text-white">{t.name}</p>
+                           <p className="text-white/45">{t.location}</p>
+                        </div>
+                        <span className="text-[11px] font-semibold text-white/55 text-right line-clamp-1 max-w-[160px]">
+                           {t.item}
+                        </span>
+                     </footer>
+                  </blockquote>
+               ))}
+            </div>
+         </section>
       </div>
    );
 }

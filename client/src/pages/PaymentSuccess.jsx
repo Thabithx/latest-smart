@@ -27,22 +27,22 @@ export function PaymentSuccess() {
 
    return (
       <div className="min-h-screen bg-[#1C1C1C] text-white flex flex-col items-center justify-center px-6 py-20 text-center">
-         <Meta title="Order Confirmed | Latest Smart" description="Your order has been successfully placed." />
+         <Meta title="Order Confirmed" description="Your order has been successfully placed." />
 
          <div className="max-w-md w-full bg-[#161616] border border-white/15 p-8 sm:p-10 space-y-8">
-            <div className="w-16 h-16 mx-auto bg-[#E53935]/15 border border-[#E53935] flex items-center justify-center text-[#E53935]">
-               <CheckCircle size={30} />
+            <div className="w-16 h-16 mx-auto bg-[#D71920]/15 border border-[#D71920] flex items-center justify-center text-[#D71920]">
+               <CheckCircle size={32} />
             </div>
 
             <div className="space-y-2">
-               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E53935]">Order Confirmed</p>
-               <h1 className="text-3xl font-extrabold tracking-tight text-white">Thank you for your order.</h1>
+               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920]">Order Confirmed</p>
+               <h1 className="text-3xl font-black tracking-tight text-white">Thank you for your order.</h1>
                <p className="text-sm text-white/65 leading-relaxed pt-2">
-                  Your order has been recorded and a confirmation email has been dispatched.
+                  Your selection has been recorded and a confirmation email has been sent with your tracking details.
                </p>
             </div>
 
-            <div className="space-y-3 pt-4 border-t border-white/10">
+            <div className="space-y-3 pt-4 border-t border-white/15">
                <Link to="/profile" className="btn-brand w-full">
                   Track Order <ArrowRight size={15} />
                </Link>

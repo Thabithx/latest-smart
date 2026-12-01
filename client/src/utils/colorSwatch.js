@@ -1,7 +1,8 @@
 const COLOR_MAP = {
   black: '#111111',
   noir: '#111111',
-  obsidian: '#161618',
+  obsidian: '#121215',
+  jet: '#0C0C0E',
   charcoal: '#2F3136',
   graphite: '#3F4248',
   slate: '#535B66',
@@ -14,13 +15,19 @@ const COLOR_MAP = {
   sand: '#C9B99F',
   beige: '#C7B8A1',
   stone: '#9E9B93',
+  taupe: '#8B7D70',
   brown: '#5C4033',
-  red: '#E53935',
-  crimson: '#C62828',
+  espresso: '#3B261D',
+  red: '#D71920',
+  crimson: '#B8141A',
+  burgundy: '#6B1822',
+  maroon: '#63141C',
   blue: '#2563EB',
   navy: '#1B2845',
+  cobalt: '#1D4ED8',
   green: '#2D5A3D',
   olive: '#4A5238',
+  forest: '#1E3F2B',
 };
 
 export function getColorHex(name) {
@@ -35,7 +42,12 @@ export function getColorHex(name) {
 
 export function getProductFallbackImage(product) {
   const name = (product?.name || '').toLowerCase();
+  if (name.includes('hoodie')) return '/images/products/hoodie-crimson.jpg';
+  if (name.includes('shirt') && !name.includes('t-shirt') && !name.includes('tee')) return '/images/products/shirt-bone.svg';
+  if (name.includes('jacket') || name.includes('bomber') || name.includes('coat')) return '/images/products/jacket-black.svg';
+  if (name.includes('polo')) return '/images/products/polo-charcoal.svg';
+  if (name.includes('chino') || name.includes('trouser') || name.includes('pant')) return '/images/products/chinos-black.svg';
   if (name.includes('boot') || name.includes('shoe')) return '/images/products/boots-heritage.jpg';
   if (name.includes('bag')) return '/images/products/bag-urban.jpg';
-  return '/images/products/hoodie-charcoal.jpg';
+  return '/images/products/tee-black.jpg';
 }

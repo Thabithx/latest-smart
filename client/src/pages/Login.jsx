@@ -34,18 +34,18 @@ export function Login() {
    };
 
    return (
-      <div className="min-h-[calc(100vh-8rem)] bg-[#1C1C1C] text-white flex items-center justify-center px-4 py-14">
-         <Meta title="Sign In | Latest Smart" />
+      <div className="min-h-[calc(100vh-8rem)] bg-[#1C1C1C] text-white flex items-center justify-center px-4 py-14 sm:py-20">
+         <Meta title="Sign In" />
 
          <div className="w-full max-w-md bg-[#161616] border border-white/15 p-6 sm:p-10 space-y-8">
             <div className="space-y-2">
-               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E53935]">Account</p>
-               <h1 className="text-3xl font-extrabold tracking-tight text-white">Sign In</h1>
-               <p className="text-xs text-white/55">Access your orders, saved addresses, and faster checkout.</p>
+               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920]">Account Access</p>
+               <h1 className="text-3xl font-black tracking-tight text-white">Welcome Back</h1>
+               <p className="text-xs text-white/55">Sign in to view orders, saved details, and faster checkout.</p>
             </div>
 
             {error && (
-               <div role="alert" className="p-3.5 border border-[#E53935] bg-[#E53935]/15 text-xs font-semibold text-white">
+               <div role="alert" className="p-3.5 border border-[#D71920] bg-[#D71920]/15 text-xs font-semibold text-white">
                   {error}
                </div>
             )}
@@ -78,13 +78,13 @@ export function Login() {
                   </Link>
                </div>
 
-               <button className="btn-brand w-full min-h-[48px]" type="submit" disabled={loading}>
+               <button className="btn-brand w-full min-h-[50px]" type="submit" disabled={loading}>
                   {loading ? 'Signing In...' : <>Sign In <ArrowRight size={15} /></>}
                </button>
             </form>
 
-            <div className="pt-6 border-t border-white/10 text-center space-y-3">
-               <p className="text-xs text-white/55">New to Latest Smart?</p>
+            <div className="pt-6 border-t border-white/15 text-center space-y-3">
+               <p className="text-xs text-white/55">New to <span className="text-[#D71920] font-bold">L</span>atest Smart?</p>
                <Link to="/register" className="btn-brand-outline w-full">
                   Create Account
                </Link>

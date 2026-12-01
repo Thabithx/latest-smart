@@ -12,10 +12,17 @@ import { KokoWidget } from '../components/ui/KokoWidget';
 import CountdownTimer from '../components/ui/CountdownTimer';
 import { getColorHex, getProductFallbackImage } from '../utils/colorSwatch';
 
+const DEFAULT_SIZE_CHART = [
+   { size: 'S', chest: '104 cm', shoulder: '47 cm', length: '69 cm' },
+   { size: 'M', chest: '110 cm', shoulder: '49 cm', length: '71 cm' },
+   { size: 'L', chest: '116 cm', shoulder: '51 cm', length: '73 cm' },
+   { size: 'XL', chest: '122 cm', shoulder: '53 cm', length: '75 cm' }
+];
+
 export function ProductDetail() {
    const { id } = useParams();
    const navigate = useNavigate();
-   const { addToCart, openCart } = useCart();
+   const { addToCart } = useCart();
 
    const [product, setProduct] = useState(null);
    const [loading, setLoading] = useState(true);
@@ -85,7 +92,10 @@ export function ProductDetail() {
 
             const allRes = await api.get('/products?limit=100');
             const allProds = allRes.data.data || [];
-            setRecommendedProducts(allProds.filter((p) => p._id !== id).slice(0, 4));
+            const related = allProds
+               .filter((p) => p._id !== id)
+               .slice(0, 4);
+            setRecommendedProducts(related);
          } catch (err) {
             console.error('Error fetching product:', err);
          } finally {
@@ -103,8 +113,8 @@ export function ProductDetail() {
 
    if (loading) {
       return (
-         <div className="min-h-screen bg-[#1C1C1C] text-white max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-7 aspect-[3/4] bg-[#161616] animate-pulse border border-white/10" />
+         <div className="min-h-screen bg-[#1C1C1C] text-white max-w-7xl mx-auto px-4 sm:px-8 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-7 aspect-[3/4] bg-[#161616] border border-white/10 animate-pulse" />
             <div className="lg:col-span-5 space-y-4">
                <div className="h-8 w-3/4 bg-[#161616] animate-pulse" />
                <div className="h-6 w-1/3 bg-[#161616] animate-pulse" />
@@ -118,7 +128,7 @@ export function ProductDetail() {
       return (
          <div className="min-h-screen bg-[#1C1C1C] text-white flex flex-col items-center justify-center px-6 text-center space-y-4">
             <h1 className="text-2xl font-bold">Product not found</h1>
-            <Link to="/products" className="btn-brand">Browse Catalog</Link>
+            <Link to="/products" className="btn-brand">Browse Collection</Link>
          </div>
       );
    }
@@ -135,7 +145,7 @@ export function ProductDetail() {
    const handleAddToCart = async () => {
       if (!canPurchase) return;
       setAdding(true);
-      await addToCart(product, quantity, selectedSize, selectedColor || 'Black', { openDrawer: true });
+      await addToCart(product, quantity, selectedSize, selectedColor || 'Obsidian', { openDrawer: true });
       setAdding(false);
       setAdded(true);
       setTimeout(() => setAdded(false), 1800);
@@ -144,7 +154,7 @@ export function ProductDetail() {
    const handleBuyNow = async () => {
       if (!canPurchase) return;
       setAdding(true);
-      await addToCart(product, quantity, selectedSize, selectedColor || 'Black', { openDrawer: false });
+      await addToCart(product, quantity, selectedSize, selectedColor || 'Obsidian', { openDrawer: false });
       setAdding(false);
       navigate('/checkout');
    };
@@ -152,23 +162,22 @@ export function ProductDetail() {
    return (
       <div className="min-h-screen bg-[#1C1C1C] text-white pb-24 lg:pb-12">
          <Meta
-            title={`${product.name} | Latest Smart`}
+            title={product.name}
             description={product.description || `Shop ${product.name} at Latest Smart.`}
          />
 
-         {/* Breadcrumb */}
-         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-4 flex items-center justify-between">
+         <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-4">
             <Link to="/products" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/60 hover:text-white transition-colors">
-               <ArrowLeft size={14} /> Back to Catalog
+               <ArrowLeft size={14} /> Back to Collection
             </Link>
          </div>
 
-         <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
-            {/* LEFT: GALLERY */}
+         <div className="max-w-7xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+            {/* LEFT: BOXED GALLERY */}
             <div className="lg:col-span-7 space-y-3">
                <div className="relative bg-[#161616] border border-white/15 overflow-hidden">
                   {hasSale && (
-                     <span className="absolute top-3 left-3 z-10 px-2.5 py-1 bg-[#E53935] text-white text-[11px] font-bold uppercase tracking-wider">
+                     <span className="absolute top-3 left-3 z-10 px-3 py-1 bg-[#D71920] text-white text-[11px] font-extrabold uppercase tracking-wider">
                         Sale
                      </span>
                   )}
@@ -201,7 +210,7 @@ export function ProductDetail() {
                </div>
 
                {productImages.length > 1 && (
-                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                  <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar">
                      {productImages.map((img, idx) => (
                         <button
                            type="button"
@@ -209,8 +218,8 @@ export function ProductDetail() {
                            onClick={() => scrollToImage(idx)}
                            aria-label={`View image ${idx + 1}`}
                            className={cn(
-                              "w-16 aspect-[3/4] border transition-colors shrink-0",
-                              activeImageIndex === idx ? "border-[#E53935]" : "border-white/15 opacity-60 hover:opacity-100"
+                              "w-16 aspect-[3/4] overflow-hidden border transition-all shrink-0",
+                              activeImageIndex === idx ? "border-[#D71920] ring-1 ring-[#D71920]" : "border-white/15 opacity-60 hover:opacity-100"
                            )}
                         >
                            <img
@@ -225,27 +234,27 @@ export function ProductDetail() {
                )}
             </div>
 
-            {/* RIGHT: STICKY BOXED INFO */}
+            {/* RIGHT: STICKY BOXED CONTROLS */}
             <div className="lg:col-span-5">
-               <div className="lg:sticky lg:top-24 border border-white/15 bg-[#161616] p-5 sm:p-7 space-y-6">
+               <div className="lg:sticky lg:top-24 space-y-6">
                   <div className="space-y-3">
                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E53935]">
-                           {product.categories?.[0]?.name || product.category?.name || 'Collection'}
+                        <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#D71920]">
+                           {product.categories?.[0]?.name || product.category?.name || 'Latest Smart'}
                         </span>
                         <span className={cn(
                            "text-[11px] font-bold px-2.5 py-0.5 border",
                            isOutOfStock
-                              ? "bg-[#1C1C1C] text-white/50 border-white/15"
+                              ? "bg-white/5 text-white/50 border-white/15"
                               : variantStock <= 5
-                                 ? "bg-[#E53935]/15 text-[#E53935] border-[#E53935]/50"
+                                 ? "bg-[#D71920]/15 text-[#D71920] border-[#D71920]"
                                  : "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
                         )}>
                            {isOutOfStock ? 'Out of Stock' : variantStock <= 5 ? `Only ${variantStock} left` : 'In Stock'}
                         </span>
                      </div>
 
-                     <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
+                     <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight">
                         {product.name}
                      </h1>
 
@@ -263,9 +272,8 @@ export function ProductDetail() {
                      <KokoWidget price={effectivePrice} />
                   </div>
 
-                  {/* Color Selector */}
                   {product.colors?.length > 0 && (
-                     <div className="space-y-2.5 pt-5 border-t border-white/10">
+                     <div className="space-y-3 pt-5 border-t border-white/15">
                         <div className="flex justify-between items-center text-xs">
                            <span className="font-bold uppercase tracking-wider text-white">Color</span>
                            <span className="text-white/60 font-medium">{selectedColor}</span>
@@ -278,14 +286,14 @@ export function ProductDetail() {
                                  onClick={() => setSelectedColor(color)}
                                  aria-pressed={selectedColor === color}
                                  className={cn(
-                                    "flex items-center gap-2 px-3.5 min-h-[40px] border text-xs font-semibold transition-colors",
+                                    "flex items-center gap-2 px-3.5 min-h-[42px] border text-xs font-semibold transition-colors",
                                     selectedColor === color
-                                       ? "border-[#E53935] bg-[#1C1C1C] text-white"
-                                       : "border-white/15 bg-[#1C1C1C] text-white/70 hover:border-white/40"
+                                       ? "border-[#D71920] bg-[#161616] text-white"
+                                       : "border-white/15 bg-[#161616] text-white/70 hover:border-white/40"
                                  )}
                               >
                                  <span
-                                    className="w-3.5 h-3.5 border border-white/25"
+                                    className="w-3.5 h-3.5 border border-white/30"
                                     style={{ backgroundColor: getColorHex(color) }}
                                  />
                                  {color}
@@ -295,19 +303,16 @@ export function ProductDetail() {
                      </div>
                   )}
 
-                  {/* Size Selector */}
-                  <div className="space-y-2.5 pt-5 border-t border-white/10">
+                  <div className="space-y-3 pt-5 border-t border-white/15">
                      <div className="flex justify-between items-center">
                         <span className="text-xs font-bold uppercase tracking-wider text-white">Select Size</span>
-                        {product.sizeChart && (
-                           <button
-                              type="button"
-                              onClick={() => setShowSizeGuide(true)}
-                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/65 hover:text-white underline underline-offset-4"
-                           >
-                              <Ruler size={13} /> Size Guide
-                           </button>
-                        )}
+                        <button
+                           type="button"
+                           onClick={() => setShowSizeGuide(true)}
+                           className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/65 hover:text-white underline underline-offset-4"
+                        >
+                           <Ruler size={13} /> Size Guide
+                        </button>
                      </div>
 
                      <div className="grid grid-cols-4 gap-2">
@@ -324,12 +329,12 @@ export function ProductDetail() {
                                     setQuantity(1);
                                  }}
                                  className={cn(
-                                    "min-h-[44px] text-xs font-bold uppercase tracking-wider border transition-colors",
+                                    "min-h-[46px] text-xs font-bold uppercase tracking-wider border transition-colors",
                                     selectedSize === size
-                                       ? "bg-[#E53935] text-white border-[#E53935]"
+                                       ? "bg-[#D71920] text-white border-[#D71920]"
                                        : sizeOOS
-                                          ? "bg-[#1C1C1C] text-white/25 border-white/10 line-through cursor-not-allowed"
-                                          : "bg-[#1C1C1C] text-white border-white/15 hover:border-white/45"
+                                          ? "bg-white/5 text-white/25 border-white/10 line-through cursor-not-allowed"
+                                          : "bg-[#161616] text-white border-white/20 hover:border-white/50"
                                  )}
                               >
                                  {size}
@@ -339,17 +344,16 @@ export function ProductDetail() {
                      </div>
                   </div>
 
-                  {/* Quantity & Conversion CTAs */}
-                  <div className="space-y-4 pt-5 border-t border-white/10">
+                  <div className="space-y-4 pt-5 border-t border-white/15">
                      <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-white">Quantity</span>
-                        <div className="inline-flex items-center border border-white/15 bg-[#1C1C1C]">
+                        <div className="inline-flex items-center border border-white/20 bg-[#161616]">
                            <button
                               type="button"
                               aria-label="Decrease quantity"
                               disabled={isOutOfStock || quantity <= 1}
                               onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                              className="w-10 h-10 flex items-center justify-center text-white/75 hover:text-white disabled:opacity-30"
+                              className="w-11 h-11 flex items-center justify-center text-white/75 hover:text-white border-r border-white/15 disabled:opacity-30"
                            >
                               <Minus size={14} />
                            </button>
@@ -359,7 +363,7 @@ export function ProductDetail() {
                               aria-label="Increase quantity"
                               disabled={isOutOfStock || quantity >= variantStock}
                               onClick={() => setQuantity(Math.min(variantStock, quantity + 1))}
-                              className="w-10 h-10 flex items-center justify-center text-white/75 hover:text-white disabled:opacity-30"
+                              className="w-11 h-11 flex items-center justify-center text-white/75 hover:text-white border-l border-white/15 disabled:opacity-30"
                            >
                               <Plus size={14} />
                            </button>
@@ -372,15 +376,15 @@ export function ProductDetail() {
                            disabled={!canPurchase}
                            onClick={handleAddToCart}
                            className={cn(
-                              "min-h-[50px] text-xs font-bold uppercase tracking-[0.14em] flex items-center justify-center gap-2 transition-colors border",
+                              "min-h-[52px] text-xs font-bold uppercase tracking-[0.16em] flex items-center justify-center gap-2 transition-colors border",
                               !canPurchase
                                  ? "bg-white/5 text-white/30 border-white/10 cursor-not-allowed"
                                  : added
-                                    ? "bg-emerald-700 text-white border-emerald-700"
-                                    : "bg-[#E53935] hover:bg-[#C62828] text-white border-[#E53935]"
+                                    ? "bg-emerald-600 text-white border-emerald-600"
+                                    : "bg-[#D71920] hover:bg-[#B8141A] text-white border-[#D71920]"
                            )}
                         >
-                           {adding ? 'Adding...' : isOutOfStock ? 'Out of Stock' : added ? <><Check size={16} /> Added</> : <><ShoppingBag size={16} /> Add to Bag</>}
+                           {adding ? 'Adding...' : isOutOfStock ? 'Out of Stock' : added ? <><Check size={16} /> Added to Bag</> : <><ShoppingBag size={16} /> Add to Bag</>}
                         </button>
 
                         <button
@@ -388,7 +392,7 @@ export function ProductDetail() {
                            disabled={!canPurchase}
                            onClick={handleBuyNow}
                            className={cn(
-                              "min-h-[50px] text-xs font-bold uppercase tracking-[0.14em] flex items-center justify-center transition-colors border",
+                              "min-h-[52px] text-xs font-bold uppercase tracking-[0.16em] flex items-center justify-center transition-colors border",
                               !canPurchase
                                  ? "bg-white/5 text-white/30 border-white/10 cursor-not-allowed"
                                  : "bg-white text-[#1C1C1C] hover:bg-white/90 border-white"
@@ -398,14 +402,6 @@ export function ProductDetail() {
                         </button>
                      </div>
 
-                     <button
-                        type="button"
-                        onClick={openCart}
-                        className="w-full text-center text-xs font-semibold text-white/60 hover:text-white underline underline-offset-4"
-                     >
-                        View Shopping Bag
-                     </button>
-
                      {globalSettings?.timerEnabled && (
                         <CountdownTimer
                            endTime={globalSettings.timerEndTime}
@@ -414,9 +410,8 @@ export function ProductDetail() {
                      )}
                   </div>
 
-                  {/* Description */}
-                  <div className="pt-5 border-t border-white/10 space-y-3">
-                     <h2 className="text-xs font-bold uppercase tracking-wider text-white">Product Details</h2>
+                  <div className="bg-[#161616] border border-white/15 p-5 space-y-4">
+                     <h2 className="text-xs font-bold uppercase tracking-wider text-white">Details & Craft</h2>
                      <p className="text-sm text-white/75 leading-relaxed whitespace-pre-wrap">
                         {product.description}
                      </p>
@@ -427,11 +422,11 @@ export function ProductDetail() {
                      )}
                      <div className="pt-3 border-t border-white/10 grid grid-cols-2 gap-3 text-xs text-white/65">
                         <div className="flex items-center gap-2">
-                           <Truck size={15} className="text-[#E53935] shrink-0" />
+                           <Truck size={15} className="text-[#D71920] shrink-0" />
                            <span>1–3 day delivery</span>
                         </div>
                         <div className="flex items-center gap-2">
-                           <ShieldCheck size={15} className="text-[#E53935] shrink-0" />
+                           <ShieldCheck size={15} className="text-[#D71920] shrink-0" />
                            <span>7-day size exchange</span>
                         </div>
                      </div>
@@ -441,7 +436,7 @@ export function ProductDetail() {
          </div>
 
          {/* Reviews */}
-         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16 mt-12 border-t border-white/15">
+         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-16 mt-12 border-t border-white/15">
             <Reviews
                productId={product._id}
                reviews={product.reviews || []}
@@ -466,8 +461,8 @@ export function ProductDetail() {
 
          {/* Recommended Products */}
          {recommendedProducts.length > 0 && (
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 py-12 border-t border-white/15">
-               <h2 className="text-xl font-extrabold tracking-tight text-white mb-6">You May Also Like</h2>
+            <section className="max-w-7xl mx-auto px-4 sm:px-8 py-12 border-t border-white/15">
+               <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white mb-6">Complete the Look</h2>
                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {recommendedProducts.map((p) => (
                      <ProductCard key={p._id} product={p} />
@@ -476,8 +471,8 @@ export function ProductDetail() {
             </section>
          )}
 
-         {/* Sticky Mobile Add Bar */}
-         <div className="lg:hidden fixed bottom-0 inset-x-0 z-[85] bg-[#161616] border-t border-white/15 px-4 py-3 flex items-center justify-between gap-3">
+         {/* Sticky Mobile Bottom CTA Bar */}
+         <div className="lg:hidden fixed bottom-0 inset-x-0 z-[85] bg-[#161616]/95 backdrop-blur-md border-t border-white/15 px-4 py-3 flex items-center justify-between gap-3">
             <div className="min-w-0">
                <p className="text-xs font-bold text-white truncate">{product.name}</p>
                <p className="text-sm font-extrabold text-white">LKR {effectivePrice.toLocaleString()}</p>
@@ -486,37 +481,66 @@ export function ProductDetail() {
                type="button"
                disabled={!canPurchase}
                onClick={handleAddToCart}
-               className="px-5 min-h-[44px] bg-[#E53935] hover:bg-[#C62828] text-white text-xs font-bold uppercase tracking-wider shrink-0 disabled:opacity-40"
+               className="px-5 min-h-[46px] bg-[#D71920] hover:bg-[#B8141A] text-white text-xs font-bold uppercase tracking-wider shrink-0 disabled:opacity-40"
             >
                {isOutOfStock ? 'Sold Out' : added ? 'Added ✓' : `Add · ${selectedSize}`}
             </button>
          </div>
 
-         {/* Size Chart Dialog (only shown when product.sizeChart exists) */}
-         {product.sizeChart && (
-            <dialog
-               ref={sizeDialogRef}
-               closedby="any"
-               aria-labelledby="size-guide-title"
-               onClose={() => setShowSizeGuide(false)}
-               onClick={(e) => { if (e.target === sizeDialogRef.current) setShowSizeGuide(false); }}
-               className="bg-[#161616] text-white border border-white/20 max-w-2xl w-[calc(100%-2rem)] m-auto p-6 rounded-none"
-            >
-               <div className="flex items-center justify-between border-b border-white/15 pb-4 mb-5">
-                  <h1 id="size-guide-title" className="text-sm font-extrabold uppercase tracking-wider">Size Guide</h1>
-                  <button
-                     type="button"
-                     autoFocus
-                     onClick={() => setShowSizeGuide(false)}
-                     aria-label="Close size guide"
-                     className="w-9 h-9 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10"
-                  >
-                     <X size={18} />
-                  </button>
-               </div>
+         {/* Native <dialog> Size Guide Modal */}
+         <dialog
+            ref={sizeDialogRef}
+            closedby="any"
+            aria-labelledby="size-guide-title"
+            onClose={() => setShowSizeGuide(false)}
+            onClick={(e) => { if (e.target === sizeDialogRef.current) setShowSizeGuide(false); }}
+            className="bg-[#161616] text-white border border-white/20 max-w-2xl w-[calc(100%-2rem)] m-auto p-6 shadow-2xl"
+         >
+            <div className="flex items-center justify-between border-b border-white/15 pb-4 mb-5">
+               <h1 id="size-guide-title" className="text-base font-extrabold uppercase tracking-wider">Size Guide</h1>
+               <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setShowSizeGuide(false)}
+                  aria-label="Close size guide"
+                  className="w-10 h-10 border border-white/15 flex items-center justify-center text-white/60 hover:text-white hover:bg-[#1C1C1C]"
+               >
+                  <X size={20} />
+               </button>
+            </div>
+
+            {product.sizeChart ? (
                <img src={product.sizeChart} alt="Product size chart" className="w-full h-auto" />
-            </dialog>
-         )}
+            ) : (
+               <div className="space-y-4">
+                  <p className="text-xs text-white/65">
+                     Measurements are taken flat on the garment. Choose your normal size for a contemporary structured fit.
+                  </p>
+                  <div className="overflow-x-auto">
+                     <table className="w-full text-left text-xs border border-white/15 border-collapse">
+                        <thead>
+                           <tr className="border-b border-white/15 bg-[#1C1C1C] text-white/60 uppercase">
+                              <th scope="col" className="py-3 px-3 border-r border-white/10">Size</th>
+                              <th scope="col" className="py-3 px-3 border-r border-white/10">Chest</th>
+                              <th scope="col" className="py-3 px-3 border-r border-white/10">Shoulder</th>
+                              <th scope="col" className="py-3 px-3">Length</th>
+                           </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/10">
+                           {DEFAULT_SIZE_CHART.map((row) => (
+                              <tr key={row.size}>
+                                 <th scope="row" className="py-3 px-3 font-bold text-white border-r border-white/10">{row.size}</th>
+                                 <td className="py-3 px-3 text-white/75 border-r border-white/10">{row.chest}</td>
+                                 <td className="py-3 px-3 text-white/75 border-r border-white/10">{row.shoulder}</td>
+                                 <td className="py-3 px-3 text-white/75">{row.length}</td>
+                              </tr>
+                           ))}
+                        </tbody>
+                     </table>
+                  </div>
+               </div>
+            )}
+         </dialog>
       </div>
    );
 }

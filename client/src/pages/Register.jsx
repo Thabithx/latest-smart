@@ -46,18 +46,20 @@ export function Register() {
    };
 
    return (
-      <div className="min-h-[calc(100vh-8rem)] bg-[#1C1C1C] text-white flex items-center justify-center px-4 py-14">
-         <Meta title="Create Account | Latest Smart" />
+      <div className="min-h-[calc(100vh-8rem)] bg-[#1C1C1C] text-white flex items-center justify-center px-4 py-14 sm:py-20">
+         <Meta title="Create Account" />
 
          <div className="w-full max-w-md bg-[#161616] border border-white/15 p-6 sm:p-10 space-y-8">
             <div className="space-y-2">
-               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E53935]">Join Latest Smart</p>
-               <h1 className="text-3xl font-extrabold tracking-tight text-white">Create Account</h1>
-               <p className="text-xs text-white/55">Fast checkout, order tracking, and saved addresses.</p>
+               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920]">
+                  Join <span className="text-[#D71920]">L</span>atest Smart
+               </p>
+               <h1 className="text-3xl font-black tracking-tight text-white">Create Account</h1>
+               <p className="text-xs text-white/55">Fast checkout, order tracking, and saved shipping addresses.</p>
             </div>
 
             {error && (
-               <div role="alert" className="p-3.5 border border-[#E53935] bg-[#E53935]/15 text-xs font-semibold text-white">
+               <div role="alert" className="p-3.5 border border-[#D71920] bg-[#D71920]/15 text-xs font-semibold text-white">
                   {error}
                </div>
             )}
@@ -123,12 +125,12 @@ export function Register() {
                   <Link to="/privacy-policy" className="text-white underline">Privacy Policy</Link>.
                </p>
 
-               <button className="btn-brand w-full min-h-[48px]" type="submit" disabled={loading}>
+               <button className="btn-brand w-full min-h-[50px]" type="submit" disabled={loading}>
                   {loading ? 'Creating Account...' : <>Create Account <ArrowRight size={15} /></>}
                </button>
             </form>
 
-            <div className="pt-6 border-t border-white/10 text-center space-y-3">
+            <div className="pt-6 border-t border-white/15 text-center space-y-3">
                <p className="text-xs text-white/55">Already have an account?</p>
                <Link to="/login" className="btn-brand-outline w-full">
                   Sign In

@@ -48,10 +48,10 @@ export function NotificationBell() {
    const markAsRead = async (notificationId) => {
       try {
          await api.put(`/notifications/${notificationId}/read`);
-         setNotifications(notifications.map((n) =>
+         setNotifications(notifications.map(n =>
             n._id === notificationId ? { ...n, isRead: true } : n
          ));
-         setUnreadCount((prev) => Math.max(0, prev - 1));
+         setUnreadCount(prev => Math.max(0, prev - 1));
       } catch (error) {
          console.error('Error marking notification as read:', error);
       }
@@ -60,7 +60,7 @@ export function NotificationBell() {
    const markAllAsRead = async () => {
       try {
          await api.put('/notifications/read-all');
-         setNotifications(notifications.map((n) => ({ ...n, isRead: true })));
+         setNotifications(notifications.map(n => ({ ...n, isRead: true })));
          setUnreadCount(0);
       } catch (error) {
          console.error('Error marking all as read:', error);
@@ -70,10 +70,10 @@ export function NotificationBell() {
    const deleteNotification = async (notificationId) => {
       try {
          await api.delete(`/notifications/${notificationId}`);
-         const deletedNotif = notifications.find((n) => n._id === notificationId);
-         setNotifications(notifications.filter((n) => n._id !== notificationId));
+         const deletedNotif = notifications.find(n => n._id === notificationId);
+         setNotifications(notifications.filter(n => n._id !== notificationId));
          if (deletedNotif && !deletedNotif.isRead) {
-            setUnreadCount((prev) => Math.max(0, prev - 1));
+            setUnreadCount(prev => Math.max(0, prev - 1));
          }
       } catch (error) {
          console.error('Error deleting notification:', error);
@@ -100,18 +100,18 @@ export function NotificationBell() {
             onClick={() => setIsOpen(!isOpen)}
             aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
             aria-expanded={isOpen}
-            className="p-2.5 text-white/80 hover:text-white transition-colors relative hover:bg-white/5"
+            className="w-11 h-11 flex items-center justify-center text-white/80 hover:text-white transition-colors relative hover:bg-[#161616] border border-transparent hover:border-white/15"
          >
-            <Bell size={18} strokeWidth={1.75} />
+            <Bell size={19} strokeWidth={1.75} />
             {unreadCount > 0 && (
-               <span className="absolute top-1 right-1 text-[10px] font-bold min-w-[16px] h-4 px-1 flex items-center justify-center bg-[#E53935] text-white">
+               <span className="absolute top-1.5 right-1.5 text-[10px] font-bold min-w-[16px] h-4 px-1 flex items-center justify-center bg-[#D71920] text-white">
                   {unreadCount > 9 ? '9+' : unreadCount}
                </span>
             )}
          </button>
 
          {isOpen && (
-            <div className="fixed md:absolute right-4 md:right-0 top-16 md:top-full mt-1 w-[calc(100vw-2rem)] md:w-[380px] max-h-[75vh] bg-[#161616] border border-white/20 z-[200] overflow-hidden">
+            <div className="fixed md:absolute right-4 md:right-0 top-16 md:top-full mt-2 w-[calc(100vw-2rem)] md:w-[380px] max-h-[75vh] bg-[#161616] border border-white/20 shadow-2xl z-[200] overflow-hidden">
                <div className="p-4 border-b border-white/15 flex justify-between items-center bg-[#1C1C1C]">
                   <h3 className="text-xs font-bold uppercase tracking-widest text-white">Notifications</h3>
                   <div className="flex items-center gap-3">
@@ -138,20 +138,20 @@ export function NotificationBell() {
                      </div>
                   ) : notifications.length === 0 ? (
                      <div className="p-8 text-center">
-                        <Bell size={26} className="mx-auto mb-3 text-white/25" />
+                        <Bell size={28} className="mx-auto mb-3 text-white/25" />
                         <p className="text-xs text-white/50">No notifications yet</p>
                      </div>
                   ) : (
                      notifications.map((notification) => (
                         <div
                            key={notification._id}
-                           className={`p-4 hover:bg-white/5 transition-colors cursor-pointer ${!notification.isRead ? 'bg-[#E53935]/10' : ''}`}
+                           className={`p-4 hover:bg-white/5 transition-colors cursor-pointer group ${!notification.isRead ? 'bg-[#D71920]/10' : ''}`}
                            onClick={() => handleNotificationClick(notification)}
                         >
                            <div className="flex justify-between items-start gap-2 mb-1">
                               <h4 className="text-xs font-bold text-white">{notification.title}</h4>
                               {!notification.isRead && (
-                                 <span className="w-2 h-2 bg-[#E53935] flex-shrink-0 mt-1" />
+                                 <span className="w-2 h-2 bg-[#D71920] flex-shrink-0 mt-1" />
                               )}
                            </div>
                            <p className="text-xs text-white/70 leading-relaxed mb-2">{notification.message}</p>
@@ -166,7 +166,7 @@ export function NotificationBell() {
                                     e.stopPropagation();
                                     deleteNotification(notification._id);
                                  }}
-                                 className="p-1 text-white/40 hover:text-[#E53935] transition-colors"
+                                 className="p-1 text-white/40 hover:text-[#D71920] transition-colors"
                               >
                                  <Trash2 size={13} />
                               </button>
@@ -184,7 +184,7 @@ export function NotificationBell() {
                            setIsOpen(false);
                            navigate('/profile');
                         }}
-                        className="text-xs font-bold text-white hover:text-[#E53935] transition-colors"
+                        className="text-xs font-bold text-white hover:text-[#D71920] transition-colors"
                      >
                         View All in Account
                      </button>

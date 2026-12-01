@@ -38,9 +38,9 @@ const CountdownTimer = ({ endTime, message }) => {
    }, [endTime]);
 
    return (
-      <div className="border border-white/15 p-4 bg-[#161616] flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="border border-white/15 p-4 bg-[#1C1C1C] flex flex-col sm:flex-row items-center justify-between gap-3">
          <div className="flex items-center gap-2.5">
-            <Timer size={16} className="text-[#E53935]" />
+            <Timer size={16} className="text-[#D71920]" />
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-white">
                {message || "Limited Time Offer"}
             </p>
@@ -60,7 +60,7 @@ const CountdownTimer = ({ endTime, message }) => {
 };
 
 const TimeUnit = ({ value, label }) => (
-   <div className="flex items-baseline gap-1 bg-[#1C1C1C] px-2.5 py-1 border border-white/10">
+   <div className="flex items-baseline gap-1 bg-[#161616] px-2.5 py-1 border border-white/15">
       <span className="text-sm font-extrabold tabular-nums text-white">
          {value.toString().padStart(2, '0')}
       </span>

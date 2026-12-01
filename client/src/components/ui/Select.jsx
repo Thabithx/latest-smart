@@ -9,7 +9,7 @@ export function Select({ className, options, placeholder, ...props }) {
          <select
             className={twMerge(
                clsx(
-                  'flex min-h-[46px] w-full rounded-none border border-white/15 bg-[#161616] px-4 py-3 pr-10 text-base md:text-sm font-medium text-white transition-colors focus-visible:outline-none focus-visible:border-[#E53935] appearance-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
+                  'flex min-h-[48px] w-full rounded-none border border-white/20 bg-[#1C1C1C] px-4 py-3 pr-10 text-base md:text-sm font-medium text-white transition-colors focus-visible:outline-none focus-visible:border-[#D71920] appearance-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
                   className
                )
             )}

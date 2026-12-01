@@ -74,21 +74,21 @@ export function CartDrawer() {
          ref={dialogRef}
          closedby="any"
          aria-labelledby="cart-drawer-title"
-         className="fixed inset-y-0 right-0 left-auto m-0 h-[100dvh] w-full max-w-md bg-[#161616] text-white border-l border-white/15 p-0 open:flex flex-col rounded-none"
+         className="fixed inset-y-0 right-0 left-auto m-0 h-[100dvh] w-full max-w-md bg-[#161616] text-white border-l border-white/20 p-0 shadow-2xl open:flex flex-col"
       >
          {/* Header */}
          <div className="px-5 py-4 border-b border-white/15 flex items-center justify-between bg-[#1C1C1C]">
             <div className="flex items-center gap-2.5">
-               <ShoppingBag size={17} className="text-[#E53935]" />
-               <h1 id="cart-drawer-title" className="text-xs font-bold uppercase tracking-[0.16em] text-white">
-                  Shopping Bag ({itemCount})
+               <ShoppingBag size={18} className="text-[#D71920]" />
+               <h1 id="cart-drawer-title" className="text-sm font-bold uppercase tracking-[0.14em] text-white">
+                  Your Bag ({itemCount})
                </h1>
             </div>
             <button
                type="button"
                onClick={closeCart}
                aria-label="Close shopping bag"
-               className="w-10 h-10 flex items-center justify-center text-white/65 hover:text-white hover:bg-white/10 transition-colors"
+               className="w-10 h-10 border border-white/15 flex items-center justify-center text-white/70 hover:text-white hover:bg-[#161616] transition-colors"
             >
                <X size={20} />
             </button>
@@ -96,19 +96,19 @@ export function CartDrawer() {
 
          {/* Free Shipping Bar */}
          {validItems.length > 0 && (
-            <div className="px-5 py-3 bg-[#222222] border-b border-white/10 space-y-2">
+            <div className="px-5 py-3 bg-[#1C1C1C] border-b border-white/15 space-y-2">
                <div className="flex items-center justify-between text-xs">
-                  <span className="flex items-center gap-1.5 text-white/85 font-medium">
-                     <Truck size={14} className="text-[#E53935]" />
+                  <span className="flex items-center gap-1.5 text-white/80 font-medium">
+                     <Truck size={14} className="text-[#D71920]" />
                      {remainingForFree === 0
-                        ? 'Free islandwide delivery unlocked'
+                        ? 'Complimentary islandwide delivery unlocked'
                         : `Add LKR ${remainingForFree.toLocaleString()} for free delivery`}
                   </span>
-                  <span className="text-[11px] font-bold text-white/55">{Math.round(shippingProgress)}%</span>
+                  <span className="text-[11px] font-bold text-white/50">{Math.round(shippingProgress)}%</span>
                </div>
-               <div className="h-1 w-full bg-white/10 overflow-hidden">
+               <div className="h-1.5 w-full bg-white/10 overflow-hidden">
                   <div
-                     className="h-full bg-[#E53935] transition-all duration-300"
+                     className="h-full bg-[#D71920] transition-all duration-300"
                      style={{ width: `${shippingProgress}%` }}
                   />
                </div>
@@ -116,22 +116,22 @@ export function CartDrawer() {
          )}
 
          {/* Items */}
-         <div className="flex-1 overflow-y-auto px-5 py-2 divide-y divide-white/10">
+         <div className="flex-1 overflow-y-auto px-5 py-4 divide-y divide-white/10">
             {validItems.length === 0 ? (
                <div className="h-full flex flex-col items-center justify-center text-center py-16 space-y-5">
-                  <div className="w-14 h-14 bg-[#1C1C1C] border border-white/15 flex items-center justify-center text-white/35">
-                     <ShoppingBag size={24} />
+                  <div className="w-16 h-16 bg-[#1C1C1C] border border-white/15 flex items-center justify-center text-white/30">
+                     <ShoppingBag size={28} />
                   </div>
                   <div className="space-y-1.5">
                      <p className="text-base font-bold text-white">Your bag is empty</p>
-                     <p className="text-xs text-white/55 max-w-xs">Select any piece from our catalog to begin your order.</p>
+                     <p className="text-xs text-white/55 max-w-xs">Explore our latest men's essentials and add pieces you love.</p>
                   </div>
                   <button
                      type="button"
                      onClick={() => goTo('/products')}
                      className="btn-brand"
                   >
-                     Shop All Products
+                     Shop Collection
                   </button>
                </div>
             ) : (
@@ -143,7 +143,7 @@ export function CartDrawer() {
                         <Link
                            to={`/products/${item.product?._id}`}
                            onClick={closeCart}
-                           className="w-20 aspect-[3/4] bg-[#222222] border border-white/10 shrink-0 overflow-hidden"
+                           className="w-20 aspect-[3/4] overflow-hidden bg-[#1C1C1C] border border-white/15 shrink-0"
                         >
                            <img
                               src={imgSrc}
@@ -164,35 +164,35 @@ export function CartDrawer() {
                                     {item.product?.name}
                                  </Link>
                                  <p className="text-xs text-white/55 mt-0.5">
-                                    Size: {item.size} · Color: {item.color || 'Black'}
+                                    Size {item.size} · {item.color || 'Obsidian'}
                                  </p>
                               </div>
                               <button
                                  type="button"
                                  aria-label={`Remove ${item.product?.name}`}
                                  onClick={() => removeFromCart(item.product?._id, item.size, item.color)}
-                                 className="p-1.5 text-white/45 hover:text-[#E53935] transition-colors shrink-0"
+                                 className="p-1.5 text-white/40 hover:text-[#D71920] transition-colors shrink-0"
                               >
                                  <Trash2 size={15} />
                               </button>
                            </div>
 
                            <div className="flex items-center justify-between mt-3">
-                              <div className="inline-flex items-center border border-white/15 bg-[#1C1C1C]">
+                              <div className="inline-flex items-center border border-white/20 bg-[#1C1C1C]">
                                  <button
                                     type="button"
                                     aria-label="Decrease quantity"
                                     onClick={() => updateQuantity(item.product?._id, item.size, item.color, Math.max(1, item.quantity - 1))}
-                                    className="w-8 h-8 flex items-center justify-center text-white/75 hover:text-white"
+                                    className="w-8 h-8 flex items-center justify-center text-white/75 hover:text-white border-r border-white/15"
                                  >
                                     <Minus size={12} />
                                  </button>
-                                 <span className="px-2.5 text-xs font-bold tabular-nums">{item.quantity}</span>
+                                 <span className="px-3 text-xs font-bold tabular-nums">{item.quantity}</span>
                                  <button
                                     type="button"
                                     aria-label="Increase quantity"
                                     onClick={() => updateQuantity(item.product?._id, item.size, item.color, item.quantity + 1)}
-                                    className="w-8 h-8 flex items-center justify-center text-white/75 hover:text-white"
+                                    className="w-8 h-8 flex items-center justify-center text-white/75 hover:text-white border-l border-white/15"
                                  >
                                     <Plus size={12} />
                                  </button>
@@ -212,17 +212,17 @@ export function CartDrawer() {
          {validItems.length > 0 && (
             <div className="p-5 border-t border-white/15 bg-[#1C1C1C] space-y-4">
                <div className="space-y-1.5 text-xs">
-                  <div className="flex justify-between text-white/65">
+                  <div className="flex justify-between text-white/60">
                      <span>Subtotal</span>
                      <span className="text-white font-semibold">LKR {subtotal.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between text-white/65">
+                  <div className="flex justify-between text-white/60">
                      <span>Delivery</span>
                      <span className={shippingPrice === 0 ? 'text-emerald-400 font-bold' : 'text-white font-semibold'}>
                         {shippingPrice === 0 ? 'FREE' : `LKR ${shippingPrice.toLocaleString()}`}
                      </span>
                   </div>
-                  <div className="flex justify-between text-base font-extrabold text-white pt-2 border-t border-white/10">
+                  <div className="flex justify-between text-base font-extrabold text-white pt-2 border-t border-white/15">
                      <span>Total</span>
                      <span>LKR {(subtotal + shippingPrice).toLocaleString()}</span>
                   </div>

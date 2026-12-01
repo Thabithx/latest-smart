@@ -17,7 +17,7 @@ export function KokoWidget({ price, className = '' }) {
             href="https://paykoko.com/customer-education"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center px-2 py-0.5 bg-white text-[#1C1C1C] hover:bg-white/90 transition-colors font-black text-[10px] tracking-wider"
+            className="inline-flex items-center px-2 py-0.5 bg-white text-[#161616] hover:bg-white/90 transition-colors font-black text-[10px] tracking-wider"
             aria-label="Learn about Koko 3-installment payments"
          >
             {imgError ? (

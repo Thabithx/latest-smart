@@ -36,13 +36,13 @@ export function FAQ() {
    });
 
    return (
-      <div className="min-h-screen bg-[#1C1C1C] text-white py-12 px-4 sm:px-6">
-         <Meta title="FAQ | Latest Smart" />
+      <div className="min-h-screen bg-[#1C1C1C] text-white py-12 sm:py-16 px-4 sm:px-8">
+         <Meta title="Frequently Asked Questions" />
 
          <div className="max-w-4xl mx-auto space-y-8">
-            <div className="border-b border-white/15 pb-5">
-               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E53935] mb-1">Help Center</p>
-               <h1 className="text-3xl font-extrabold tracking-tight">Frequently Asked Questions</h1>
+            <div className="border-b border-white/15 pb-6">
+               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">Client Help</p>
+               <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Frequently Asked Questions</h1>
             </div>
 
             <div className="relative">
@@ -53,7 +53,7 @@ export function FAQ() {
                   placeholder="Search questions..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full min-h-[46px] bg-[#161616] border border-white/15 pl-11 pr-4 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-[#E53935]"
+                  className="w-full min-h-[48px] bg-[#161616] border border-white/20 pl-11 pr-4 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-[#D71920]"
                />
             </div>
 
@@ -65,7 +65,7 @@ export function FAQ() {
                      onClick={() => setSelectedCategory(category)}
                      className={`px-4 py-2 text-xs font-bold uppercase tracking-wider border transition-colors ${
                         selectedCategory === category
-                           ? 'bg-[#E53935] text-white border-[#E53935]'
+                           ? 'bg-[#D71920] text-white border-[#D71920]'
                            : 'bg-[#161616] text-white/70 border-white/15 hover:text-white'
                      }`}
                   >
@@ -81,19 +81,19 @@ export function FAQ() {
                   <p className="text-sm text-white/55">No FAQs found matching your search.</p>
                </div>
             ) : (
-               <div className="divide-y divide-white/10 border border-white/15 bg-[#161616]">
+               <div className="space-y-3">
                   {filteredFaqs.map((faq) => {
                      const isOpen = openFaqId === faq._id;
                      return (
-                        <div key={faq._id}>
+                        <div key={faq._id} className="bg-[#161616] border border-white/15 overflow-hidden">
                            <button
                               type="button"
                               aria-expanded={isOpen}
                               onClick={() => setOpenFaqId(isOpen ? null : faq._id)}
-                              className="w-full flex justify-between items-center p-5 text-left hover:bg-white/[0.03] transition-colors gap-4"
+                              className="w-full flex justify-between items-center p-5 text-left hover:bg-white/5 transition-colors gap-4"
                            >
                               <div>
-                                 <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-[#1C1C1C] border border-white/10 text-[#E53935] mb-1.5">
+                                 <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-[#1C1C1C] border border-white/15 text-[#D71920] mb-1.5">
                                     {faq.category}
                                  </span>
                                  <h2 className="text-sm font-bold text-white">{faq.question}</h2>
@@ -102,7 +102,7 @@ export function FAQ() {
                            </button>
 
                            {isOpen && (
-                              <div className="px-5 pb-5 pt-3 border-t border-white/10 text-sm text-white/75 leading-relaxed bg-[#1C1C1C]">
+                              <div className="px-5 pb-5 pt-3 border-t border-white/15 text-sm text-white/75 leading-relaxed">
                                  {faq.answer}
                               </div>
                            )}
@@ -114,8 +114,8 @@ export function FAQ() {
 
             <div className="bg-[#161616] border border-white/15 p-8 text-center space-y-4">
                <h2 className="text-lg font-extrabold">Still have questions?</h2>
-               <p className="text-xs text-white/60">Reach our showroom or online support team directly.</p>
-               <Link to="/contact" className="btn-brand inline-flex">Contact Us</Link>
+               <p className="text-xs text-white/60">Our client concierge is ready to assist with sizing, orders, or returns.</p>
+               <Link to="/contact" className="btn-brand inline-flex">Contact Concierge</Link>
             </div>
          </div>
       </div>

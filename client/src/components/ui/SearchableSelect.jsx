@@ -8,7 +8,7 @@ export function SearchableSelect({ options, value, onChange, placeholder, name, 
    const containerRef = useRef(null);
    const inputRef = useRef(null);
 
-   const filteredOptions = options.filter((option) =>
+   const filteredOptions = options.filter(option =>
       option.toLowerCase().includes(search.toLowerCase())
    );
 
@@ -40,8 +40,8 @@ export function SearchableSelect({ options, value, onChange, placeholder, name, 
                if (next) setTimeout(() => inputRef.current?.focus(), 60);
             }}
             className={cn(
-               "flex min-h-[46px] w-full rounded-none border border-white/15 bg-[#161616] px-4 py-3 text-base md:text-sm font-medium transition-colors items-center justify-between text-left",
-               isOpen && "border-[#E53935]"
+               "flex min-h-[48px] w-full rounded-none border border-white/20 bg-[#1C1C1C] px-4 py-3 text-base md:text-sm font-medium transition-colors items-center justify-between text-left",
+               isOpen && "border-[#D71920]"
             )}
          >
             <span className={cn(value ? "text-white" : "text-white/35")}>
@@ -51,8 +51,8 @@ export function SearchableSelect({ options, value, onChange, placeholder, name, 
          </button>
 
          {isOpen && (
-            <div className="absolute z-[100] w-full bg-[#161616] border border-[#E53935] border-t-0 overflow-hidden">
-               <div className="p-3 border-b border-white/10 flex items-center gap-2 sticky top-0 bg-[#161616]">
+            <div className="absolute z-[100] w-full bg-[#161616] border border-[#D71920] border-t-0 shadow-2xl overflow-hidden">
+               <div className="p-3 border-b border-white/15 flex items-center gap-2 sticky top-0 bg-[#161616]">
                   <Search size={15} className="text-white/40 shrink-0" />
                   <input
                      ref={inputRef}
@@ -87,7 +87,7 @@ export function SearchableSelect({ options, value, onChange, placeholder, name, 
                            onClick={() => handleSelect(option)}
                            className={cn(
                               "w-full text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-white/10 text-white/80 hover:text-white",
-                              value === option && "bg-[#E53935]/15 text-white border-l-2 border-[#E53935]"
+                              value === option && "bg-[#D71920]/15 text-white border-l-2 border-[#D71920]"
                            )}
                         >
                            {option}

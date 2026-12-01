@@ -112,14 +112,14 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
          <div className="flex flex-wrap justify-between items-center gap-4 border-b border-white/15 pb-4">
             <div className="flex items-center gap-4">
                <h2 className="text-xl font-extrabold tracking-tight text-white">
-                  Customer Reviews ({reviews.length})
+                  Client Reviews ({reviews.length})
                </h2>
                <div className="relative inline-flex items-center">
                   <select
                      aria-label="Sort reviews"
                      value={sortBy}
                      onChange={(e) => setSortBy(e.target.value)}
-                     className="bg-[#161616] border border-white/15 pl-3 pr-8 py-1.5 text-xs font-semibold text-white appearance-none cursor-pointer"
+                     className="bg-[#161616] border border-white/20 pl-3 pr-8 py-1.5 text-xs font-semibold text-white appearance-none cursor-pointer"
                   >
                      <option value="newest">Most Recent</option>
                      <option value="highest">Highest Rating</option>
@@ -158,7 +158,7 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
                               className={cn(
                                  "transition-colors",
                                  (hoverRating || formData.rating) >= star
-                                    ? "fill-[#E53935] text-[#E53935]"
+                                    ? "fill-[#D71920] text-[#D71920]"
                                     : "text-white/20"
                               )}
                            />
@@ -186,7 +186,7 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
                      value={formData.comment}
                      onChange={(e) => setFormData({ ...formData, comment: e.target.value })}
                      placeholder="Share fit, fabric quality, or delivery feedback..."
-                     className="w-full bg-[#1C1C1C] border border-white/15 p-3.5 text-sm text-white placeholder:text-white/35 min-h-[96px] focus:outline-none focus:border-[#E53935] resize-none"
+                     className="w-full bg-[#1C1C1C] border border-white/20 p-3.5 text-sm text-white placeholder:text-white/35 min-h-[96px] focus:outline-none focus:border-[#D71920] resize-none"
                      required
                   />
 
@@ -221,14 +221,14 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
 
          <div className="space-y-4">
             {sortedReviews.map((review, i) => (
-               <div key={review._id || i} className="bg-[#161616] border border-white/12 p-5 space-y-3 relative">
+               <div key={review._id || i} className="bg-[#161616] border border-white/15 p-5 space-y-3 relative">
                   {isAdmin && (
                      <button
                         type="button"
                         onClick={() => handleDeleteReview(review._id)}
                         disabled={isDeleting === review._id}
                         aria-label="Delete review"
-                        className="absolute top-4 right-4 p-1.5 text-white/30 hover:text-[#E53935] transition-colors"
+                        className="absolute top-4 right-4 p-1.5 text-white/30 hover:text-[#D71920] transition-colors"
                      >
                         {isDeleting === review._id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                      </button>
@@ -236,19 +236,17 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
 
                   <div className="flex items-center justify-between gap-3 pr-8">
                      <div className="flex items-center gap-2.5 flex-wrap">
-                        <span className="text-sm font-bold text-white">{review.name || 'Customer'}</span>
-                        {review.isVerified && (
-                           <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-white/10 text-[10px] font-bold uppercase tracking-wider text-white/80">
-                              <Check size={10} /> Verified
-                           </span>
-                        )}
+                        <span className="text-sm font-bold text-white">{review.name || 'Client'}</span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-white/10 text-[10px] font-bold uppercase tracking-wider text-white/80">
+                           <Check size={10} /> Verified
+                        </span>
                      </div>
                      <div className="flex gap-0.5">
                         {[...Array(5)].map((_, idx) => (
                            <Star
                               key={idx}
                               size={14}
-                              className={idx < review.rating ? 'fill-[#E53935] text-[#E53935]' : 'text-white/15'}
+                              className={idx < review.rating ? 'fill-[#D71920] text-[#D71920]' : 'text-white/15'}
                               strokeWidth={0}
                            />
                         ))}
@@ -266,7 +264,7 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
                               onClick={() => setExpandedImage(img)}
                               className="w-20 h-20 overflow-hidden border border-white/15 bg-[#1C1C1C]"
                            >
-                              <img src={img} alt="Review attachment" className="w-full h-full object-cover" />
+                              <img src={img} alt="Client review attachment" className="w-full h-full object-cover" />
                            </button>
                         ))}
                      </div>
@@ -275,12 +273,12 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
             ))}
 
             {reviews.length === 0 && !isWritingReview && (
-               <div className="text-center py-10 bg-[#161616] border border-white/12 space-y-3">
-                  <p className="text-sm text-white/55">No reviews yet for this product.</p>
+               <div className="text-center py-10 bg-[#161616] border border-white/15 space-y-3">
+                  <p className="text-sm text-white/55">No reviews yet for this piece.</p>
                   <button
                      type="button"
                      onClick={() => setIsWritingReview(true)}
-                     className="text-xs font-bold uppercase tracking-wider text-[#E53935] hover:underline"
+                     className="text-xs font-bold uppercase tracking-wider text-[#D71920] hover:underline"
                   >
                      Be the first to review
                   </button>
@@ -294,7 +292,7 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
             aria-label="Review photo"
             onClose={() => setExpandedImage(null)}
             onClick={(e) => { if (e.target === lightboxRef.current) setExpandedImage(null); }}
-            className="bg-transparent p-4 max-w-4xl w-full m-auto rounded-none"
+            className="bg-transparent p-4 max-w-4xl w-full m-auto"
          >
             {expandedImage && (
                <div className="relative bg-[#161616] border border-white/20 overflow-hidden">
@@ -302,9 +300,9 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
                      type="button"
                      onClick={() => setExpandedImage(null)}
                      aria-label="Close image preview"
-                     className="absolute top-3 right-3 w-10 h-10 bg-black/75 text-white flex items-center justify-center hover:bg-[#E53935]"
+                     className="absolute top-3 right-3 w-10 h-10 bg-black/75 text-white flex items-center justify-center hover:bg-[#D71920]"
                   >
-                     <X size={18} />
+                     <X size={20} />
                   </button>
                   <img src={expandedImage} alt="Review detail" className="w-full max-h-[82dvh] object-contain" />
                </div>

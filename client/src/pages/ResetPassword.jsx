@@ -37,7 +37,7 @@ export default function ResetPassword() {
 
    return (
       <div className="min-h-[calc(100vh-8rem)] bg-[#1C1C1C] text-white flex items-center justify-center px-4 py-16">
-         <Meta title="Reset Password | Latest Smart" />
+         <Meta title="Reset Password" />
 
          <div className="w-full max-w-md bg-[#161616] border border-white/15 p-6 sm:p-10 space-y-8">
             <Link to="/forgot-password" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/60 hover:text-white">
@@ -45,7 +45,7 @@ export default function ResetPassword() {
             </Link>
 
             <div className="space-y-2">
-               <h1 className="text-3xl font-extrabold tracking-tight">Set New Password</h1>
+               <h1 className="text-3xl font-black tracking-tight">Set New Password</h1>
                <p className="text-xs text-white/55">Enter your 6-digit verification code and choose a new password.</p>
             </div>
 
@@ -77,7 +77,7 @@ export default function ResetPassword() {
                   required
                />
 
-               {error && <p className="text-xs font-semibold text-[#E53935]">{error}</p>}
+               {error && <p className="text-xs font-semibold text-[#D71920]">{error}</p>}
 
                <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? 'Updating...' : 'Update Password'}

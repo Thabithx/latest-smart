@@ -8,6 +8,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
+          'three-vendor': ['three'],
           'router-vendor': ['react-router-dom'],
         }
       }
