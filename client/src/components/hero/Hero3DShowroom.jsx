@@ -2,7 +2,15 @@ import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import * as THREE from 'three';
 import { useNavigate } from 'react-router-dom';
 import { motion as Motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, ArrowUpRight, MoveHorizontal, RotateCw, Plus, Check } from 'lucide-react';
+import {
+   ChevronLeft,
+   ChevronRight,
+   ArrowUpRight,
+   RotateCw,
+   Rotate3d,
+   Plus,
+   Check
+} from 'lucide-react';
 import { buildShowroomGarments } from './HeroGarmentModels';
 import { HeroFallbackShowroom } from './HeroFallbackShowroom';
 import { useCart } from '../../context/CartContext';
@@ -29,7 +37,10 @@ export default function Hero3DShowroom({ products = [] }) {
    const [webglOk, setWebglOk] = useState(() => canUseWebGL());
    const [activeIndex, setActiveIndex] = useState(DEFAULT_INDEX);
    const [isBackView, setIsBackView] = useState(false);
+   const [autoSpin, setAutoSpin] = useState(false);
+   const [interactionMode, setInteractionMode] = useState('rotate'); // 'rotate' | 'rail'
    const [isDraggingUI, setIsDraggingUI] = useState(false);
+   const [dragKindUI, setDragKindUI] = useState('spin');
    const [quickAddedId, setQuickAddedId] = useState('');
 
    const showroomCatalog = useMemo(() => {
@@ -63,7 +74,7 @@ export default function Hero3DShowroom({ products = [] }) {
       return [
          { id: 'tee', defaultTitle: 'Obsidian 320GSM Boxy Tee', category: 'T-Shirts', tag: '320GSM Cotton', fallbackImg: '/images/products/tee-black.jpg', ...findMatch('T-Shirts', ['boxy tee', 'obsidian 320gsm']) },
          { id: 'shirt', defaultTitle: 'Atelier Camp-Collar Overshirt', category: 'Shirts', tag: 'Japanese Twill', fallbackImg: '/images/products/shirt-bone.svg', ...findMatch('Shirts', ['overshirt', 'camp-collar']) },
-         { id: 'tank', defaultTitle: 'Let With The Flow Acid-Wash Tank', category: 'Tanks', tag: 'Featured 3D Scan', fallbackImg: '/images/products/flow-tank-front.svg', ...findMatch('T-Shirts', ['flow', 'tank', 'sleeveless']) },
+         { id: 'tank', defaultTitle: 'Let With The Flow Acid-Wash Tank', category: 'Tanks', tag: 'Interactive 3D Model', fallbackImg: '/images/products/flow-tank-front.svg', ...findMatch('T-Shirts', ['flow', 'tank', 'sleeveless']) },
          { id: 'hoodie', defaultTitle: 'Crimson Signature Fleece Hoodie', category: 'Hoodies', tag: '480GSM Fleece', fallbackImg: '/images/products/hoodie-crimson.jpg', ...findMatch('Hoodies', ['hoodie', 'fleece']) },
          { id: 'jacket', defaultTitle: 'Stealth Technical Bomber Jacket', category: 'Jackets', tag: 'Outerwear', fallbackImg: '/images/products/jacket-black.svg', ...findMatch('Jackets', ['jacket', 'bomber']) },
          { id: 'polo', defaultTitle: 'Merino Blend Knit Polo', category: 'Polos', tag: 'Fine Knit', fallbackImg: '/images/products/polo-charcoal.svg', ...findMatch('Premium Polos', ['polo', 'knit']) }
@@ -80,12 +91,20 @@ export default function Hero3DShowroom({ products = [] }) {
       railX: DEFAULT_INDEX * GARMENT_SPACES,
       targetRailX: DEFAULT_INDEX * GARMENT_SPACES,
       activeIdx: DEFAULT_INDEX,
-      flipRotation: 0,
+      spinY: 0,
+      targetSpinY: 0,
+      spinVelY: 0,
+      tiltX: 0,
+      targetTiltX: 0,
+      autoSpin: false,
+      mode: 'rotate',
       isDragging: false,
+      dragType: 'spin', // 'spin' | 'rail'
       dragAxisLocked: null,
       startX: 0,
       startY: 0,
       lastX: 0,
+      lastY: 0,
       dragDistance: 0,
       hoverX: 0,
       hoverY: 0,
@@ -93,11 +112,21 @@ export default function Hero3DShowroom({ products = [] }) {
       reducedMotion: false
    });
 
+   useEffect(() => {
+      stateRef.current.autoSpin = autoSpin;
+   }, [autoSpin]);
+
+   useEffect(() => {
+      stateRef.current.mode = interactionMode;
+   }, [interactionMode]);
+
    const selectIndex = useCallback((idx) => {
       const clamped = Math.max(0, Math.min(itemCount - 1, idx));
       stateRef.current.activeIdx = clamped;
       stateRef.current.targetRailX = clamped * GARMENT_SPACES;
-      stateRef.current.flipRotation = 0;
+      stateRef.current.targetSpinY = 0;
+      stateRef.current.spinVelY = 0;
+      stateRef.current.targetTiltX = 0;
       setIsBackView(false);
       setActiveIndex(clamped);
    }, [itemCount]);
@@ -108,11 +137,26 @@ export default function Hero3DShowroom({ products = [] }) {
    }, [selectIndex, itemCount]);
 
    const toggleBackView = useCallback(() => {
+      setAutoSpin(false);
+      stateRef.current.spinVelY = 0;
       setIsBackView((prev) => {
          const next = !prev;
-         stateRef.current.flipRotation = next ? Math.PI : 0;
+         const twoPi = Math.PI * 2;
+         const baseTurns = Math.round(stateRef.current.targetSpinY / twoPi) * twoPi;
+         stateRef.current.targetSpinY = next ? baseTurns + Math.PI : baseTurns;
          return next;
       });
+   }, []);
+
+   const toggleAutoSpin = useCallback(() => {
+      setAutoSpin((prev) => !prev);
+   }, []);
+
+   const rotateByStep = useCallback((radians) => {
+      setAutoSpin(false);
+      stateRef.current.targetSpinY += radians;
+      const norm = ((stateRef.current.targetSpinY % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      setIsBackView(norm > Math.PI * 0.5 && norm < Math.PI * 1.5);
    }, []);
 
    const handleNavigateToGarment = useCallback((item) => {
@@ -187,7 +231,7 @@ export default function Hero3DShowroom({ products = [] }) {
       frontSoftLight.position.set(0, -0.3, 4.5);
       scene.add(frontSoftLight);
 
-      const rimLight = new THREE.SpotLight(0xD71920, 4.2, 16, Math.PI / 3.4, 0.7, 1.1);
+      const rimLight = new THREE.SpotLight(0xeef2ff, 3.2, 16, Math.PI / 3.4, 0.7, 1.1);
       rimLight.position.set(0, 2.9, -2.7);
       scene.add(rimLight);
 
@@ -195,34 +239,17 @@ export default function Hero3DShowroom({ products = [] }) {
       focusSpot.position.set(0, 3.5, 2.9);
       scene.add(focusSpot);
 
-      // Architectural brushed-steel hanging rail & ceiling support rods
+      // Endless horizontal brushed-steel hanging rail spanning infinitely beyond viewport edges
       const railGroup = new THREE.Group();
-      const steelMat = new THREE.MeshStandardMaterial({ color: 0xb4b6be, metalness: 0.9, roughness: 0.2 });
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0xb4b6be, metalness: 0.9, roughness: 0.22 });
 
       const railBar = new THREE.Mesh(
-         new THREE.CylinderGeometry(0.028, 0.028, 22, 24),
+         new THREE.CylinderGeometry(0.024, 0.024, 180, 24),
          steelMat
       );
       railBar.rotation.z = Math.PI / 2;
-      railBar.position.y = 1.48;
-      railGroup.add(railBar);
-
-      [-2.2, 5.5, 13.5].forEach((rx) => {
-         const dropRod = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.016, 0.016, 1.8, 12),
-            steelMat
-         );
-         dropRod.position.set(rx, 2.38, 0);
-         railGroup.add(dropRod);
-      });
-
-      const floorRing = new THREE.Mesh(
-         new THREE.RingGeometry(0.62, 0.645, 56),
-         new THREE.MeshBasicMaterial({ color: 0xD71920, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
-      );
-      floorRing.rotation.x = -Math.PI / 2;
-      floorRing.position.set(0, -0.94, 0);
-      scene.add(floorRing);
+      railBar.position.set(0, 1.48, 0);
+      scene.add(railBar);
 
       const garments = buildShowroomGarments();
       garments.forEach((g, idx) => {
@@ -235,12 +262,37 @@ export default function Hero3DShowroom({ products = [] }) {
       const pointer = new THREE.Vector2();
 
       const onPointerDown = (e) => {
+         const rect = renderer.domElement.getBoundingClientRect();
+         pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+         pointer.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+         raycaster.setFromCamera(pointer, camera);
+
+         const activeGarment = garments[stateRef.current.activeIdx];
+         const hitsActive = activeGarment
+            ? raycaster.intersectObject(activeGarment.group, true).length > 0
+            : false;
+
+         const chosenDragType =
+            stateRef.current.mode === 'rail'
+               ? 'rail'
+               : (hitsActive || stateRef.current.mode === 'rotate')
+                  ? 'spin'
+                  : 'rail';
+
+         stateRef.current.dragType = chosenDragType;
          stateRef.current.isDragging = true;
          stateRef.current.dragAxisLocked = null;
          stateRef.current.startX = e.clientX;
          stateRef.current.startY = e.clientY;
          stateRef.current.lastX = e.clientX;
+         stateRef.current.lastY = e.clientY;
          stateRef.current.dragDistance = 0;
+
+         if (chosenDragType === 'spin') {
+            stateRef.current.spinVelY = 0;
+         }
+
+         setDragKindUI(chosenDragType);
          setIsDraggingUI(true);
       };
 
@@ -258,11 +310,30 @@ export default function Hero3DShowroom({ products = [] }) {
             stateRef.current.dragAxisLocked = dxTotal >= dyTotal ? 'x' : 'y';
          }
 
-         if (stateRef.current.dragAxisLocked === 'y') return;
-
          const dx = e.clientX - stateRef.current.lastX;
+         const dy = e.clientY - stateRef.current.lastY;
          stateRef.current.lastX = e.clientX;
-         stateRef.current.dragDistance += Math.abs(dx);
+         stateRef.current.lastY = e.clientY;
+         stateRef.current.dragDistance += Math.abs(dx) + Math.abs(dy);
+
+         if (stateRef.current.dragType === 'spin') {
+            // 360° interactive spin with horizontal drag & subtle vertical inspection tilt
+            const spinSensitivity = mount.clientWidth < 640 ? 0.016 : 0.013;
+            const deltaYaw = dx * spinSensitivity;
+            stateRef.current.targetSpinY += deltaYaw;
+            stateRef.current.spinVelY = deltaYaw * 48;
+
+            if (stateRef.current.dragAxisLocked === 'x') {
+               stateRef.current.targetTiltX = THREE.MathUtils.clamp(
+                  stateRef.current.targetTiltX + dy * 0.004,
+                  -0.22,
+                  0.22
+               );
+            }
+            return;
+         }
+
+         if (stateRef.current.dragAxisLocked === 'y') return;
 
          const sensitivity = mount.clientWidth < 640 ? 0.011 : 0.0085;
          const nextTarget = THREE.MathUtils.clamp(
@@ -276,8 +347,10 @@ export default function Hero3DShowroom({ products = [] }) {
       const onPointerUp = (e) => {
          if (!stateRef.current.isDragging) return;
          const wasTap = stateRef.current.dragDistance < 10;
+         const finishedDragType = stateRef.current.dragType;
          stateRef.current.isDragging = false;
          stateRef.current.dragAxisLocked = null;
+         stateRef.current.targetTiltX = 0;
          setIsDraggingUI(false);
 
          if (wasTap) {
@@ -302,8 +375,13 @@ export default function Hero3DShowroom({ products = [] }) {
             }
          }
 
-         const snapped = Math.round(stateRef.current.targetRailX / GARMENT_SPACES);
-         selectIndex(THREE.MathUtils.clamp(snapped, 0, garments.length - 1));
+         if (finishedDragType === 'rail') {
+            const snapped = Math.round(stateRef.current.targetRailX / GARMENT_SPACES);
+            selectIndex(THREE.MathUtils.clamp(snapped, 0, garments.length - 1));
+         } else {
+            const norm = ((stateRef.current.targetSpinY % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            setIsBackView(norm > Math.PI * 0.5 && norm < Math.PI * 1.5);
+         }
       };
 
       const dom = renderer.domElement;
@@ -338,15 +416,26 @@ export default function Hero3DShowroom({ products = [] }) {
          const railVelocity = (st.railX - prevRailX) / Math.max(dt, 0.008);
          railGroup.position.x = -st.railX;
 
+         // Smooth 360° rotational inertia & optional turntable auto-spin
+         if (!st.isDragging) {
+            if (st.autoSpin && !st.reducedMotion) {
+               st.targetSpinY += dt * 0.72;
+            } else if (Math.abs(st.spinVelY) > 0.001) {
+               st.targetSpinY += st.spinVelY * dt;
+               st.spinVelY *= Math.exp(-3.4 * dt);
+            }
+         }
+         st.spinY = THREE.MathUtils.lerp(st.spinY, st.targetSpinY, st.reducedMotion ? 0.4 : 0.14);
+         st.tiltX = THREE.MathUtils.lerp(st.tiltX, st.targetTiltX, 0.12);
+
          garments.forEach((g, idx) => {
             const worldX = idx * GARMENT_SPACES - st.railX;
             const distFromCenter = Math.abs(worldX);
             const isActive = idx === st.activeIdx;
 
-            const targetScale = isActive ? 1.09 : THREE.MathUtils.clamp(1.0 - distFromCenter * 0.06, 0.82, 0.94);
-            const targetZ = isActive ? 0.36 : -Math.min(0.48, distFromCenter * 0.15);
+            const targetScale = isActive ? 1.1 : THREE.MathUtils.clamp(0.95 - distFromCenter * 0.06, 0.78, 0.9);
             g.group.scale.setScalar(THREE.MathUtils.lerp(g.group.scale.x, targetScale, 0.12));
-            g.group.position.z = THREE.MathUtils.lerp(g.group.position.z, targetZ, 0.12);
+            g.group.position.z = 0;
 
             if (!st.reducedMotion) {
                const swingForce = -railVelocity * 0.024 - g.physics.swingAngle * 24 - g.physics.swingVel * 4.2;
@@ -356,16 +445,21 @@ export default function Hero3DShowroom({ products = [] }) {
                const idleSway = Math.sin(now * 0.0014 + idx * 1.4) * 0.012;
                g.group.rotation.z = g.physics.swingAngle + idleSway;
 
-               const baseSpin = isActive ? st.flipRotation : 0;
-               const targetTwist = baseSpin + (isActive ? st.hoverX * 0.34 + Math.sin(now * 0.0011) * 0.05 : 0);
-               g.group.rotation.y = THREE.MathUtils.lerp(g.group.rotation.y, targetTwist, 0.09);
+               if (isActive) {
+                  const hoverNudge = !st.isDragging && !st.autoSpin ? st.hoverX * 0.16 : 0;
+                  g.group.rotation.y = st.spinY + hoverNudge;
+                  g.group.rotation.x = st.tiltX;
+               } else {
+                  g.group.rotation.y = THREE.MathUtils.lerp(g.group.rotation.y, 0, 0.1);
+                  g.group.rotation.x = THREE.MathUtils.lerp(g.group.rotation.x, 0, 0.1);
+               }
             } else {
                g.group.rotation.z = 0;
-               g.group.rotation.y = isActive ? st.flipRotation : 0;
+               g.group.rotation.y = isActive ? st.targetSpinY : 0;
+               g.group.rotation.x = 0;
             }
          });
 
-         floorRing.material.opacity = st.isDragging ? 0.22 : 0.45;
          renderer.render(scene, camera);
       };
 
@@ -411,18 +505,41 @@ export default function Hero3DShowroom({ products = [] }) {
             </h1>
          </div>
 
-         {/* Minimal Flush Top Bar */}
-         <div className="relative z-10 w-full px-3 sm:px-5 pt-4 flex items-center justify-between">
+         {/* Minimal Flush Top Bar with Drag Mode Selector */}
+         <div className="relative z-20 w-full px-3 sm:px-5 pt-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
                <span className="w-1.5 h-1.5 bg-[#D71920]" />
                <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/65">
                   3D Showroom
                </span>
             </div>
-            <div className="hidden sm:flex items-center gap-2 text-[11px] text-white/45">
-               <MoveHorizontal size={13} />
-               <span>Drag rail · Spin garment · Tap to open</span>
-            </div>
+
+            {webglOk && (
+               <div className="flex items-center border border-white/12 bg-[#161616]/90 divide-x divide-white/12">
+                  <button
+                     type="button"
+                     onClick={() => setInteractionMode('rotate')}
+                     aria-pressed={interactionMode === 'rotate'}
+                     className={cn(
+                        "px-2.5 sm:px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1.5 transition-colors",
+                        interactionMode === 'rotate' ? "bg-white text-[#1C1C1C]" : "text-white/55 hover:text-white"
+                     )}
+                  >
+                     <Rotate3d size={12} /> 360° Drag
+                  </button>
+                  <button
+                     type="button"
+                     onClick={() => setInteractionMode('rail')}
+                     aria-pressed={interactionMode === 'rail'}
+                     className={cn(
+                        "px-2.5 sm:px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider transition-colors",
+                        interactionMode === 'rail' ? "bg-white text-[#1C1C1C]" : "text-white/55 hover:text-white"
+                     )}
+                  >
+                     Slide Rail
+                  </button>
+               </div>
+            )}
          </div>
 
          {/* Main 3D Stage */}
@@ -432,10 +549,12 @@ export default function Hero3DShowroom({ products = [] }) {
                   ref={mountRef}
                   role="region"
                   tabIndex={0}
-                  aria-label="3D Garment Rack. Use Left/Right arrows to switch items, R to flip front or back, Enter to view item."
+                  aria-label="3D Garment Rack. Drag to rotate the garment 360 degrees. Use Left/Right arrows to switch items, A/D to rotate, R to flip, Enter to view item."
                   onKeyDown={(e) => {
                      if (e.key === 'ArrowLeft') { e.preventDefault(); stepIndex(-1); }
                      if (e.key === 'ArrowRight') { e.preventDefault(); stepIndex(1); }
+                     if (e.key === 'a' || e.key === 'A') { e.preventDefault(); rotateByStep(-Math.PI / 4); }
+                     if (e.key === 'd' || e.key === 'D') { e.preventDefault(); rotateByStep(Math.PI / 4); }
                      if (e.key === 'r' || e.key === 'R') { e.preventDefault(); toggleBackView(); }
                      if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
@@ -444,7 +563,9 @@ export default function Hero3DShowroom({ products = [] }) {
                   }}
                   className={cn(
                      "w-full h-[40dvh] sm:h-[54dvh] md:h-[62dvh] touch-pan-y outline-none",
-                     isDraggingUI ? "cursor-grabbing" : "cursor-grab"
+                     isDraggingUI
+                        ? (dragKindUI === 'spin' ? "cursor-ew-resize" : "cursor-grabbing")
+                        : "cursor-grab"
                   )}
                />
             ) : (
@@ -492,7 +613,7 @@ export default function Hero3DShowroom({ products = [] }) {
                      type="button"
                      onClick={() => stepIndex(-1)}
                      aria-label="Previous garment"
-                     className="w-11 sm:w-12 bg-[#161616] hover:bg-[#222222] text-white/75 hover:text-white flex items-center justify-center shrink-0 transition-colors"
+                     className="w-10 sm:w-12 bg-[#161616] hover:bg-[#222222] text-white/75 hover:text-white flex items-center justify-center shrink-0 transition-colors"
                   >
                      <ChevronLeft size={16} />
                   </button>
@@ -517,21 +638,38 @@ export default function Hero3DShowroom({ products = [] }) {
                      </div>
                   </button>
 
-                  {/* 180° Front/Back Inspection Button */}
+                  {/* Continuous 360° Turntable Spin Toggle */}
+                  <button
+                     type="button"
+                     onClick={toggleAutoSpin}
+                     aria-pressed={autoSpin}
+                     title="Auto rotate 360°"
+                     className={cn(
+                        "px-2.5 sm:px-3.5 text-[11px] font-medium uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition-colors",
+                        autoSpin
+                           ? "bg-white text-[#1C1C1C]"
+                           : "bg-[#161616] text-white/75 hover:text-white hover:bg-[#222222]"
+                     )}
+                  >
+                     <Rotate3d size={13} className={cn(autoSpin && "animate-spin")} style={{ animationDuration: '4s' }} />
+                     <span className="hidden sm:inline">360°</span>
+                  </button>
+
+                  {/* 180° Front/Back Flip Button */}
                   <button
                      type="button"
                      onClick={toggleBackView}
                      aria-pressed={isBackView}
                      title="Flip garment front / back"
                      className={cn(
-                        "px-3 sm:px-3.5 text-[11px] font-medium uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition-colors",
+                        "px-2.5 sm:px-3.5 text-[11px] font-medium uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition-colors",
                         isBackView
                            ? "bg-white text-[#1C1C1C]"
                            : "bg-[#161616] text-white/75 hover:text-white hover:bg-[#222222]"
                      )}
                   >
                      <RotateCw size={13} className={cn("transition-transform duration-300", isBackView && "rotate-180")} />
-                     <span className="hidden xs:inline">{isBackView ? 'Front' : 'Back'}</span>
+                     <span className="hidden sm:inline">{isBackView ? 'Front' : 'Back'}</span>
                   </button>
 
                   {/* 1-Tap Quick Add from Hero */}
@@ -540,15 +678,17 @@ export default function Hero3DShowroom({ products = [] }) {
                         type="button"
                         onClick={() => handleQuickAddActive(activeItem)}
                         aria-label={`Quick add ${activeItem.title}`}
-                        className="px-3 sm:px-4 bg-[#161616] hover:bg-white hover:text-[#1C1C1C] text-white text-[11px] font-medium uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition-colors"
+                        className="px-3 sm:px-4 bg-[#161616] hover:bg-white hover:text-[#1C1C1C] text-white text-[11px] font-medium uppercase tracking-wider flex items-center gap-1 shrink-0 transition-colors"
                      >
                         {quickAddedId === activeItem.id ? (
                            <>
-                              <Check size={13} className="text-[#D71920]" /> Added
+                              <Check size={13} className="text-[#D71920]" />
+                              <span className="hidden xs:inline">Added</span>
                            </>
                         ) : (
                            <>
-                              <Plus size={13} /> Bag
+                              <Plus size={13} />
+                              <span className="hidden xs:inline">Bag</span>
                            </>
                         )}
                      </button>
@@ -558,7 +698,7 @@ export default function Hero3DShowroom({ products = [] }) {
                   <button
                      type="button"
                      onClick={() => handleNavigateToGarment(activeItem)}
-                     className="px-3.5 sm:px-5 bg-[#D71920] hover:bg-[#B8141A] text-white text-[11px] font-semibold uppercase tracking-[0.14em] flex items-center gap-1 shrink-0 transition-colors"
+                     className="px-3 sm:px-5 bg-[#D71920] hover:bg-[#B8141A] text-white text-[11px] font-semibold uppercase tracking-[0.14em] flex items-center gap-1 shrink-0 transition-colors"
                   >
                      <span>View</span>
                      <ArrowUpRight size={14} />
@@ -568,7 +708,7 @@ export default function Hero3DShowroom({ products = [] }) {
                      type="button"
                      onClick={() => stepIndex(1)}
                      aria-label="Next garment"
-                     className="w-11 sm:w-12 bg-[#161616] hover:bg-[#222222] text-white/75 hover:text-white flex items-center justify-center shrink-0 transition-colors"
+                     className="w-10 sm:w-12 bg-[#161616] hover:bg-[#222222] text-white/75 hover:text-white flex items-center justify-center shrink-0 transition-colors"
                   >
                      <ChevronRight size={16} />
                   </button>

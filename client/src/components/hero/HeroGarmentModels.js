@@ -172,13 +172,12 @@ function addSleeveWithShoulderCap(group, mat, opts) {
 }
 
 /**
- * Builds the contoured wide matte-black retail boutique hanger from the uploaded photo,
- * featuring a curved dark wire hook, cylindrical swivel collar, and wide beveled shoulder body.
+ * Builds the contoured wide matte-black retail hanger cleanly with zero tags or red lines.
  */
-function createRealisticHanger(steelMat, bodyMat, { shoulderSpan = 0.68, showHangtag = false } = {}) {
+function createRealisticHanger(steelMat, bodyMat, { shoulderSpan = 0.68 } = {}) {
    const hangerGroup = new THREE.Group();
 
-   // 1. Curved metal top hook looping onto the showroom bar at y = 0
+   // 1. Curved metal top hook resting directly on the showroom bar at y = 0
    const hookCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 0.055, -0.02),
       new THREE.Vector3(0.055, 0.042, 0),
@@ -197,7 +196,7 @@ function createRealisticHanger(steelMat, bodyMat, { shoulderSpan = 0.68, showHan
    ferrule.position.set(0, -0.22, 0);
    hangerGroup.add(ferrule);
 
-   // 3. Sculpted wide contoured polymer shoulder fin (matching retail hanger photo)
+   // 3. Sculpted contoured polymer shoulder body (pure matte black, zero red accents)
    const halfSpan = shoulderSpan;
    const finShape = new THREE.Shape();
    finShape.moveTo(-halfSpan, -0.45);
@@ -218,10 +217,9 @@ function createRealisticHanger(steelMat, bodyMat, { shoulderSpan = 0.68, showHan
       curveSegments: 24
    });
    finGeo.translate(0, 0, -0.018);
-   const finMesh = new THREE.Mesh(finGeo, bodyMat);
-   hangerGroup.add(finMesh);
+   hangerGroup.add(new THREE.Mesh(finGeo, bodyMat));
 
-   // Subtle top grip ridges on shoulder slopes (prevents straps slipping)
+   // Subtle grip notches on upper shoulder slope
    [-1, 1].forEach((side) => {
       for (let r = 0; r < 3; r++) {
          const notch = new THREE.Mesh(
@@ -234,45 +232,14 @@ function createRealisticHanger(steelMat, bodyMat, { shoulderSpan = 0.68, showHan
       }
    });
 
-   // Subtle crimson atelier signature bar inset at hanger center
-   const inlay = new THREE.Mesh(
-      new THREE.BoxGeometry(0.085, 0.016, 0.064),
-      new THREE.MeshStandardMaterial({ color: 0xD71920, roughness: 0.35, metalness: 0.2 })
-   );
-   inlay.position.set(0, -0.31, 0);
-   hangerGroup.add(inlay);
-
-   // Optional white retail swing tag matching the uploaded photo
-   if (showHangtag) {
-      const tagMat = new THREE.MeshStandardMaterial({
-         color: 0xf4f4f5,
-         roughness: 0.6,
-         metalness: 0.02
-      });
-      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.165, 0.008), tagMat);
-      tag.position.set(0.20, -0.36, 0.085);
-      tag.rotation.z = 0.12;
-      tag.rotation.y = -0.15;
-      hangerGroup.add(tag);
-
-      const cord = new THREE.Mesh(
-         new THREE.CylinderGeometry(0.004, 0.004, 0.09, 8),
-         steelMat
-      );
-      cord.position.set(0.18, -0.26, 0.06);
-      cord.rotation.z = 0.25;
-      hangerGroup.add(cord);
-   }
-
    return hangerGroup;
 }
 
 /**
- * Loads the uploaded 3D Tank Top GLB model, aligns its shoulders cleanly underneath
- * the contoured matte-black hanger, and ensures crisp textile shading under studio lights.
+ * Loads the uploaded 3D cloth tank model (/models/tank_top_3d_cloth.glb),
+ * normalizes its bounds cleanly underneath the contoured hanger, and keeps textures crisp.
  */
 function attachGlbTankTop(garmentBody, onLoaded) {
-   // Lightweight instant fallback tank silhouette while the 6.2MB GLB streams in
    const fallbackGroup = new THREE.Group();
    const fallbackMat = new THREE.MeshStandardMaterial({
       color: 0x2c2e33,
@@ -299,7 +266,7 @@ function attachGlbTankTop(garmentBody, onLoaded) {
 
    const loader = new GLTFLoader();
    loader.load(
-      '/models/tank_top_3d.glb',
+      '/models/tank_top_3d_cloth.glb',
       (gltf) => {
          const model = gltf.scene;
          model.updateMatrixWorld(true);
@@ -311,7 +278,7 @@ function attachGlbTankTop(garmentBody, onLoaded) {
          box.getCenter(center);
 
          const targetHeight = 1.56;
-         const scale = size.y > 0 ? targetHeight / size.y : 1.95;
+         const scale = size.y > 0 ? targetHeight / size.y : 1.92;
 
          model.scale.setScalar(scale);
          model.position.set(
@@ -351,7 +318,7 @@ function attachGlbTankTop(garmentBody, onLoaded) {
 }
 
 /**
- * Builds the 6 curated hanging garments for the interactive showroom.
+ * Builds the 6 curated hanging garments cleanly with no tags.
  */
 export function buildShowroomGarments({ onModelUpdate } = {}) {
    const cottonTex = createFabricTexture('cotton');
@@ -381,12 +348,6 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
       color: 0x111113,
       roughness: 0.3,
       metalness: 0.2
-   });
-
-   const redAccentMat = new THREE.MeshStandardMaterial({
-      color: 0xD71920,
-      roughness: 0.45,
-      metalness: 0.1
    });
 
    const specs = [
@@ -434,10 +395,6 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
                   side
                });
             });
-
-            const tag = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.02), redAccentMat);
-            tag.position.set(-0.48, -1.69, 0.22);
-            group.add(tag);
          }
       },
       {
@@ -508,9 +465,8 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
          id: 'tank',
          title: 'Let With The Flow Tank',
          category: 'Tanks',
-         tag: 'Featured 3D Scan',
+         tag: 'Featured 3D Cloth',
          shoulderSpan: 0.52,
-         showHangtag: true,
          build: (group) => {
             attachGlbTankTop(group, onModelUpdate);
          }
@@ -654,11 +610,6 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
             utilityPocket.position.set(-0.96, -0.82, 0.15);
             utilityPocket.rotation.z = -0.5;
             group.add(utilityPocket);
-
-            const redPull = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.02), redAccentMat);
-            redPull.position.set(-0.99, -0.94, 0.16);
-            redPull.rotation.z = -0.35;
-            group.add(redPull);
          }
       },
       {
@@ -698,10 +649,6 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
             placket.position.set(0, -0.58, 0.21);
             group.add(placket);
 
-            const mark = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.02), redAccentMat);
-            mark.position.set(0.24, -0.68, 0.21);
-            group.add(mark);
-
             [-1, 1].forEach((side) => {
                addSleeveWithShoulderCap(group, mat, {
                   x: side * 0.55,
@@ -719,8 +666,7 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
    return specs.map((spec) => {
       const root = new THREE.Group();
       const hanger = createRealisticHanger(steelHookMat, contouredPolymerMat, {
-         shoulderSpan: spec.shoulderSpan || 0.68,
-         showHangtag: Boolean(spec.showHangtag)
+         shoulderSpan: spec.shoulderSpan || 0.68
       });
       root.add(hanger);
 
