@@ -4,7 +4,6 @@ import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ChevronDown, RefreshCw } from 'lucide-react';
 import Meta from '../components/ui/Meta';
 import { ProductCard } from '../components/ui/ProductCard';
-import CountdownTimer from '../components/ui/CountdownTimer';
 import { ShowroomSection } from '../components/ShowroomSection';
 import { MotionReveal } from '../components/ui/MotionReveal';
 import api from '../services/api';
@@ -46,8 +45,7 @@ const SHOWROOM_FILTERS = [
    { id: 'hoodies', label: 'Hoodies' },
    { id: 'jackets', label: 'Jackets' },
    { id: 'premium polos', label: 'Polos' },
-   { id: 'premium chinos', label: 'Chinos' },
-   { id: 'sale', label: 'Sale' }
+   { id: 'premium chinos', label: 'Chinos' }
 ];
 
 const DEFAULT_TESTIMONIALS = [
@@ -63,25 +61,22 @@ const DEFAULT_TESTIMONIALS = [
       name: 'Aryan F.',
       location: 'Kandy',
       item: 'Crimson Signature Hoodie',
-      quote: 'Quick order flow and fast islandwide courier. The fleece weight and stitch finish are understated and sharp.'
+      quote: 'Tried the fleece heavyweight fit inside the showroom. The drape and stitch finish are sharp and understated.'
    },
    {
       id: 't3',
       name: 'Dilantha S.',
       location: 'Anuradhapura',
       item: 'Atelier Camp Overshirt',
-      quote: 'Visited the showroom near New Bus Stand, tried two sizes in five minutes, and walked out with the exact fit.'
+      quote: 'Visited the showroom near New Bus Stand, explored the upper polo vault, and found the exact fit in minutes.'
    }
 ];
 
 function HeroSkeleton() {
    return (
-      <div className="w-full min-h-[84dvh] md:min-h-[88dvh] bg-[#080808] flex flex-col items-center justify-center px-6 border-b border-white/15">
-         <p className="font-black uppercase tracking-tighter text-white/10 text-[clamp(2.8rem,10vw,8.5rem)] text-center leading-none">
+      <div className="w-full min-h-[84dvh] md:min-h-[88dvh] bg-[#141414] flex flex-col items-center justify-center px-6 border-b border-white/12">
+         <p className="font-black uppercase tracking-tighter text-white/15 text-[clamp(3.8rem,15vw,14rem)] text-center leading-none">
             Wear your confidence.
-         </p>
-         <p className="mt-6 text-xs font-bold uppercase tracking-[0.2em] text-white/40 animate-pulse">
-            Preparing 3D Showroom...
          </p>
       </div>
    );
@@ -89,8 +84,6 @@ function HeroSkeleton() {
 
 export function Home() {
    const [allProducts, setAllProducts] = useState([]);
-   const [saleProducts, setSaleProducts] = useState([]);
-   const [globalSettings, setGlobalSettings] = useState(null);
    const [loading, setLoading] = useState(true);
    const [error, setError] = useState(false);
 
@@ -101,22 +94,8 @@ export function Home() {
       setLoading(true);
       setError(false);
       try {
-         const [productsRes, settingsRes] = await Promise.all([
-            api.get('/products?limit=1000'),
-            api.get('/settings').catch(() => ({ data: { data: null } }))
-         ]);
-
-         const products = productsRes.data?.data || [];
-         setAllProducts(products);
-         setGlobalSettings(settingsRes.data?.data || null);
-
-         const matchesSale = products.filter(
-            (p) =>
-               p.salePrice > 0 ||
-               p.categories?.some((cat) => cat?.name?.toLowerCase() === 'sale') ||
-               p.category?.name?.toLowerCase() === 'sale'
-         );
-         setSaleProducts(matchesSale);
+         const productsRes = await api.get('/products?limit=1000');
+         setAllProducts(productsRes.data?.data || []);
       } catch {
          setError(true);
       } finally {
@@ -131,13 +110,6 @@ export function Home() {
    const showroomProducts = useMemo(() => {
       const filtered = allProducts.filter((product) => {
          if (selectedCategory === 'all') return true;
-         if (selectedCategory === 'sale') {
-            return (
-               (product.salePrice > 0 && product.salePrice < product.price) ||
-               product.categories?.some((cat) => cat?.name?.toLowerCase() === 'sale')
-            );
-         }
-
          const target = selectedCategory.toLowerCase();
          const inCategories = product.categories?.some(
             (cat) => cat?.name?.toLowerCase() === target || cat?.slug?.toLowerCase() === target
@@ -150,13 +122,9 @@ export function Home() {
       });
 
       const sorted = [...filtered].sort((a, b) => {
-         const priceA = a.salePrice > 0 ? a.salePrice : a.price;
-         const priceB = b.salePrice > 0 ? b.salePrice : b.price;
          switch (sortBy) {
-            case 'price-low':
-               return priceA - priceB;
-            case 'price-high':
-               return priceB - priceA;
+            case 'name-asc':
+               return (a.name || '').localeCompare(b.name || '');
             case 'newest':
                return new Date(b.createdAt) - new Date(a.createdAt);
             case 'featured':
@@ -173,8 +141,8 @@ export function Home() {
          .flatMap((p) =>
             (p.reviews || []).map((r) => ({
                id: r._id || `${p._id}-${r.name}`,
-               name: r.name || 'Verified Client',
-               location: 'Verified Buyer',
+               name: r.name || 'Verified Visitor',
+               location: 'Showroom Client',
                item: p.name,
                quote: r.comment
             }))
@@ -189,20 +157,20 @@ export function Home() {
       <div className="min-h-screen bg-[#1C1C1C] text-white">
          <Meta
             title="Wear Your Confidence"
-            description="Latest Smart — Contemporary minimal menswear showroom. Browse curated essentials, select your size, and order effortlessly."
+            description="Latest Smart — Interactive digital & physical menswear showroom in Anuradhapura. Explore curated garments and save your favourites."
          />
 
-         {/* 1. INTERACTIVE 3D CLOTHING HERO (Preserved) */}
+         {/* 1. INTERACTIVE 3D CLOTHING SHOWROOM HERO */}
          <Suspense fallback={<HeroSkeleton />}>
             <Hero3DShowroom products={allProducts} />
          </Suspense>
 
-         {/* 2. EDGE-TO-EDGE MINIMAL SHOWROOM TOOLBAR & ZERO-GAP GRID */}
+         {/* 2. EDGE-TO-EDGE COLLECTION SHOWROOM GRID */}
          <section className="w-full">
             <div className="px-3 sm:px-5 py-3 border-b border-white/12 flex flex-wrap items-center justify-between gap-3">
                <div
                   role="tablist"
-                  aria-label="Filter showroom by category"
+                  aria-label="Filter collection by category"
                   className="flex items-center gap-1 overflow-x-auto no-scrollbar"
                >
                   {SHOWROOM_FILTERS.map((cat) => {
@@ -245,8 +213,7 @@ export function Home() {
                      >
                         <option value="featured">Featured</option>
                         <option value="newest">Newest</option>
-                        <option value="price-low">Price: Low to High</option>
-                        <option value="price-high">Price: High to Low</option>
+                        <option value="name-asc">Name: A – Z</option>
                      </select>
                      <ChevronDown
                         size={12}
@@ -258,7 +225,7 @@ export function Home() {
                      to={selectedCategory === 'all' ? '/products' : `/products?category=${encodeURIComponent(selectedCategory)}`}
                      className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/70 hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                   >
-                     View All <ArrowRight size={12} />
+                     All Pieces <ArrowRight size={12} />
                   </Link>
                </div>
             </div>
@@ -310,18 +277,23 @@ export function Home() {
             )}
          </section>
 
-         {/* 3. EDGE-TO-EDGE SILHOUETTE STRIP */}
+         {/* 3. INTERACTIVE PHYSICAL SHOWROOM WALKTHROUGH */}
+         <MotionReveal>
+            <ShowroomSection products={allProducts} />
+         </MotionReveal>
+
+         {/* 4. EDGE-TO-EDGE SILHOUETTE INDEX */}
          <section className="w-full">
             <MotionReveal>
-               <div className="px-3 sm:px-5 py-3 border-b border-white/12 flex items-center justify-between">
+               <div className="px-3 sm:px-5 py-3 border-t border-b border-white/12 flex items-center justify-between">
                   <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">
-                     Categories
+                     Silhouettes
                   </h2>
                   <Link
                      to="/products"
                      className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/55 hover:text-white inline-flex items-center gap-1 transition-colors"
                   >
-                     Catalog <ArrowRight size={12} />
+                     Explore All <ArrowRight size={12} />
                   </Link>
                </div>
 
@@ -358,56 +330,14 @@ export function Home() {
             </MotionReveal>
          </section>
 
-         {/* 4. FLUSH ARCHIVE / DELIVERY STRIP */}
-         <section className="w-full border-b border-white/12 bg-[#181818]">
-            <MotionReveal>
-               <div className="px-3 sm:px-5 py-6 sm:py-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                  <div className="space-y-2 max-w-2xl">
-                     <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-white/50">
-                        <span className="w-1.5 h-1.5 bg-[#D71920]" aria-hidden="true" />
-                        <span>{saleProducts.length > 0 ? 'Seasonal Archive' : 'Islandwide Shipping'}</span>
-                     </div>
-                     <h2 className="text-lg sm:text-2xl font-semibold tracking-tight text-white">
-                        {saleProducts.length > 0
-                           ? 'Heavyweight essentials with limited archive reductions.'
-                           : 'Complimentary delivery islandwide on orders over LKR 10,000.'}
-                     </h2>
-                     {globalSettings?.timerEnabled && (
-                        <div className="pt-1">
-                           <CountdownTimer
-                              endTime={globalSettings.timerEndTime}
-                              message={globalSettings.timerMessage}
-                           />
-                        </div>
-                     )}
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                     <Link
-                        to={saleProducts.length > 0 ? '/products?category=sale' : '/products'}
-                        className="btn-brand"
-                     >
-                        {saleProducts.length > 0 ? 'Shop Archive' : 'Shop Collection'}
-                        <ArrowRight size={14} />
-                     </Link>
-                  </div>
-               </div>
-            </MotionReveal>
-         </section>
-
-         {/* 5. PHYSICAL SHOWROOM & LOCATIONS */}
-         <MotionReveal>
-            <ShowroomSection />
-         </MotionReveal>
-
-         {/* 6. EDGE-TO-EDGE CLIENT NOTES */}
-         <section className="w-full border-t border-white/12">
+         {/* 5. CLIENT NOTES */}
+         <section className="w-full">
             <MotionReveal>
                <div className="px-3 sm:px-5 py-3 border-b border-white/12 flex items-center justify-between">
                   <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">
-                     Client Feedback
+                     Visitor Notes
                   </h2>
-                  <p className="text-[11px] text-white/45">4.9 / 5 verified orders</p>
+                  <p className="text-[11px] text-white/45">Anuradhapura Flagship</p>
                </div>
 
                <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-white/12 bg-[#1C1C1C]">

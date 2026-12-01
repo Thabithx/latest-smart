@@ -1,81 +1,75 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, LayoutGrid, ShoppingBag, User } from 'lucide-react';
-import { useCart } from '../../context/CartContext';
-import { useAuth } from '../../context/AuthContext';
+import { Home, LayoutGrid, Heart, MapPin } from 'lucide-react';
+import { useFavorites } from '../../context/FavoritesContext';
 import { cn } from '../../utils/cn';
 
 export function MobileBottomNav() {
    const location = useLocation();
-   const { cart, openCart } = useCart();
-   const { user } = useAuth();
-   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
+   const { favorites, openDrawer } = useFavorites();
+   const favCount = favorites.filter((item) => item && item.product).length;
 
-   if (location.pathname.startsWith('/checkout') || location.pathname.startsWith('/products/')) {
+   if (location.pathname.startsWith('/products/')) {
       return null;
    }
 
-   const isHome = location.pathname === '/';
-   const isShop = location.pathname === '/products';
-   const isCart = location.pathname === '/cart';
-   const isAccount = location.pathname === '/profile' || location.pathname === '/login' || location.pathname === '/register';
+   const isHome = location.pathname === '/' && location.hash !== '#showroom';
+   const isCollection = location.pathname === '/products';
+   const isShowroom = location.hash === '#showroom';
 
    return (
       <nav
          aria-label="Mobile quick navigation"
-         className="md:hidden fixed bottom-0 inset-x-0 z-[85] bg-[#161616]/95 backdrop-blur-md border-t border-white/15 px-2 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5"
+         className="md:hidden fixed bottom-0 inset-x-0 z-[85] bg-[#161616]/95 backdrop-blur-md border-t border-white/12 px-2 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5"
       >
          <div className="grid grid-cols-4 gap-1">
             <Link
                to="/"
                className={cn(
-                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-bold tracking-wider min-h-[48px]",
+                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-medium tracking-wider min-h-[48px]",
                   isHome ? "text-white" : "text-white/50 hover:text-white"
                )}
             >
-               <Home size={19} className={isHome ? "text-[#D71920]" : ""} />
+               <Home size={18} className={isHome ? "text-[#D71920]" : ""} />
                <span className="mt-1">Home</span>
             </Link>
 
             <Link
                to="/products"
                className={cn(
-                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-bold tracking-wider min-h-[48px]",
-                  isShop ? "text-white" : "text-white/50 hover:text-white"
+                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-medium tracking-wider min-h-[48px]",
+                  isCollection ? "text-white" : "text-white/50 hover:text-white"
                )}
             >
-               <LayoutGrid size={19} className={isShop ? "text-[#D71920]" : ""} />
-               <span className="mt-1">Shop</span>
+               <LayoutGrid size={18} className={isCollection ? "text-[#D71920]" : ""} />
+               <span className="mt-1">Collection</span>
             </Link>
 
             <button
                type="button"
-               onClick={openCart}
-               className={cn(
-                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-bold tracking-wider min-h-[48px] relative",
-                  isCart ? "text-white" : "text-white/50 hover:text-white"
-               )}
+               onClick={openDrawer}
+               className="flex flex-col items-center justify-center py-1.5 text-[10px] font-medium tracking-wider min-h-[48px] text-white/50 hover:text-white relative"
             >
                <div className="relative">
-                  <ShoppingBag size={19} className={isCart ? "text-[#D71920]" : ""} />
-                  {cartCount > 0 && (
-                     <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 text-[9px] font-extrabold flex items-center justify-center bg-[#D71920] text-white">
-                        {cartCount}
+                  <Heart size={18} className={favCount > 0 ? "text-[#D71920]" : ""} fill={favCount > 0 ? "currentColor" : "none"} />
+                  {favCount > 0 && (
+                     <span className="absolute -top-1.5 -right-2 min-w-[15px] h-4 px-1 text-[9px] font-bold flex items-center justify-center bg-[#D71920] text-white">
+                        {favCount}
                      </span>
                   )}
                </div>
-               <span className="mt-1">Bag</span>
+               <span className="mt-1">Saved</span>
             </button>
 
             <Link
-               to={user?.role === 'admin' ? '/admin' : '/profile'}
+               to="/#showroom"
                className={cn(
-                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-bold tracking-wider min-h-[48px]",
-                  isAccount ? "text-white" : "text-white/50 hover:text-white"
+                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-medium tracking-wider min-h-[48px]",
+                  isShowroom ? "text-white" : "text-white/50 hover:text-white"
                )}
             >
-               <User size={19} className={isAccount ? "text-[#D71920]" : ""} />
-               <span className="mt-1">Account</span>
+               <MapPin size={18} className={isShowroom ? "text-[#D71920]" : ""} />
+               <span className="mt-1">Showroom</span>
             </Link>
          </div>
       </nav>

@@ -64,17 +64,16 @@ export function Footer() {
          <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-5">
                <FooterSection
-                  title="Client Services"
+                  title="Showroom Care"
                   id="services"
                   activeSection={activeSection}
                   toggleSection={toggleSection}
                >
                   <ul className="space-y-3 text-xs font-medium text-white/65">
+                     <li><Link to="/products" className="hover:text-white transition-colors">Full Collection</Link></li>
+                     <li><Link to="/#showroom" className="hover:text-white transition-colors">Book Fitting</Link></li>
                      <li><Link to="/faq" className="hover:text-white transition-colors">FAQ</Link></li>
-                     <li><Link to="/profile" className="hover:text-white transition-colors">Track Order</Link></li>
-                     <li><Link to="/return-policy" className="hover:text-white transition-colors">Returns</Link></li>
-                     <li><Link to="/shipping-policy" className="hover:text-white transition-colors">Delivery</Link></li>
-                     <li><Link to="/refund-policy" className="hover:text-white transition-colors">Payment & Refunds</Link></li>
+                     <li><Link to="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
                   </ul>
                </FooterSection>
 
@@ -85,12 +84,10 @@ export function Footer() {
                   toggleSection={toggleSection}
                >
                   <ul className="space-y-3 text-xs font-medium text-white/65">
-                     <li><Link to="/products" className="hover:text-white transition-colors">Shop All</Link></li>
                      <li><Link to="/#showroom" className="hover:text-white transition-colors">Physical Showroom</Link></li>
                      <li><Link to="/contact" className="hover:text-white transition-colors">Contact Us</Link></li>
                      <li><Link to="/terms-and-conditions" className="hover:text-white transition-colors">Terms & Conditions</Link></li>
-                     <li><Link to="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
-                     <li><Link to="/exchange-policy" className="hover:text-white transition-colors">Exchange Policy</Link></li>
+                     <li><Link to="/exchange-policy" className="hover:text-white transition-colors">In-Store Exchange</Link></li>
                   </ul>
                </FooterSection>
 

@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ShoppingBag, User, Search, Menu, LogOut, X, ArrowRight } from 'lucide-react';
+import { Heart, Search, Menu, X, ArrowRight } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useCart } from '../../context/CartContext';
-import { useAuth } from '../../context/AuthContext';
-import { NotificationBell } from '../NotificationBell';
+import { useFavorites } from '../../context/FavoritesContext';
 import { BrandMark } from '../ui/BrandMark';
 import { getProductFallbackImage } from '../../utils/colorSwatch';
 import api from '../../services/api';
@@ -15,8 +13,7 @@ export function Navbar() {
    const [categories, setCategories] = useState([]);
    const [loadingRecs, setLoadingRecs] = useState(false);
 
-   const { cart, openCart, lastAddedItem } = useCart();
-   const { user, logout } = useAuth();
+   const { favorites, openDrawer: openFavorites, lastFavorited } = useFavorites();
    const navigate = useNavigate();
    const location = useLocation();
 
@@ -27,17 +24,17 @@ export function Navbar() {
    const searchDialogRef = useRef(null);
    const searchInputRef = useRef(null);
    const [drawerOpen, setDrawerOpen] = useState(false);
-   const [bagBump, setBagBump] = useState(false);
+   const [favBump, setFavBump] = useState(false);
 
-   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
+   const favCount = favorites.filter((item) => item && item.product).length;
 
    useEffect(() => {
-      if (lastAddedItem) {
-         setBagBump(true);
-         const t = setTimeout(() => setBagBump(false), 450);
+      if (lastFavorited) {
+         setFavBump(true);
+         const t = setTimeout(() => setFavBump(false), 450);
          return () => clearTimeout(t);
       }
-   }, [lastAddedItem]);
+   }, [lastFavorited]);
 
    useEffect(() => {
       const dialog = searchDialogRef.current;
@@ -149,12 +146,6 @@ export function Navbar() {
       }
    };
 
-   const handleLogout = () => {
-      logout();
-      closeDrawer();
-      navigate('/login');
-   };
-
    const handleSearchSubmit = (e) => {
       e.preventDefault();
       const q = searchQuery.trim();
@@ -170,7 +161,7 @@ export function Navbar() {
       : allProducts.slice(0, 4);
 
    const desktopLinks = [
-      { label: 'Shop', to: '/products' },
+      { label: 'Collection', to: '/products' },
       { label: 'T-Shirts', to: '/products?category=t-shirts' },
       { label: 'Shirts', to: '/products?category=shirts' },
       { label: 'Hoodies', to: '/products?category=hoodies' },
@@ -229,37 +220,32 @@ export function Navbar() {
                   </Link>
                </div>
 
-               {/* Right: Utility Tools */}
+               {/* Right: Utility Tools (Search + Saved Favourites Only) */}
                <div className="flex-1 flex items-center justify-end gap-1 sm:gap-2 min-w-0">
                   <button
                      type="button"
                      onClick={() => setIsSearchOpen(true)}
-                     aria-label="Search products"
+                     aria-label="Search pieces"
                      className="w-11 h-11 flex items-center justify-center text-white/80 hover:text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-colors"
                   >
                      <Search size={19} strokeWidth={1.8} />
                   </button>
 
-                  <Link
-                     to={user?.role === 'admin' ? '/admin' : '/profile'}
-                     aria-label={user ? 'Account profile' : 'Sign in'}
-                     className="hidden sm:flex w-11 h-11 items-center justify-center text-white/80 hover:text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-colors"
-                  >
-                     <User size={19} strokeWidth={1.8} />
-                  </Link>
-
-                  <NotificationBell />
-
                   <button
                      type="button"
-                     onClick={openCart}
-                     aria-label={`Open shopping bag${cartCount > 0 ? `, ${cartCount} items` : ''}`}
-                     className={`w-11 h-11 flex items-center justify-center text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-transform relative ${bagBump ? 'scale-110' : 'scale-100'}`}
+                     onClick={openFavorites}
+                     aria-label={`Open saved favourites${favCount > 0 ? `, ${favCount} pieces` : ''}`}
+                     className={`w-11 h-11 flex items-center justify-center text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-transform relative ${favBump ? 'scale-110' : 'scale-100'}`}
                   >
-                     <ShoppingBag size={19} strokeWidth={1.8} />
-                     {cartCount > 0 && (
-                        <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 text-[10px] font-extrabold flex items-center justify-center bg-[#D71920] text-white">
-                           {cartCount > 99 ? '99+' : cartCount}
+                     <Heart
+                        size={19}
+                        strokeWidth={1.8}
+                        className={favCount > 0 ? 'text-[#D71920]' : ''}
+                        fill={favCount > 0 ? 'currentColor' : 'none'}
+                     />
+                     {favCount > 0 && (
+                        <span className="absolute top-1.5 right-1.5 min-w-[17px] h-[17px] px-1 text-[10px] font-extrabold flex items-center justify-center bg-[#D71920] text-white">
+                           {favCount > 99 ? '99+' : favCount}
                         </span>
                      )}
                   </button>
@@ -408,7 +394,7 @@ export function Navbar() {
 
                   <div className="p-5 space-y-6 flex-1 overflow-y-auto">
                      <div className="space-y-1">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 px-2 pb-2">Shop</p>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 px-2 pb-2">Showroom</p>
                         {desktopLinks.map((item) => (
                            <Link
                               key={item.label}
@@ -416,21 +402,19 @@ export function Navbar() {
                               onClick={closeDrawer}
                               className="flex items-center justify-between px-3 py-3 border border-transparent hover:border-white/15 text-sm font-bold text-white/90 hover:bg-[#1C1C1C] hover:text-white"
                            >
-                              <span className={item.accent ? 'text-[#D71920]' : ''}>{item.label}</span>
+                              <span>{item.label}</span>
                               <ArrowRight size={15} className="text-white/35" />
                            </Link>
                         ))}
                      </div>
 
                      <div className="border-t border-white/15 pt-5 space-y-1">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 px-2 pb-2">Client Care</p>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 px-2 pb-2">Atelier</p>
                         {[
-                           { name: 'Track Order / Account', link: '/profile' },
                            { name: 'Physical Showroom', link: '/#showroom' },
                            { name: 'Contact Concierge', link: '/contact' },
                            { name: 'FAQ', link: '/faq' },
-                           { name: 'Shipping Policy', link: '/shipping-policy' },
-                           { name: 'Returns & Exchanges', link: '/return-policy' }
+                           { name: 'Privacy Policy', link: '/privacy-policy' }
                         ].map((item) => (
                            <Link
                               key={item.name}
@@ -445,24 +429,18 @@ export function Navbar() {
                      </div>
                   </div>
 
-                  <div className="p-5 border-t border-white/15 bg-[#1C1C1C] space-y-3">
-                     {user ? (
-                        <button
-                           type="button"
-                           onClick={handleLogout}
-                           className="w-full min-h-[44px] border border-white/20 text-xs font-bold uppercase tracking-wider text-white/80 hover:text-white hover:border-[#D71920] flex items-center justify-center gap-2"
-                        >
-                           <LogOut size={15} /> Sign Out
-                        </button>
-                     ) : (
-                        <Link
-                           to="/login"
-                           onClick={closeDrawer}
-                           className="btn-brand w-full"
-                        >
-                           Sign In / Register
-                        </Link>
-                     )}
+                  <div className="p-5 border-t border-white/15 bg-[#1C1C1C]">
+                     <button
+                        type="button"
+                        onClick={() => {
+                           closeDrawer();
+                           openFavorites();
+                        }}
+                        className="btn-brand w-full"
+                     >
+                        <Heart size={15} fill={favCount > 0 ? 'currentColor' : 'none'} />
+                        Saved Favourites ({favCount})
+                     </button>
                   </div>
                </nav>
             </div>

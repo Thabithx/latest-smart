@@ -16,10 +16,8 @@ export function ProductList() {
    const [isFilterOpen, setIsFilterOpen] = useState(false);
 
    const [sortBy, setSortBy] = useState('newest');
-   const [priceFilter, setPriceFilter] = useState('all');
    const [colorFilter, setColorFilter] = useState('all');
    const [sizeFilter, setSizeFilter] = useState('all');
-   const [inStockOnly, setInStockOnly] = useState(false);
 
    const activeCategory = searchParams.get('category') || 'all';
    const searchQuery = searchParams.get('search') || '';
@@ -72,24 +70,12 @@ export function ProductList() {
       fetchData();
    }, []);
 
-   const getPriceRange = (filter) => {
-      switch (filter) {
-         case 'under10k': return { min: 0, max: 10000 };
-         case '10k-25k': return { min: 10000, max: 25000 };
-         case '25k-50k': return { min: 25000, max: 50000 };
-         case '50k+': return { min: 50000, max: Infinity };
-         default: return null;
-      }
-   };
-
    const filteredProducts = useMemo(() => {
       return products.filter((p) => {
          let matchesCategory = activeCategory === 'all';
 
          if (!matchesCategory) {
-            if (activeCategory === 'sale') {
-               matchesCategory = p.salePrice > 0 || p.categories?.some((c) => c?.name?.toLowerCase() === 'sale');
-            } else if (p.categories && Array.isArray(p.categories) && p.categories.length > 0) {
+            if (p.categories && Array.isArray(p.categories) && p.categories.length > 0) {
                matchesCategory = p.categories.some(
                   (cat) =>
                      cat?.name?.toLowerCase() === activeCategory.toLowerCase() ||
@@ -111,13 +97,6 @@ export function ProductList() {
          if (!matchesSearch && q !== '') {
             matchesSearch = p.categories?.some((cat) => cat?.name?.toLowerCase().includes(q)) ||
                p.category?.name?.toLowerCase().includes(q);
-         }
-
-         const effectivePrice = p.salePrice > 0 ? p.salePrice : p.price;
-         let matchesPrice = true;
-         if (priceFilter !== 'all') {
-            const range = getPriceRange(priceFilter);
-            matchesPrice = effectivePrice >= range.min && effectivePrice <= range.max;
          }
 
          let matchesColor = true;
@@ -147,27 +126,17 @@ export function ProductList() {
             matchesSize = p.sizes?.some((s) => s.toUpperCase() === sizeFilter.toUpperCase());
          }
 
-         let matchesStock = true;
-         if (inStockOnly) {
-            if (p.variants?.length > 0) {
-               matchesStock = p.variants.some((v) => v.stock > 0);
-            } else {
-               matchesStock = (p.stock ?? 1) > 0;
-            }
-         }
-
-         return matchesCategory && matchesSearch && matchesPrice && matchesColor && matchesSize && matchesStock;
+         return matchesCategory && matchesSearch && matchesColor && matchesSize;
       });
-   }, [products, activeCategory, localSearch, priceFilter, colorFilter, sizeFilter, inStockOnly]);
+   }, [products, activeCategory, localSearch, colorFilter, sizeFilter]);
 
    const sortedProducts = useMemo(() => {
       return [...filteredProducts].sort((a, b) => {
-         const priceA = a.salePrice > 0 ? a.salePrice : a.price;
-         const priceB = b.salePrice > 0 ? b.salePrice : b.price;
          switch (sortBy) {
-            case 'price-low': return priceA - priceB;
-            case 'price-high': return priceB - priceA;
-            case 'sale': return (b.salePrice > 0 ? 1 : 0) - (a.salePrice > 0 ? 1 : 0);
+            case 'featured':
+               return (b.rating || 0) - (a.rating || 0);
+            case 'name-asc':
+               return (a.name || '').localeCompare(b.name || '');
             case 'newest':
             default:
                return new Date(b.createdAt) - new Date(a.createdAt);
@@ -176,16 +145,12 @@ export function ProductList() {
    }, [filteredProducts, sortBy]);
 
    const activeFiltersCount =
-      (priceFilter !== 'all' ? 1 : 0) +
       (colorFilter !== 'all' ? 1 : 0) +
-      (sizeFilter !== 'all' ? 1 : 0) +
-      (inStockOnly ? 1 : 0);
+      (sizeFilter !== 'all' ? 1 : 0);
 
    const resetFilters = () => {
-      setPriceFilter('all');
       setColorFilter('all');
       setSizeFilter('all');
-      setInStockOnly(false);
       handleSearchChange('');
       setActiveCategory('all');
    };
@@ -194,7 +159,7 @@ export function ProductList() {
       <div className="min-h-screen bg-[#1C1C1C] text-white pb-20">
          <Meta
             title={`${activeCategory === 'all' ? 'Collection' : activeCategory}`}
-            description="Browse the Latest Smart contemporary men's collection."
+            description="Browse the Latest Smart showroom collection."
          />
 
          {/* Header & Search */}
@@ -232,7 +197,7 @@ export function ProductList() {
                </div>
             </div>
 
-            {/* Minimal Underline Category Tabs */}
+            {/* Category Tabs */}
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
                <button
                   type="button"
@@ -251,31 +216,33 @@ export function ProductList() {
                      />
                   )}
                </button>
-               {categories.map((cat) => {
-                  const isActive =
-                     activeCategory.toLowerCase() === cat.name.toLowerCase() ||
-                     activeCategory.toLowerCase() === cat.slug?.toLowerCase();
-                  return (
-                     <button
-                        type="button"
-                        key={cat._id}
-                        onClick={() => setActiveCategory(cat.name.toLowerCase())}
-                        className={cn(
-                           "relative px-3 py-2 text-xs font-medium tracking-wide whitespace-nowrap transition-colors",
-                           isActive ? "text-white" : "text-white/45 hover:text-white/85"
-                        )}
-                     >
-                        {cat.name}
-                        {isActive && (
-                           <Motion.span
-                              layoutId="catalogCategoryUnderline"
-                              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                              className="absolute inset-x-3 bottom-0 h-[1.5px] bg-[#D71920]"
-                           />
-                        )}
-                     </button>
-                  );
-               })}
+               {categories
+                  .filter((cat) => cat.name?.toLowerCase() !== 'sale')
+                  .map((cat) => {
+                     const isActive =
+                        activeCategory.toLowerCase() === cat.name.toLowerCase() ||
+                        activeCategory.toLowerCase() === cat.slug?.toLowerCase();
+                     return (
+                        <button
+                           type="button"
+                           key={cat._id}
+                           onClick={() => setActiveCategory(cat.name.toLowerCase())}
+                           className={cn(
+                              "relative px-3 py-2 text-xs font-medium tracking-wide whitespace-nowrap transition-colors",
+                              isActive ? "text-white" : "text-white/45 hover:text-white/85"
+                           )}
+                        >
+                           {cat.name}
+                           {isActive && (
+                              <Motion.span
+                                 layoutId="catalogCategoryUnderline"
+                                 transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                                 className="absolute inset-x-3 bottom-0 h-[1.5px] bg-[#D71920]"
+                              />
+                           )}
+                        </button>
+                     );
+                  })}
             </div>
          </div>
 
@@ -311,9 +278,8 @@ export function ProductList() {
                      className="h-7 bg-[#181818] border border-white/12 hover:border-white/25 pl-2.5 pr-7 text-[11px] font-medium text-white appearance-none cursor-pointer focus:outline-none focus:border-white/40 transition-colors"
                   >
                      <option value="newest">Newest</option>
-                     <option value="price-low">Price: Low to High</option>
-                     <option value="price-high">Price: High to Low</option>
-                     <option value="sale">On Sale</option>
+                     <option value="featured">Featured</option>
+                     <option value="name-asc">Name: A – Z</option>
                   </select>
                   <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none" />
                </div>
@@ -328,34 +294,7 @@ export function ProductList() {
                      transition={{ duration: 0.22, ease: 'easeOut' }}
                      className="border-t border-white/12 bg-[#181818] overflow-hidden"
                   >
-                     <div className="w-full px-3 sm:px-5 py-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                        <div className="space-y-2">
-                           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Price</p>
-                           <div className="flex flex-wrap gap-1">
-                              {[
-                                 { id: 'all', label: 'All' },
-                                 { id: 'under10k', label: 'Under 10k' },
-                                 { id: '10k-25k', label: '10k – 25k' },
-                                 { id: '25k-50k', label: '25k – 50k' },
-                                 { id: '50k+', label: '50k+' }
-                              ].map((opt) => (
-                                 <button
-                                    type="button"
-                                    key={opt.id}
-                                    onClick={() => setPriceFilter(opt.id)}
-                                    className={cn(
-                                       "px-2.5 py-1 text-xs font-medium border transition-colors",
-                                       priceFilter === opt.id
-                                          ? "bg-white text-[#1C1C1C] border-white"
-                                          : "bg-[#1C1C1C] text-white/70 border-white/10 hover:border-white/30"
-                                    )}
-                                 >
-                                    {opt.label}
-                                 </button>
-                              ))}
-                           </div>
-                        </div>
-
+                     <div className="w-full px-3 sm:px-5 py-4 grid grid-cols-1 sm:grid-cols-3 gap-5">
                         <div className="space-y-2">
                            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Color</p>
                            <div className="flex flex-wrap gap-1">
@@ -398,33 +337,21 @@ export function ProductList() {
                            </div>
                         </div>
 
-                        <div className="flex flex-col justify-between gap-3">
-                           <label className="flex items-center gap-2.5 cursor-pointer">
-                              <input
-                                 type="checkbox"
-                                 checked={inStockOnly}
-                                 onChange={(e) => setInStockOnly(e.target.checked)}
-                                 className="w-4 h-4 accent-[#D71920]"
-                              />
-                              <span className="text-xs font-medium text-white/85">In-stock pieces only</span>
-                           </label>
-
-                           <div className="flex items-center gap-2">
-                              <button
-                                 type="button"
-                                 onClick={resetFilters}
-                                 className="px-3.5 py-1.5 border border-white/15 text-xs font-medium text-white/70 hover:text-white hover:border-white/35"
-                              >
-                                 Reset
-                              </button>
-                              <button
-                                 type="button"
-                                 onClick={() => setIsFilterOpen(false)}
-                                 className="px-3.5 py-1.5 bg-white text-[#1C1C1C] text-xs font-semibold"
-                              >
-                                 Apply
-                              </button>
-                           </div>
+                        <div className="flex items-end justify-start sm:justify-end gap-2">
+                           <button
+                              type="button"
+                              onClick={resetFilters}
+                              className="px-3.5 py-1.5 border border-white/15 text-xs font-medium text-white/70 hover:text-white hover:border-white/35"
+                           >
+                              Reset
+                           </button>
+                           <button
+                              type="button"
+                              onClick={() => setIsFilterOpen(false)}
+                              className="px-3.5 py-1.5 bg-white text-[#1C1C1C] text-xs font-semibold"
+                           >
+                              Apply
+                           </button>
                         </div>
                      </div>
                   </Motion.div>
@@ -442,7 +369,7 @@ export function ProductList() {
                </div>
             ) : error ? (
                <div className="p-10 border-b border-white/12 text-center space-y-4">
-                  <p className="text-sm font-medium text-white">Couldn't load the catalog</p>
+                  <p className="text-sm font-medium text-white">Couldn't load the collection</p>
                   <button type="button" onClick={fetchData} className="btn-brand-outline">
                      <RefreshCw size={14} /> Try Again
                   </button>
