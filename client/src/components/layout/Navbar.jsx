@@ -320,13 +320,10 @@ export function Navbar() {
                         </Link>
                      </div>
 
-                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-0 border border-white/12 bg-[#1C1C1C] [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-sm:[&>*:nth-child(2n)]:border-r-0 sm:[&>*:nth-child(4n)]:border-r-0 [&>*:nth-last-child(-n+2)]:border-b-0 sm:[&>*:nth-last-child(-n+4)]:border-b-0">
                         {loadingRecs ? (
                            [1, 2, 3, 4].map((i) => (
-                              <div key={i} className="space-y-2 animate-pulse">
-                                 <div className="aspect-[3/4] bg-[#1C1C1C] border border-white/10" />
-                                 <div className="h-3 w-2/3 bg-[#1C1C1C]" />
-                              </div>
+                              <div key={i} className="aspect-[3/4] bg-[#181818] animate-pulse" />
                            ))
                         ) : filteredProducts.length > 0 ? (
                            filteredProducts.map((product) => (
@@ -334,7 +331,7 @@ export function Navbar() {
                                  key={product._id}
                                  to={`/products/${product._id}`}
                                  onClick={() => setIsSearchOpen(false)}
-                                 className="group space-y-2 border border-white/10 bg-[#1C1C1C] p-2 hover:border-white/30 transition-colors"
+                                 className="group bg-[#1C1C1C]"
                               >
                                  <div className="aspect-[3/4] bg-[#141414] overflow-hidden">
                                     <img
@@ -344,11 +341,8 @@ export function Navbar() {
                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                     />
                                  </div>
-                                 <div>
-                                    <p className="text-xs font-bold text-white line-clamp-1">{product.name}</p>
-                                    <p className="text-xs text-white/60">
-                                       LKR {(product.salePrice > 0 ? product.salePrice : product.price).toLocaleString()}
-                                    </p>
+                                 <div className="px-2.5 py-2 border-t border-white/10">
+                                    <p className="text-xs font-medium text-white line-clamp-1">{product.name}</p>
                                  </div>
                               </Link>
                            ))

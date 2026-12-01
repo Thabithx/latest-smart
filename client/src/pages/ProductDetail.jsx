@@ -461,9 +461,11 @@ export function ProductDetail() {
 
          {/* Recommended Products */}
          {recommendedProducts.length > 0 && (
-            <section className="max-w-7xl mx-auto px-4 sm:px-8 py-12 border-t border-white/15">
-               <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white mb-6">Complete the Look</h2>
-               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <section className="w-full border-t border-white/12">
+               <div className="px-3 sm:px-5 py-3 border-b border-white/12">
+                  <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">Complete the Look</h2>
+               </div>
+               <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
                   {recommendedProducts.map((p) => (
                      <ProductCard key={p._id} product={p} />
                   ))}

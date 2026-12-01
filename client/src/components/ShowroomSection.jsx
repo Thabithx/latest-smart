@@ -72,10 +72,10 @@ export function ShowroomSection() {
    };
 
    return (
-      <section id="showroom" className="max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-24 border-t border-white/10">
-         <div className="border border-white/10 bg-[#181818]">
-            {/* Minimal Architectural Header */}
-            <div className="px-6 sm:px-8 py-6 border-b border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-5 bg-[#1C1C1C]">
+      <section id="showroom" className="w-full bg-[#1C1C1C]">
+         <div className="bg-[#181818]">
+            {/* Minimal Flush Header */}
+            <div className="px-3 sm:px-5 py-4 border-b border-white/12 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[#1C1C1C]">
                <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45 mb-1.5">
                      Physical Showroom
@@ -117,7 +117,7 @@ export function ShowroomSection() {
             </div>
 
             {/* Minimal Location Selector Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 border-b border-white/10 divide-y sm:divide-y-0 sm:divide-x divide-white/10">
+            <div className="grid grid-cols-1 sm:grid-cols-2 border-b border-white/12 divide-y sm:divide-y-0 sm:divide-x divide-white/12">
                {LOCATIONS.map((item) => {
                   const isSelected = item.id === selectedLocId;
                   return (
@@ -129,7 +129,7 @@ export function ShowroomSection() {
                            setActiveZoneIdx(0);
                            setBookedCode('');
                         }}
-                        className={`px-6 sm:px-8 py-5 text-left flex items-center justify-between gap-4 transition-colors ${
+                        className={`px-3 sm:px-5 py-3.5 text-left flex items-center justify-between gap-4 transition-colors ${
                            isSelected ? 'bg-[#1F1F1F]' : 'bg-[#181818] hover:bg-[#1C1C1C]'
                         }`}
                      >
@@ -338,8 +338,8 @@ export function ShowroomSection() {
                </div>
 
                {/* Right: Structured Store Details */}
-               <div className="lg:col-span-5 flex flex-col justify-between divide-y divide-white/10 bg-[#181818]">
-                  <div className="p-6 sm:p-8 space-y-6">
+               <div className="lg:col-span-5 flex flex-col justify-between divide-y divide-white/12 bg-[#181818]">
+                  <div className="p-4 sm:p-6 space-y-5">
                      <div className="flex items-start gap-3.5">
                         <MapPin size={17} className="text-white/50 shrink-0 mt-0.5" />
                         <div className="space-y-1">
@@ -380,7 +380,7 @@ export function ShowroomSection() {
                      </div>
                   </div>
 
-                  <div className="p-6 sm:p-8 bg-[#1C1C1C] grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="p-4 sm:p-6 bg-[#1C1C1C] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                      <a
                         href={loc.directionsUrl}
                         target="_blank"

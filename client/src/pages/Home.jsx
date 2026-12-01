@@ -40,7 +40,7 @@ const COLLECTION_CARDS = [
 ];
 
 const SHOWROOM_FILTERS = [
-   { id: 'all', label: 'All Pieces' },
+   { id: 'all', label: 'All' },
    { id: 't-shirts', label: 'T-Shirts' },
    { id: 'shirts', label: 'Shirts' },
    { id: 'hoodies', label: 'Hoodies' },
@@ -197,68 +197,43 @@ export function Home() {
             <Hero3DShowroom products={allProducts} />
          </Suspense>
 
-         {/* 2. INTERACTIVE MINIMAL SHOWROOM GRID */}
-         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-24">
-            <MotionReveal>
-               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-white/10">
-                  <div>
-                     <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45 mb-2">
-                        Showroom
-                     </p>
-                     <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
-                        Selected Pieces
-                     </h2>
-                  </div>
-
-                  <div className="flex items-center gap-6">
-                     <span className="text-xs text-white/45 hidden sm:inline">
-                        {loading ? 'Loading...' : `${showroomProducts.length} of ${allProducts.length} styles`}
-                     </span>
-                     <Link
-                        to="/products"
-                        className="text-xs font-semibold uppercase tracking-[0.16em] text-white/80 hover:text-white inline-flex items-center gap-2 py-2 transition-colors group"
-                     >
-                        Full Catalog
-                        <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-1" />
-                     </Link>
-                  </div>
+         {/* 2. EDGE-TO-EDGE MINIMAL SHOWROOM TOOLBAR & ZERO-GAP GRID */}
+         <section className="w-full">
+            <div className="px-3 sm:px-5 py-3 border-b border-white/12 flex flex-wrap items-center justify-between gap-3">
+               <div
+                  role="tablist"
+                  aria-label="Filter showroom by category"
+                  className="flex items-center gap-1 overflow-x-auto no-scrollbar"
+               >
+                  {SHOWROOM_FILTERS.map((cat) => {
+                     const active = selectedCategory === cat.id;
+                     return (
+                        <button
+                           key={cat.id}
+                           type="button"
+                           role="tab"
+                           aria-selected={active}
+                           onClick={() => setSelectedCategory(cat.id)}
+                           className={cn(
+                              "relative px-3 py-1.5 text-xs font-medium tracking-wide whitespace-nowrap transition-colors",
+                              active ? "text-white" : "text-white/45 hover:text-white/85"
+                           )}
+                        >
+                           {cat.label}
+                           {active && (
+                              <Motion.span
+                                 layoutId="homeShowroomUnderline"
+                                 transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                                 className="absolute inset-x-3 bottom-0 h-[1.5px] bg-[#D71920]"
+                              />
+                           )}
+                        </button>
+                     );
+                  })}
                </div>
 
-               {/* Clean Inline Category & Sort Bar */}
-               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-5 border-b border-white/10">
-                  <div
-                     role="tablist"
-                     aria-label="Filter showroom by category"
-                     className="flex items-center gap-1 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0"
-                  >
-                     {SHOWROOM_FILTERS.map((cat) => {
-                        const active = selectedCategory === cat.id;
-                        return (
-                           <button
-                              key={cat.id}
-                              type="button"
-                              role="tab"
-                              aria-selected={active}
-                              onClick={() => setSelectedCategory(cat.id)}
-                              className={cn(
-                                 "relative px-3.5 py-2 text-xs font-medium tracking-wide whitespace-nowrap transition-colors",
-                                 active ? "text-white" : "text-white/50 hover:text-white/85"
-                              )}
-                           >
-                              {cat.label}
-                              {active && (
-                                 <Motion.span
-                                    layoutId="homeShowroomUnderline"
-                                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                                    className="absolute inset-x-3.5 bottom-0 h-[2px] bg-[#D71920]"
-                                 />
-                              )}
-                           </button>
-                        );
-                     })}
-                  </div>
-
-                  <div className="relative self-start md:self-auto shrink-0">
+               <div className="flex items-center gap-3 ml-auto">
+                  <div className="relative">
                      <label htmlFor="home-showroom-sort" className="visually-hidden">
                         Sort showroom products
                      </label>
@@ -266,110 +241,98 @@ export function Home() {
                         id="home-showroom-sort"
                         value={sortBy}
                         onChange={(e) => setSortBy(e.target.value)}
-                        className="min-h-[38px] bg-[#181818] border border-white/10 hover:border-white/25 pl-3.5 pr-9 text-xs font-medium text-white/85 appearance-none cursor-pointer focus:outline-none focus:border-white/40 transition-colors"
+                        className="h-8 bg-[#181818] border border-white/12 hover:border-white/30 pl-2.5 pr-7 text-[11px] font-medium text-white/85 appearance-none cursor-pointer focus:outline-none transition-colors"
                      >
-                        <option value="featured">Sort: Featured</option>
-                        <option value="newest">Sort: Newest</option>
+                        <option value="featured">Featured</option>
+                        <option value="newest">Newest</option>
                         <option value="price-low">Price: Low to High</option>
                         <option value="price-high">Price: High to Low</option>
                      </select>
                      <ChevronDown
-                        size={14}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none"
+                        size={12}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none"
                      />
                   </div>
-               </div>
-            </MotionReveal>
 
-            {/* Showroom Grid */}
-            <div className="pt-8 sm:pt-10">
-               {error && !loading ? (
-                  <div className="bg-[#181818] border border-white/10 p-10 text-center space-y-4">
-                     <p className="text-sm font-medium text-white/80">
-                        Unable to load showroom items right now.
-                     </p>
-                     <button type="button" onClick={loadStorefront} className="btn-brand-outline">
-                        <RefreshCw size={14} /> Retry
-                     </button>
-                  </div>
-               ) : loading ? (
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-8">
-                     {[1, 2, 3, 4].map((i) => (
-                        <div key={i} className="space-y-4">
-                           <div className="aspect-[3/4] bg-[#181818] border border-white/10 animate-pulse" />
-                           <div className="h-4 w-2/3 bg-[#181818] animate-pulse" />
-                        </div>
-                     ))}
-                  </div>
-               ) : showroomProducts.length > 0 ? (
-                  <Motion.div
-                     layout
-                     className="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-8"
+                  <Link
+                     to={selectedCategory === 'all' ? '/products' : `/products?category=${encodeURIComponent(selectedCategory)}`}
+                     className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/70 hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                   >
-                     <AnimatePresence mode="popLayout">
-                        {showroomProducts.map((product) => (
-                           <Motion.div
-                              key={product._id}
-                              layout
-                              initial={{ opacity: 0, y: 10 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, scale: 0.98 }}
-                              transition={{ duration: 0.25, ease: 'easeOut' }}
-                           >
-                              <ProductCard product={product} />
-                           </Motion.div>
-                        ))}
-                     </AnimatePresence>
-                  </Motion.div>
-               ) : (
-                  <div className="bg-[#181818] border border-white/10 p-12 text-center space-y-4">
-                     <p className="text-sm text-white/70">No pieces found in this category yet.</p>
-                     <button
-                        type="button"
-                        onClick={() => setSelectedCategory('all')}
-                        className="btn-brand-outline"
-                     >
-                        Show All Pieces
-                     </button>
-                  </div>
-               )}
-
-               {!loading && !error && allProducts.length > 0 && (
-                  <div className="mt-10 sm:mt-12 flex justify-center">
-                     <Link
-                        to={selectedCategory === 'all' ? '/products' : `/products?category=${encodeURIComponent(selectedCategory)}`}
-                        className="inline-flex items-center gap-2.5 px-7 min-h-[46px] border border-white/15 hover:border-white hover:bg-white hover:text-[#1C1C1C] text-xs font-semibold uppercase tracking-[0.18em] text-white transition-colors duration-200 group"
-                     >
-                        Explore Full Collection
-                        <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-1" />
-                     </Link>
-                  </div>
-               )}
+                     View All <ArrowRight size={12} />
+                  </Link>
+               </div>
             </div>
+
+            {error && !loading ? (
+               <div className="p-10 border-b border-white/12 text-center space-y-3">
+                  <p className="text-sm text-white/75">Unable to load showroom items right now.</p>
+                  <button type="button" onClick={loadStorefront} className="btn-brand-outline">
+                     <RefreshCw size={14} /> Retry
+                  </button>
+               </div>
+            ) : loading ? (
+               <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
+                  {[1, 2, 3, 4].map((i) => (
+                     <div key={i} className="aspect-[3/4] bg-[#181818] animate-pulse" />
+                  ))}
+               </div>
+            ) : showroomProducts.length > 0 ? (
+               <Motion.div
+                  layout
+                  className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 bg-[#1C1C1C] [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0"
+               >
+                  <AnimatePresence mode="popLayout">
+                     {showroomProducts.map((product) => (
+                        <Motion.div
+                           key={product._id}
+                           layout
+                           initial={{ opacity: 0 }}
+                           animate={{ opacity: 1 }}
+                           exit={{ opacity: 0 }}
+                           transition={{ duration: 0.2 }}
+                        >
+                           <ProductCard product={product} />
+                        </Motion.div>
+                     ))}
+                  </AnimatePresence>
+               </Motion.div>
+            ) : (
+               <div className="p-10 border-b border-white/12 text-center space-y-3">
+                  <p className="text-sm text-white/65">No pieces found in this category yet.</p>
+                  <button
+                     type="button"
+                     onClick={() => setSelectedCategory('all')}
+                     className="btn-brand-outline"
+                  >
+                     Show All Pieces
+                  </button>
+               </div>
+            )}
          </section>
 
-         {/* 3. MINIMAL SILHOUETTE INDEX (NO GRADIENTS) */}
-         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-14 sm:py-20 border-t border-white/10">
+         {/* 3. EDGE-TO-EDGE SILHOUETTE STRIP */}
+         <section className="w-full">
             <MotionReveal>
-               <div className="flex items-end justify-between mb-8 gap-4">
-                  <div>
-                     <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45 mb-2">
-                        Departments
-                     </p>
-                     <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                        Browse by Category
-                     </h2>
-                  </div>
+               <div className="px-3 sm:px-5 py-3 border-b border-white/12 flex items-center justify-between">
+                  <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">
+                     Categories
+                  </h2>
+                  <Link
+                     to="/products"
+                     className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/55 hover:text-white inline-flex items-center gap-1 transition-colors"
+                  >
+                     Catalog <ArrowRight size={12} />
+                  </Link>
                </div>
 
-               <div className="grid grid-cols-2 lg:grid-cols-4 border border-white/10 divide-y sm:divide-y-0 sm:divide-x divide-white/10 bg-[#181818]">
+               <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
                   {COLLECTION_CARDS.map((col) => (
                      <Link
                         key={col.slug}
                         to={`/products?category=${col.slug}`}
-                        className="group flex flex-col justify-between transition-colors hover:bg-[#1E1E1E]"
+                        className="group flex flex-col bg-[#1C1C1C]"
                      >
-                        <div className="aspect-[4/5] bg-[#141414] border-b border-white/10 overflow-hidden">
+                        <div className="aspect-[4/5] bg-[#161616] overflow-hidden">
                            <img
                               src={col.image}
                               alt={col.title}
@@ -379,14 +342,14 @@ export function Home() {
                               className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                            />
                         </div>
-                        <div className="p-4 sm:p-5 flex items-center justify-between gap-3">
-                           <div>
-                              <h3 className="text-sm font-semibold text-white">{col.title}</h3>
-                              <p className="text-[11px] text-white/45 mt-0.5">{col.subtitle}</p>
+                        <div className="px-3 py-2.5 border-t border-white/10 flex items-center justify-between gap-2">
+                           <div className="min-w-0">
+                              <h3 className="text-xs sm:text-[13px] font-medium text-white truncate">{col.title}</h3>
+                              <p className="text-[11px] text-white/45 truncate">{col.subtitle}</p>
                            </div>
                            <ArrowRight
-                              size={15}
-                              className="text-white/40 group-hover:text-white group-hover:translate-x-1 transition-all duration-200 shrink-0"
+                              size={13}
+                              className="text-white/40 group-hover:text-white group-hover:translate-x-0.5 transition-all duration-200 shrink-0"
                            />
                         </div>
                      </Link>
@@ -395,26 +358,22 @@ export function Home() {
             </MotionReveal>
          </section>
 
-         {/* 4. MINIMAL EDITORIAL NOTE / SEASONAL OFFER */}
-         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-10 sm:py-16">
+         {/* 4. FLUSH ARCHIVE / DELIVERY STRIP */}
+         <section className="w-full border-b border-white/12 bg-[#181818]">
             <MotionReveal>
-               <div className="bg-[#181818] border border-white/10 p-8 sm:p-14 flex flex-col lg:flex-row lg:items-center justify-between gap-10">
-                  <div className="space-y-4 max-w-xl">
-                     <div className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/55">
+               <div className="px-3 sm:px-5 py-6 sm:py-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                  <div className="space-y-2 max-w-2xl">
+                     <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-white/50">
                         <span className="w-1.5 h-1.5 bg-[#D71920]" aria-hidden="true" />
-                        <span>{saleProducts.length > 0 ? 'Archive Pricing' : 'Complimentary Shipping'}</span>
+                        <span>{saleProducts.length > 0 ? 'Seasonal Archive' : 'Islandwide Shipping'}</span>
                      </div>
-                     <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white leading-[1.15]">
+                     <h2 className="text-lg sm:text-2xl font-semibold tracking-tight text-white">
                         {saleProducts.length > 0
-                           ? 'Refined daily silhouettes with seasonal archive reductions.'
-                           : 'Considered essentials. Delivered free over LKR 10,000.'}
+                           ? 'Heavyweight essentials with limited archive reductions.'
+                           : 'Complimentary delivery islandwide on orders over LKR 10,000.'}
                      </h2>
-                     <p className="text-sm text-white/55 leading-relaxed">
-                        Heavyweight combed cotton, relaxed tailoring, Cash on Delivery across Sri Lanka, and 3-installment flexibility with Koko Pay.
-                     </p>
-
                      {globalSettings?.timerEnabled && (
-                        <div className="pt-2">
+                        <div className="pt-1">
                            <CountdownTimer
                               endTime={globalSettings.timerEndTime}
                               message={globalSettings.timerMessage}
@@ -423,16 +382,13 @@ export function Home() {
                      )}
                   </div>
 
-                  <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                      <Link
                         to={saleProducts.length > 0 ? '/products?category=sale' : '/products'}
                         className="btn-brand"
                      >
-                        {saleProducts.length > 0 ? 'Shop Sale Pieces' : 'Shop Collection'}
-                        <ArrowRight size={15} />
-                     </Link>
-                     <Link to="/products" className="btn-brand-outline">
-                        Browse All
+                        {saleProducts.length > 0 ? 'Shop Archive' : 'Shop Collection'}
+                        <ArrowRight size={14} />
                      </Link>
                   </div>
                </div>
@@ -444,34 +400,28 @@ export function Home() {
             <ShowroomSection />
          </MotionReveal>
 
-         {/* 6. CLIENT NOTES */}
-         <section className="max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-24 border-t border-white/10">
+         {/* 6. EDGE-TO-EDGE CLIENT NOTES */}
+         <section className="w-full border-t border-white/12">
             <MotionReveal>
-               <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                  <div>
-                     <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45 mb-2">
-                        Client Feedback
-                     </p>
-                     <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                        Worn Daily
-                     </h2>
-                  </div>
-                  <p className="text-xs text-white/45">4.9 / 5 average across verified orders</p>
+               <div className="px-3 sm:px-5 py-3 border-b border-white/12 flex items-center justify-between">
+                  <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">
+                     Client Feedback
+                  </h2>
+                  <p className="text-[11px] text-white/45">4.9 / 5 verified orders</p>
                </div>
 
-               <div className="grid grid-cols-1 md:grid-cols-3 border border-white/10 divide-y md:divide-y-0 md:divide-x divide-white/10 bg-[#181818]">
+               <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-white/12 bg-[#1C1C1C]">
                   {testimonials.map((t) => (
-                     <blockquote key={t.id} className="p-7 sm:p-8 flex flex-col justify-between gap-8">
-                        <p className="text-sm text-white/80 leading-relaxed font-normal">
+                     <blockquote key={t.id} className="px-3 sm:px-5 py-5 flex flex-col justify-between gap-5">
+                        <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
                            “{t.quote}”
                         </p>
 
-                        <footer className="pt-5 border-t border-white/10 flex items-center justify-between gap-3 text-xs">
-                           <div>
-                              <p className="font-semibold text-white">{t.name}</p>
-                              <p className="text-white/40 mt-0.5">{t.location}</p>
-                           </div>
-                           <span className="text-[11px] text-white/45 text-right line-clamp-1 max-w-[160px]">
+                        <footer className="flex items-center justify-between gap-2 text-[11px]">
+                           <span className="font-medium text-white">
+                              {t.name} <span className="text-white/40">· {t.location}</span>
+                           </span>
+                           <span className="text-white/45 truncate max-w-[160px]">
                               {t.item}
                            </span>
                         </footer>
