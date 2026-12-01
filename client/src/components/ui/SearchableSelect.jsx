@@ -1,15 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Search, ChevronDown, X } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
-export function SearchableSelect({ options, value, onChange, placeholder, name, required, className }) {
+export function SearchableSelect({ options, value, onChange, placeholder, name, required, className, id }) {
    const [isOpen, setIsOpen] = useState(false);
    const [search, setSearch] = useState('');
    const containerRef = useRef(null);
    const inputRef = useRef(null);
 
-   const filteredOptions = options.filter(option =>
+   const filteredOptions = options.filter((option) =>
       option.toLowerCase().includes(search.toLowerCase())
    );
 
@@ -31,79 +30,78 @@ export function SearchableSelect({ options, value, onChange, placeholder, name, 
 
    return (
       <div className={cn("relative w-full", className)} ref={containerRef}>
-         <div
+         <button
+            id={id}
+            type="button"
+            aria-expanded={isOpen}
             onClick={() => {
-               setIsOpen(!isOpen);
-               if (!isOpen) setTimeout(() => inputRef.current?.focus(), 100);
+               const next = !isOpen;
+               setIsOpen(next);
+               if (next) setTimeout(() => inputRef.current?.focus(), 60);
             }}
             className={cn(
-               "flex h-12 w-full border border-black bg-white px-4 py-2 text-[16px] md:text-[13px] font-bold tracking-wider transition-all cursor-pointer items-center justify-between",
-               isOpen && "border-b-transparent"
+               "flex min-h-[46px] w-full rounded-none border border-white/15 bg-[#161616] px-4 py-3 text-base md:text-sm font-medium transition-colors items-center justify-between text-left",
+               isOpen && "border-[#E53935]"
             )}
          >
-            <span className={cn(value ? "text-black" : "text-gray-400")}>
+            <span className={cn(value ? "text-white" : "text-white/35")}>
                {value || placeholder}
             </span>
-            <ChevronDown size={16} className={cn("transition-transform duration-300", isOpen && "rotate-180")} />
-         </div>
+            <ChevronDown size={16} className={cn("text-white/50 transition-transform duration-200", isOpen && "rotate-180")} />
+         </button>
 
-         <AnimatePresence>
-            {isOpen && (
-               <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.2 }}
-                  className="absolute z-[100] w-full bg-white border border-black border-t-0 shadow-xl"
-               >
-                  <div className="p-3 border-b border-gray-100 flex items-center gap-2 sticky top-0 bg-white">
-                     <Search size={14} className="text-gray-400 shrink-0" />
-                     <input
-                        ref={inputRef}
-                        type="text"
-                        className="w-full text-[12px] font-bold outline-none uppercase tracking-widest placeholder:text-gray-300"
-                        placeholder="Search area..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        onClick={(e) => e.stopPropagation()}
-                     />
-                     {search && (
-                        <X
-                           size={14}
-                           className="text-gray-400 cursor-pointer hover:text-black"
-                           onClick={(e) => {
-                              e.stopPropagation();
-                              setSearch('');
-                           }}
-                        />
-                     )}
-                  </div>
+         {isOpen && (
+            <div className="absolute z-[100] w-full bg-[#161616] border border-[#E53935] border-t-0 overflow-hidden">
+               <div className="p-3 border-b border-white/10 flex items-center gap-2 sticky top-0 bg-[#161616]">
+                  <Search size={15} className="text-white/40 shrink-0" />
+                  <input
+                     ref={inputRef}
+                     type="text"
+                     className="w-full bg-transparent text-sm font-medium text-white outline-none placeholder:text-white/35"
+                     placeholder="Search city or area..."
+                     value={search}
+                     onChange={(e) => setSearch(e.target.value)}
+                     onClick={(e) => e.stopPropagation()}
+                  />
+                  {search && (
+                     <button
+                        type="button"
+                        aria-label="Clear city search"
+                        className="p-1 text-white/40 hover:text-white"
+                        onClick={(e) => {
+                           e.stopPropagation();
+                           setSearch('');
+                        }}
+                     >
+                        <X size={14} />
+                     </button>
+                  )}
+               </div>
 
-                  <div className="max-h-60 overflow-y-auto custom-scrollbar">
-                     {filteredOptions.length > 0 ? (
-                        filteredOptions.map((option) => (
-                           <div
-                              key={option}
-                              onClick={() => handleSelect(option)}
-                              className={cn(
-                                 "px-4 py-3 text-[11px] font-bold uppercase tracking-widest cursor-pointer transition-colors hover:bg-black hover:text-white",
-                                 value === option && "bg-gray-50 text-black border-l-4 border-black"
-                              )}
-                           >
-                              {option}
-                           </div>
-                        ))
-                     ) : (
-                        <div className="px-4 py-8 text-center text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                           No areas found
-                        </div>
-                     )}
-                  </div>
-               </motion.div>
-            )}
-         </AnimatePresence>
+               <div className="max-h-60 overflow-y-auto">
+                  {filteredOptions.length > 0 ? (
+                     filteredOptions.map((option) => (
+                        <button
+                           type="button"
+                           key={option}
+                           onClick={() => handleSelect(option)}
+                           className={cn(
+                              "w-full text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-white/10 text-white/80 hover:text-white",
+                              value === option && "bg-[#E53935]/15 text-white border-l-2 border-[#E53935]"
+                           )}
+                        >
+                           {option}
+                        </button>
+                     ))
+                  ) : (
+                     <div className="px-4 py-6 text-center text-xs text-white/45">
+                        No areas found
+                     </div>
+                  )}
+               </div>
+            </div>
+         )}
 
-         {/* Hidden input for form submission if needed, though we use custom onChange */}
          <input type="hidden" name={name} value={value} required={required} />
       </div>
    );

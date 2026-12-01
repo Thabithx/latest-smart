@@ -1,10 +1,24 @@
 const Settings = require('../models/Settings');
+const { isDevStore } = require('../config/database');
+
+const devSettings = {
+   timerEnabled: false,
+   timerEndTime: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+   timerMessage: 'Limited Archive Drop'
+};
 
 // @desc    Get global settings
 // @route   GET /api/settings
 // @access  Public
 exports.getSettings = async (req, res) => {
    try {
+      if (isDevStore()) {
+         return res.status(200).json({
+            success: true,
+            data: devSettings
+         });
+      }
+
       let settings = await Settings.findOne();
 
       // If no settings exist, create default

@@ -9,7 +9,7 @@ const hpp = require('hpp');
 const path = require('path');
 const compression = require('compression');
 
-dotenv.config();
+dotenv.config({ path: path.join(__dirname, '.env') });
 
 const app = express();
 app.set('trust proxy', 1); // Trust first proxy hop in cloud environments (Render, Railway, Heroku)
@@ -34,7 +34,9 @@ const corsOptions = {
 
       const isAllowed = allowedOrigins.some(allowed => origin.startsWith(allowed)) ||
          origin.includes('luzziopremium.com') ||
-         origin.includes('onrender.com'); // Allow Render domains
+         origin.includes('pages.dev') ||
+         origin.includes('workers.dev') ||
+         origin.includes('onrender.com'); // Allow Cloudflare & Render domains
 
       if (isAllowed || process.env.NODE_ENV !== 'production') {
          callback(null, true);

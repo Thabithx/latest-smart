@@ -1,92 +1,245 @@
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, ShoppingBag, Check } from 'lucide-react';
+import { Plus, Check, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
-import { useState } from 'react';
 import { cn } from '../../utils/cn';
+import { getColorHex, getProductFallbackImage } from '../../utils/colorSwatch';
 
 export function ProductCard({ product }) {
-   const { addToCart } = useCart();
+   const { addToCart, openCart } = useCart();
    const [added, setAdded] = useState(false);
-   const imageUrl = product.images?.[0] || 'https://placehold.co/600x800/E5E7EB/000000?text=Product';
+   const [quickOpen, setQuickOpen] = useState(false);
 
-   const handleQuickAdd = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
+   const sizes = product.sizes?.length > 0 ? product.sizes : ['One Size'];
+   const colors = product.colors?.length > 0 ? product.colors : [];
 
-      const defaultSize = product.sizes?.[0] || 'OS';
-      const defaultColor = product.colors?.[0] || 'Noir';
-      addToCart(product, 1, defaultSize, defaultColor);
+   const isSizeInStock = (size) => {
+      if (!product.variants || product.variants.length === 0) return true;
+      const v = product.variants.find((item) => item.size === size);
+      return v ? v.stock > 0 : true;
+   };
 
+   const firstAvailableSize = sizes.find(isSizeInStock) || sizes[0];
+   const [selectedSize, setSelectedSize] = useState(firstAvailableSize);
+   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
+
+   const fallbackImg = getProductFallbackImage(product);
+   const imageUrl = product.images?.[0] || fallbackImg;
+   const secondaryImage = product.images?.[1];
+   const hasSale = product.salePrice > 0 && product.salePrice < product.price;
+   const discountPct = hasSale ? Math.round(((product.price - product.salePrice) / product.price) * 100) : 0;
+   const activeColor = colors[selectedColorIdx] || 'Black';
+   const anyInStock = sizes.some(isSizeInStock);
+
+   const handleAdd = async (sizeToUse = selectedSize) => {
+      if (!anyInStock || !isSizeInStock(sizeToUse)) return;
+      await addToCart(product, 1, sizeToUse, activeColor, { openDrawer: false });
       setAdded(true);
-      setTimeout(() => setAdded(false), 2000);
+      setQuickOpen(false);
+      setTimeout(() => setAdded(false), 2600);
    };
 
    return (
-      <div className="group relative cursor-pointer transition-all duration-500 bg-brand-grey hover:bg-[#EEEEEE] h-full">
-         <Link to={`/products/${product._id}`} className="flex flex-col h-full">
-            <div className="aspect-[3/4] relative overflow-hidden shrink-0">
-               {/* Koko Badge */}
-               <div className="absolute top-0 left-0 z-10 p-2">
-                  <img
-                     src="https://paykoko.com/img/logo1.7ff549c0.png"
-                     alt="Koko"
-                     className="h-[12px] w-auto opacity-70 group-hover:opacity-100 transition-opacity"
-                  />
+      <article className="group relative flex flex-col bg-[#161616] border border-white/12 hover:border-white/30 transition-colors duration-200 h-full">
+         {/* Clickable Image Box */}
+         <div className="relative aspect-[3/4] bg-[#222222] border-b border-white/10 overflow-hidden">
+            <Link to={`/products/${product._id}`} className="block w-full h-full">
+               <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
+                  {hasSale && (
+                     <span className="px-2 py-0.5 bg-[#E53935] text-white text-[10px] font-bold uppercase tracking-wider">
+                        -{discountPct}%
+                     </span>
+                  )}
+                  {!anyInStock && (
+                     <span className="px-2 py-0.5 bg-[#1C1C1C] text-white/75 border border-white/20 text-[10px] font-bold uppercase tracking-wider">
+                        Sold Out
+                     </span>
+                  )}
                </div>
-               {product.salePrice > 0 && (
-                  <div className="absolute top-0 right-0 z-10 bg-black text-white px-3 py-1 text-[9px] font-black uppercase tracking-widest">
-                     Sale
-                  </div>
-               )}
 
                <img
                   src={imageUrl}
                   alt={product.name}
                   loading="lazy"
-                  className="w-full h-full object-contain transition-all duration-700 mix-blend-multiply group-hover:scale-110"
-               />
-            </div>
-
-            <div className="p-3 pt-1 flex flex-col flex-1 justify-between items-center text-center space-y-2">
-               <div className="space-y-0.5 w-full">
-                  <h3 className="text-[10px] font-black uppercase tracking-widest group-hover:opacity-50 transition-opacity line-clamp-2 min-h-[2.5em]">
-                     {product.name}
-                  </h3>
-                  <div className="flex flex-row items-baseline gap-2 justify-center">
-                     {product.salePrice > 0 ? (
-                        <>
-                           <p className="text-[11px] font-black tracking-tight text-black">LKR {product.salePrice.toLocaleString()}</p>
-                           <p className="text-[9px] font-black text-gray-400 line-through opacity-50">LKR {product.price.toLocaleString()}</p>
-                        </>
-                     ) : (
-                        <p className="text-[11px] font-black tracking-tight">LKR {product.price.toLocaleString()}</p>
-                     )}
-                  </div>
-               </div>
-
-               <button
-                  onClick={handleQuickAdd}
+                  width="600"
+                  height="800"
+                  onError={(e) => {
+                     if (e.currentTarget.src !== window.location.origin + fallbackImg) {
+                        e.currentTarget.src = fallbackImg;
+                     }
+                  }}
                   className={cn(
-                     "w-full py-3 text-[9px] font-black uppercase tracking-[0.2em] border border-black transition-all duration-500 mt-auto",
-                     added
-                        ? "bg-black text-white"
-                        : "bg-transparent text-black hover:bg-black hover:text-white"
+                     "w-full h-full object-cover transition-all duration-500 ease-out",
+                     secondaryImage ? "group-hover:opacity-0" : "group-hover:scale-[1.03]"
+                  )}
+               />
+
+               {secondaryImage && (
+                  <img
+                     src={secondaryImage}
+                     alt={`${product.name} alternate view`}
+                     loading="lazy"
+                     width="600"
+                     height="800"
+                     className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                  />
+               )}
+            </Link>
+
+            {/* Quick Add Drawer Panel (Desktop Hover OR Mobile Toggle) */}
+            {anyInStock && (
+               <div
+                  className={cn(
+                     "absolute inset-x-0 bottom-0 z-20 bg-[#161616]/95 border-t border-white/20 p-3 transition-all duration-200",
+                     quickOpen
+                        ? "opacity-100 translate-y-0 pointer-events-auto"
+                        : "opacity-0 translate-y-2 pointer-events-none lg:group-hover:opacity-100 lg:group-hover:translate-y-0 lg:group-hover:pointer-events-auto lg:group-focus-within:opacity-100 lg:group-focus-within:translate-y-0 lg:group-focus-within:pointer-events-auto"
                   )}
                >
-                  <span className="flex items-center justify-center gap-2">
-                     {added ? (
-                        <>
-                           <Check size={12} strokeWidth={3} />
-                           Added
-                        </>
-                     ) : (
-                        "Add to Bag"
+                  <div className="flex items-center justify-between mb-2">
+                     <span className="text-[10px] font-bold uppercase tracking-wider text-white/70">
+                        Quick Add · {activeColor}
+                     </span>
+                     {quickOpen && (
+                        <button
+                           type="button"
+                           onClick={() => setQuickOpen(false)}
+                           className="text-[10px] font-semibold uppercase text-white/50 hover:text-white lg:hidden"
+                        >
+                           Close
+                        </button>
                      )}
-                  </span>
-               </button>
+                  </div>
+
+                  {/* Size Chips */}
+                  <div className="flex flex-wrap gap-1 mb-2.5">
+                     {sizes.map((size) => {
+                        const available = isSizeInStock(size);
+                        const active = selectedSize === size;
+                        return (
+                           <button
+                              key={size}
+                              type="button"
+                              disabled={!available}
+                              onClick={() => setSelectedSize(size)}
+                              className={cn(
+                                 "min-w-[34px] h-8 px-2 text-[11px] font-bold uppercase border transition-colors",
+                                 active
+                                    ? "bg-[#E53935] text-white border-[#E53935]"
+                                    : available
+                                       ? "bg-[#1C1C1C] text-white border-white/15 hover:border-white/50"
+                                       : "bg-[#1C1C1C] text-white/25 border-white/5 line-through cursor-not-allowed"
+                              )}
+                           >
+                              {size}
+                           </button>
+                        );
+                     })}
+                  </div>
+
+                  <button
+                     type="button"
+                     onClick={() => handleAdd(selectedSize)}
+                     className="w-full min-h-[38px] bg-[#E53935] hover:bg-[#C62828] text-white text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                     <Plus size={14} /> Add Size {selectedSize}
+                  </button>
+               </div>
+            )}
+         </div>
+
+         {/* Product Info & Mobile Quick Add Button */}
+         <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3">
+            <div className="space-y-1.5">
+               <Link to={`/products/${product._id}`} className="block">
+                  <h3 className="text-sm font-bold text-white leading-snug line-clamp-2 group-hover:text-white/80 transition-colors">
+                     {product.name}
+                  </h3>
+               </Link>
+
+               {/* Price & Discount */}
+               <div className="flex items-baseline gap-2 flex-wrap">
+                  {hasSale ? (
+                     <>
+                        <span className="text-sm font-extrabold text-white tabular-nums">
+                           LKR {product.salePrice.toLocaleString()}
+                        </span>
+                        <span className="text-xs text-white/45 line-through tabular-nums">
+                           LKR {product.price.toLocaleString()}
+                        </span>
+                     </>
+                  ) : (
+                     <span className="text-sm font-bold text-white/95 tabular-nums">
+                        LKR {product.price.toLocaleString()}
+                     </span>
+                  )}
+               </div>
+
+               {/* Color Swatches */}
+               {colors.length > 0 && (
+                  <div className="flex items-center gap-1.5 pt-1" aria-label="Available colors">
+                     {colors.slice(0, 5).map((color, idx) => (
+                        <button
+                           key={color}
+                           type="button"
+                           aria-label={`Select color ${color}`}
+                           aria-pressed={selectedColorIdx === idx}
+                           onClick={() => setSelectedColorIdx(idx)}
+                           className={cn(
+                              "w-4 h-4 border transition-transform",
+                              selectedColorIdx === idx
+                                 ? "border-[#E53935] ring-1 ring-[#E53935] ring-offset-1 ring-offset-[#161616]"
+                                 : "border-white/25 hover:border-white/60"
+                           )}
+                           style={{ backgroundColor: getColorHex(color) }}
+                        />
+                     ))}
+                     <span className="text-[11px] text-white/50 ml-1 truncate">{activeColor}</span>
+                  </div>
+               )}
             </div>
-         </Link>
-      </div>
+
+            {/* Always-Visible Primary Card Action */}
+            {added ? (
+               <div className="grid grid-cols-2 gap-1.5">
+                  <span className="min-h-[40px] bg-emerald-700 text-white text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1">
+                     <Check size={13} strokeWidth={2.5} /> Added
+                  </span>
+                  <button
+                     type="button"
+                     onClick={openCart}
+                     className="min-h-[40px] border border-white/25 bg-[#1C1C1C] hover:bg-white hover:text-[#1C1C1C] text-white text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-colors"
+                  >
+                     Bag <ArrowRight size={12} />
+                  </button>
+               </div>
+            ) : !anyInStock ? (
+               <div className="w-full min-h-[40px] border border-white/10 bg-[#1C1C1C] text-white/35 text-[11px] font-bold uppercase tracking-wider flex items-center justify-center">
+                  Out of Stock
+               </div>
+            ) : sizes.length === 1 ? (
+               <button
+                  type="button"
+                  onClick={() => handleAdd(sizes[0])}
+                  className="w-full min-h-[40px] border border-white/20 bg-[#1C1C1C] hover:bg-[#E53935] hover:border-[#E53935] text-white text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+               >
+                  <ShoppingBag size={13} /> Quick Add
+               </button>
+            ) : (
+               <button
+                  type="button"
+                  onClick={() => setQuickOpen((prev) => !prev)}
+                  className={cn(
+                     "w-full min-h-[40px] border text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors",
+                     quickOpen
+                        ? "bg-white text-[#1C1C1C] border-white"
+                        : "bg-[#1C1C1C] text-white border-white/20 hover:bg-[#E53935] hover:border-[#E53935]"
+                  )}
+               >
+                  <Plus size={13} /> {quickOpen ? 'Select Size Above' : 'Quick Add'}
+               </button>
+            )}
+         </div>
+      </article>
    );
 }

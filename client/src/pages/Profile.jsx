@@ -1,131 +1,116 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { Package, MapPin, User as UserIcon, Clock, ChevronRight, LogOut } from 'lucide-react';
+import { Package, User as UserIcon, ChevronRight, LogOut, X } from 'lucide-react';
 import Meta from '../components/ui/Meta';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { Input } from '../components/ui/Input';
 
 const OrderDetailsModal = ({ isOpen, onClose, order, user }) => {
-   if (!isOpen || !order) return null;
+   const dialogRef = useRef(null);
 
-   const statuses = ['Pending', 'Processing', 'Packaged', 'Shipped', 'Out for Delivery', 'Delivered', 'Completed', 'Cancelled', 'Returned'];
-   const currentStatusIndex = statuses.findIndex(s => s.toLowerCase() === order.status.toLowerCase());
+   useEffect(() => {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      if (isOpen && order && !dialog.open) dialog.showModal();
+      else if ((!isOpen || !order) && dialog.open) dialog.close();
+   }, [isOpen, order]);
 
-   const statusSubtitles = {
-      'Pending': 'Awaiting Initial Authorization',
-      'Processing': 'Archive Retrieval in Progress',
-      'Packaged': 'Awaiting Logistics Pickup',
-      'Shipped': 'In Transit via Digital Courier',
-      'Out for Delivery': 'Final Logistics Sequence Active',
-      'Delivered': 'Protocol Successfully Terminated',
-      'Completed': 'Archive Finalized',
-      'Cancelled': 'Protocol Aborted',
-      'Returned': 'Archive Re-entry Protocol'
-   };
+   if (!order) return null;
+
+   const statuses = ['Pending', 'Processing', 'Packaged', 'Shipped', 'Out for Delivery', 'Delivered', 'Completed'];
+   const currentStatusIndex = statuses.findIndex((s) => s.toLowerCase() === order.status.toLowerCase());
 
    return (
-      <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
-         <div className="bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-black shadow-2xl relative">
-            {/* Header */}
-            <div className="sticky top-0 bg-black text-white p-8 flex justify-between items-center z-10 border-b border-black">
-               <div className="space-y-1">
-                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40">Sequence Audit</p>
-                  <h2 className="text-2xl font-black uppercase tracking-tight">LU-{order._id.slice(-8).toUpperCase()}</h2>
-                  <p className="text-[9px] font-bold text-white/30 tracking-widest uppercase">Registry Date: {new Date(order.createdAt).toLocaleDateString()}</p>
+      <dialog
+         ref={dialogRef}
+         closedby="any"
+         aria-labelledby="order-modal-title"
+         onClose={onClose}
+         onClick={(e) => { if (e.target === dialogRef.current) onClose(); }}
+         className="bg-[#161616] text-white border border-white/20 w-[calc(100%-2rem)] max-w-3xl max-h-[88dvh] overflow-y-auto p-0 m-auto rounded-none"
+      >
+         <div className="sticky top-0 bg-[#1C1C1C] border-b border-white/15 p-5 sm:p-6 flex justify-between items-center z-10">
+            <div>
+               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E53935]">Order Details</p>
+               <h1 id="order-modal-title" className="text-xl font-extrabold tracking-tight">
+                  LS-{order._id.slice(-8).toUpperCase()}
+               </h1>
+               <p className="text-xs text-white/45 mt-0.5">
+                  Placed {new Date(order.createdAt).toLocaleDateString()}
+               </p>
+            </div>
+            <button
+               type="button"
+               autoFocus
+               onClick={onClose}
+               aria-label="Close order details"
+               className="w-10 h-10 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10"
+            >
+               <X size={20} />
+            </button>
+         </div>
+
+         <div className="p-5 sm:p-8 space-y-8">
+            <div className="space-y-4">
+               <p className="text-xs font-bold uppercase tracking-wider text-white/50">Status: <span className="text-white">{order.status}</span></p>
+               <div className="flex justify-between items-center gap-1 overflow-x-auto pb-2">
+                  {statuses.map((status, i) => {
+                     const isActive = i <= currentStatusIndex;
+                     return (
+                        <div key={status} className="flex flex-col items-center gap-2 min-w-[60px]">
+                           <div className={`w-3 h-3 border ${isActive ? 'bg-[#E53935] border-[#E53935]' : 'bg-[#1C1C1C] border-white/25'}`} />
+                           <span className={`text-[10px] font-semibold text-center ${isActive ? 'text-white' : 'text-white/35'}`}>
+                              {status}
+                           </span>
+                        </div>
+                     );
+                  })}
                </div>
-               <button onClick={onClose} className="p-2 hover:bg-white/10 transition-colors">
-                  <LogOut className="rotate-180" size={24} />
-               </button>
             </div>
 
-            <div className="p-10 space-y-12 pb-20">
-               {/* Status Timeline */}
-               <div className="space-y-10">
-                  <div className="space-y-1">
-                     <p className="text-small-brand text-gray-400 font-bold uppercase tracking-[0.2em]">Protocol Status</p>
-                     <p className="text-[11px] font-black uppercase tracking-widest text-black">
-                        {statusSubtitles[order.status] || order.status}
-                     </p>
-                  </div>
-                  <div className="flex justify-between items-center relative gap-2">
-                     <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-gray-100 -z-10" />
-                     {statuses.map((status, i) => {
-                        const isCancelled = order.status.toLowerCase() === 'cancelled' && status.toLowerCase() === 'cancelled';
-                        const isReturned = order.status.toLowerCase() === 'returned' && status.toLowerCase() === 'returned';
-                        const isActive = i <= currentStatusIndex;
-
-                        return (
-                           <div key={status} className="flex flex-col items-center space-y-3 bg-white px-1 md:px-2">
-                              <div className={`w-3 h-3 border border-black rotate-45 transition-all duration-1000
-                                 ${isCancelled ? 'bg-red-600 border-red-600' :
-                                    isReturned ? 'bg-blue-600 border-blue-600' :
-                                       isActive ? 'bg-black' : 'bg-white'}`} />
-                              <p className={`hidden md:block text-[8px] lg:text-[9px] font-black uppercase tracking-widest 
-                                 ${isCancelled ? 'text-red-600' :
-                                    isReturned ? 'text-blue-600' :
-                                       isActive ? 'text-black' : 'text-gray-300'}`}>
-                                 {status}
-                              </p>
-                           </div>
-                        );
-                     })}
-                  </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+               <div className="p-4 bg-[#1C1C1C] border border-white/15 space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-white/45">Delivery Address</p>
+                  <p className="text-sm font-bold text-white">{user.name}</p>
+                  <p className="text-xs text-white/65 leading-relaxed">
+                     {order.shippingAddress?.address}<br />
+                     {order.shippingAddress?.city}
+                  </p>
                </div>
 
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                  {/* Shipping Info */}
-                  <div className="space-y-6">
-                     <p className="text-small-brand text-gray-400 font-bold uppercase tracking-[0.2em]">Logistics Destination</p>
-                     <div className="p-6 bg-brand-grey border border-black space-y-2">
-                        <p className="text-[11px] font-black uppercase tracking-tighter">{user.name}</p>
-                        <p className="text-[10px] font-bold text-gray-500 uppercase leading-relaxed tracking-wider">
-                           {order.shippingAddress.address}<br />
-                           {order.shippingAddress.city}, {order.shippingAddress.postalCode}<br />
-                        </p>
-                     </div>
+               <div className="p-4 bg-[#1C1C1C] border border-white/15 space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-white/45">Summary</p>
+                  <div className="flex justify-between text-xs text-white/65">
+                     <span>Payment</span>
+                     <span className="text-white font-semibold">{order.paymentMethod || 'Standard'}</span>
                   </div>
-
-                  {/* Summary */}
-                  <div className="space-y-6">
-                     <p className="text-small-brand text-gray-400 font-bold uppercase tracking-[0.2em]">Financial Audit</p>
-                     <div className="space-y-3">
-                        <div className="flex justify-between text-[11px] font-bold uppercase tracking-widest text-gray-400">
-                           <span>Base Value</span>
-                           <span>${order.totalPrice}.00</span>
-                        </div>
-                        <div className="flex justify-between text-[11px] font-bold uppercase tracking-widest text-gray-400">
-                           <span>Logistics Fee</span>
-                           <span>Complimentary</span>
-                        </div>
-                        <div className="pt-3 border-t border-black flex justify-between text-xl font-black uppercase">
-                           <span>Total Settlement</span>
-                           <span>${order.totalPrice}.00</span>
-                        </div>
-                     </div>
+                  <div className="flex justify-between text-base font-extrabold text-white pt-2 border-t border-white/10">
+                     <span>Total</span>
+                     <span>LKR {order.totalPrice?.toLocaleString()}</span>
                   </div>
                </div>
+            </div>
 
-               {/* Items */}
-               <div className="space-y-6">
-                  <p className="text-small-brand text-gray-400 font-bold uppercase tracking-[0.2em]">Archive Components</p>
-                  <div className="border border-black divide-y divide-black">
-                     {order.orderItems.map((item, i) => (
-                        <div key={i} className="flex p-6 gap-6 items-center">
-                           <div className="w-20 aspect-[3/4] bg-brand-grey border border-black overflow-hidden shrink-0">
-                              <img src={item.image} alt="" className="w-full h-full object-cover" />
-                           </div>
-                           <div className="flex-1 min-w-0">
-                              <p className="text-sm font-black uppercase tracking-tight truncate">{item.name}</p>
-                              <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">VOL: {item.size} <span className="mx-2 text-gray-200">|</span> QTY: {item.qty} UNITS</p>
-                           </div>
-                           <p className="text-sm font-black text-black">${item.price * item.qty}.00</p>
+            <div className="space-y-3">
+               <p className="text-xs font-bold uppercase tracking-wider text-white/45">Items</p>
+               <div className="divide-y divide-white/10 border border-white/15 bg-[#1C1C1C]">
+                  {order.orderItems?.map((item, i) => (
+                     <div key={i} className="flex p-4 gap-4 items-center">
+                        <div className="w-16 aspect-[3/4] bg-[#222222] overflow-hidden shrink-0">
+                           <img src={item.image} alt="" className="w-full h-full object-cover" />
                         </div>
-                     ))}
-                  </div>
+                        <div className="flex-1 min-w-0">
+                           <p className="text-sm font-bold text-white truncate">{item.name}</p>
+                           <p className="text-xs text-white/55 mt-0.5">Size: {item.size} · Qty: {item.qty}</p>
+                        </div>
+                        <p className="text-sm font-bold text-white">LKR {(item.price * item.qty).toLocaleString()}</p>
+                     </div>
+                  ))}
                </div>
             </div>
          </div>
-      </div>
+      </dialog>
    );
 };
 
@@ -138,7 +123,6 @@ export function Profile() {
    const [searchParams] = useSearchParams();
    const { user, token, guestEmail, setGuestProfile, logout, updateUser, clearGuestProfile } = useAuth();
 
-   // Profile Edit States
    const [editData, setEditData] = useState({
       name: user?.name || '',
       email: user?.email || '',
@@ -151,37 +135,32 @@ export function Profile() {
    });
    const [updating, setUpdating] = useState(false);
    const [manualEmail, setManualEmail] = useState('');
-
    const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
 
    const fetchOrders = async (page = 1) => {
       setLoading(true);
       try {
          if (token) {
-            // 1. Check if we need to sync guest orders first
             if (guestEmail) {
                try {
-                  const syncRes = await api.put('/orders/sync', { email: guestEmail });
-                  if (syncRes.data.success && syncRes.data.count > 0) {
-                     console.log(`[SYNC] Automatically linked ${syncRes.data.count} guest orders.`);
-                  }
-                  // Clear guest identification once sync is attempted/confirmed
+                  await api.put('/orders/sync', { email: guestEmail });
                   clearGuestProfile();
-               } catch (syncErr) {
-                  console.error('[SYNC ERROR] Automatic order sync failed:', syncErr);
+               } catch {
+                  // Ignore guest order sync errors
                }
             }
-
             const res = await api.get(`/orders/myorders?page=${page}&limit=10`);
-            setOrders(res.data.data);
+            setOrders(res.data.data || []);
             setPagination({
-               page: res.data.page,
-               pages: res.data.pages,
-               total: res.data.count
+               page: res.data.page || 1,
+               pages: res.data.pages || 1,
+               total: res.data.count || 0
             });
          } else if (guestEmail) {
             const res = await api.get(`/orders/guest/${guestEmail}`);
-            setOrders(res.data.data);
+            setOrders(res.data.data || []);
+         } else {
+            setOrders([]);
          }
       } catch (err) {
          console.error('Error fetching orders:', err);
@@ -194,11 +173,10 @@ export function Profile() {
       fetchOrders();
    }, [token, guestEmail]);
 
-   // Deep Linking: Auto-open specific order if passed via URL
    useEffect(() => {
       const orderId = searchParams.get('order');
       if (orderId && orders.length > 0) {
-         const order = orders.find(o => o._id === orderId);
+         const order = orders.find((o) => o._id === orderId);
          if (order) {
             setSelectedOrder(order);
             setIsModalOpen(true);
@@ -208,9 +186,7 @@ export function Profile() {
 
    const handleManualIdentity = (e) => {
       e.preventDefault();
-      if (manualEmail.trim()) {
-         setGuestProfile(manualEmail.trim());
-      }
+      if (manualEmail.trim()) setGuestProfile(manualEmail.trim());
    };
 
    const handleUpdateProfile = async (e) => {
@@ -220,284 +196,200 @@ export function Profile() {
          const res = await api.put('/auth/profile', editData);
          if (res.data.success) {
             updateUser(res.data);
-            alert('Security Registry Updated.');
+            alert('Profile updated.');
          }
       } catch (err) {
-         alert(err.response?.data?.message || 'Update Protocol Failed.');
+         alert(err.response?.data?.message || 'Update failed.');
       } finally {
          setUpdating(false);
       }
    };
 
-   const profileUser = user || { name: 'GUEST CLIENT', email: guestEmail };
-   const isGuest = !user;
+   const profileUser = user || { name: 'Guest Customer', email: guestEmail };
    const isAnonymous = !user && !guestEmail;
 
    return (
-      <div className="min-h-screen bg-white pt-24 pb-40 px-10">
-         <Meta title={`Profile | ${profileUser.name} | Luzzio`} />
+      <div className="min-h-screen bg-[#1C1C1C] text-white py-10 sm:py-14 px-4 sm:px-6">
+         <Meta title={`Account | ${profileUser.name} | Latest Smart`} />
 
-         <div className="max-w-[1920px] mx-auto">
-            <div className="flex flex-col lg:flex-row gap-20 text-black">
-
-               {/* SIDEBAR: NAV & CREDENTIALS */}
-               <div className="lg:w-80 space-y-16">
-                  <div className="space-y-6 pb-10 border-b border-black">
-                     <p className="text-small-brand text-gray-400">{user ? 'Digital Credentials' : 'Guest Identification'}</p>
-                     <div className="flex items-center gap-6">
-                        <div className="w-20 h-20 bg-black text-white flex items-center justify-center text-3xl font-black">
-                           {profileUser.name ? profileUser.name[0] : 'U'}
-                        </div>
-                        <div className="space-y-1">
-                           <h1 className="text-2xl font-black uppercase tracking-tight leading-none truncate max-w-[150px]">{profileUser.name}</h1>
-                           <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest truncate max-w-[150px]">{profileUser.email}</p>
-                        </div>
+         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <aside className="lg:col-span-4 space-y-6">
+               <div className="bg-[#161616] border border-white/15 p-6 space-y-6">
+                  <div className="flex items-center gap-4">
+                     <div className="w-12 h-12 bg-[#E53935] text-white flex items-center justify-center text-lg font-extrabold shrink-0">
+                        {profileUser.name ? profileUser.name[0].toUpperCase() : 'U'}
+                     </div>
+                     <div className="min-w-0">
+                        <h1 className="text-base font-extrabold text-white truncate">{profileUser.name}</h1>
+                        <p className="text-xs text-white/55 truncate">{profileUser.email || 'Not signed in'}</p>
                      </div>
                   </div>
 
-                  <nav className="flex flex-col space-y-2">
-                     <p className="text-small-brand text-gray-400 mb-4 px-1">Navigation Protocols</p>
+                  <div className="space-y-2 pt-4 border-t border-white/10">
                      {[
-                        { id: 'orders', icon: Package, label: 'Order Archive' },
-                        ...(user ? [{ id: 'settings', icon: UserIcon, label: 'Account Configuration' }] : []),
+                        { id: 'orders', icon: Package, label: 'Orders' },
+                        ...(user ? [{ id: 'settings', icon: UserIcon, label: 'Account Details' }] : [])
                      ].map((item) => (
                         <button
+                           type="button"
                            key={item.id}
                            onClick={() => setActiveTab(item.id)}
-                           className={`flex items-center justify-between p-4 text-[10px] font-black uppercase tracking-[0.2em] transition-all border border-transparent
-                              ${activeTab === item.id ? 'bg-brand-grey text-black border-black' : 'text-gray-400 hover:text-black hover:bg-brand-grey/50 hover:border-black'}`}
+                           className={`w-full flex items-center justify-between px-4 py-3 text-xs font-bold uppercase tracking-wider border transition-colors ${
+                              activeTab === item.id
+                                 ? 'bg-[#E53935] text-white border-[#E53935]'
+                                 : 'bg-[#1C1C1C] text-white/75 border-white/15 hover:text-white'
+                           }`}
                         >
-                           <span className="flex items-center gap-3">
-                              <item.icon size={14} /> {item.label}
-                           </span>
-                           {activeTab === item.id && <div className="w-1 h-1 bg-black" />}
+                           <span className="flex items-center gap-2.5"><item.icon size={15} /> {item.label}</span>
+                           <ChevronRight size={14} />
                         </button>
                      ))}
+
                      {user ? (
                         <button
+                           type="button"
                            onClick={logout}
-                           className="flex items-center gap-3 p-4 text-[10px] font-black uppercase tracking-[0.2em] text-red-500 border border-transparent hover:bg-red-50 hover:border-black transition-all mt-10"
+                           className="w-full flex items-center gap-2.5 px-4 py-3 border border-white/15 text-xs font-bold uppercase tracking-wider text-white/65 hover:text-[#E53935] hover:border-[#E53935] transition-colors"
                         >
-                           <LogOut size={14} /> Terminate Session
+                           <LogOut size={15} /> Sign Out
                         </button>
                      ) : isAnonymous ? (
-                        <div className="mt-10 p-8 bg-brand-grey border border-black space-y-6">
-                           <div className="space-y-4">
-                              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-black">Guest Access</p>
-                              <p className="text-[9px] text-gray-500 leading-relaxed tracking-widest uppercase">
-                                 Enter your email to retrieve your guest acquisition history.
-                              </p>
-                           </div>
-                           <form onSubmit={handleManualIdentity} className="space-y-4">
-                              <input
+                        <div className="pt-4 space-y-4">
+                           <p className="text-xs text-white/60 leading-relaxed">
+                              Track a guest order using the email used at checkout, or sign in.
+                           </p>
+                           <form onSubmit={handleManualIdentity} className="space-y-3">
+                              <Input
                                  type="email"
                                  value={manualEmail}
                                  onChange={(e) => setManualEmail(e.target.value)}
-                                 placeholder="Email..."
-                                 className="w-full bg-white border border-black p-4 text-[11px] font-bold uppercase tracking-widest outline-none focus:ring-1 focus:ring-black"
+                                 placeholder="Checkout email address"
                                  required
                               />
-                              <button type="submit" className="btn-brand w-full">Identify</button>
+                              <button type="submit" className="btn-brand w-full">Find Orders</button>
                            </form>
-                           <div className="pt-4 border-t border-black/10">
-                              <Link to="/login" className="text-[9px] font-black uppercase tracking-widest text-gray-400 hover:text-black transition-colors">Or Sign In to Registry</Link>
-                           </div>
+                           <Link to="/login" className="btn-brand-outline w-full">Sign In / Register</Link>
                         </div>
                      ) : (
-                        <div className="mt-10 p-8 bg-brand-grey border border-black space-y-6">
-                           <div className="space-y-4">
-                              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-black">Protocol Sync Available</p>
-                              <p className="text-[9px] text-gray-500 leading-relaxed tracking-widest uppercase">
-                                 Synchronize this anonymous order history with your permanent registry to prevent data loss.
-                              </p>
-                           </div>
-                           <Link to="/login" className="btn-brand w-full block text-center">Sign In & Sync</Link>
-                           <button
-                              onClick={clearGuestProfile}
-                              className="text-[8px] font-black uppercase tracking-widest text-gray-400 hover:text-red-500 transition-colors w-full text-center"
-                           >
-                              Clear Identification
+                        <div className="pt-4 space-y-3">
+                           <Link to="/login" className="btn-brand w-full">Sign In & Sync Orders</Link>
+                           <button type="button" onClick={clearGuestProfile} className="w-full text-xs text-white/50 hover:text-white py-2">
+                              Switch Email
                            </button>
                         </div>
                      )}
-                  </nav>
+                  </div>
                </div>
+            </aside>
 
-               {/* MAIN CONTENT Area */}
-               <div className="flex-1 space-y-12">
-                  {activeTab === 'orders' ? (
-                     <>
-                        <div className="flex justify-between items-end border-b border-black pb-4">
-                           <h2 className="text-4xl font-black uppercase tracking-tighter">Order Archive</h2>
-                           <span className="text-small-brand text-gray-400">{pagination.total || orders.length} Sequences Recorded</span>
+            <div className="lg:col-span-8 space-y-6">
+               {activeTab === 'orders' ? (
+                  <>
+                     <div className="flex justify-between items-end pb-4 border-b border-white/15">
+                        <h2 className="text-2xl font-extrabold tracking-tight">Order History</h2>
+                        <span className="text-xs font-semibold text-white/50">{pagination.total || orders.length} orders</span>
+                     </div>
+
+                     {loading ? (
+                        <div className="py-16 text-center text-xs font-bold uppercase tracking-widest text-white/45 animate-pulse">
+                           Loading orders...
                         </div>
-
-                        {loading ? (
-                           <div className="py-20 text-center text-small-brand animate-pulse">Syncing Archive Data...</div>
-                        ) : orders.length === 0 ? (
-                           <div className="bg-brand-grey p-20 text-center space-y-6 border border-black">
-                              <p className="text-small-brand text-gray-400">No acquisition sequences found.</p>
-                              <Link to="/products" className="inline-block text-small-brand border-b border-black pb-1">Start New Selection</Link>
-                           </div>
-                        ) : (
-                           <div className="space-y-8">
-                              <div className="grid grid-cols-1 gap-1">
-                                 {orders.map((order) => (
-                                    <div
-                                       key={order._id}
-                                       onClick={() => {
-                                          setSelectedOrder(order);
-                                          setIsModalOpen(true);
-                                       }}
-                                       className="group border border-black p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-10 hover:bg-brand-grey transition-all cursor-pointer"
-                                    >
-                                       <div className="flex gap-8 items-center">
-                                          <div className="flex -space-x-8">
-                                             {order.orderItems.slice(0, 3).map((item, i) => (
-                                                <div key={i} className="w-16 aspect-[3/4] bg-white border border-black relative z-[i] overflow-hidden transition-colors shadow-sm">
-                                                   <img src={item.image} alt="" className="w-full h-full object-cover" />
-                                                </div>
-                                             ))}
-                                          </div>
-                                          <div className="space-y-2">
-                                             <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">ID: LU-{order._id.slice(-8).toUpperCase()}</p>
-                                             <p className="text-lg font-black uppercase tracking-tight text-black">
-                                                {order.orderItems.length} Products <span className="text-gray-300 mx-2">/</span> ${order.totalPrice}.00
-                                             </p>
-                                          </div>
-                                       </div>
-
-                                       <div className="flex items-center gap-10 w-full md:w-auto justify-between md:justify-end">
-                                          <div className={`px-5 py-2 text-[9px] font-black uppercase tracking-widest rounded-none border
-                                             ${order.status.toLowerCase() === 'delivered' ? 'bg-black text-white border-black' : 'bg-white text-black border-black'}`}>
-                                             {order.status}
-                                          </div>
-                                          <ChevronRight size={18} className="text-gray-300 group-hover:text-black transition-colors translate-x-0 group-hover:translate-x-1 duration-300" />
-                                       </div>
-                                    </div>
-                                 ))}
-                              </div>
-
-                              {/* PAGINATION CONTROLS */}
-                              <div className="flex justify-between items-center pt-8 border-t border-black">
-                                 <button
-                                    onClick={() => fetchOrders(Math.max(1, pagination.page - 1))}
-                                    disabled={pagination.page === 1}
-                                    className="px-6 py-3 text-[10px] font-black uppercase tracking-widest border border-black hover:bg-black hover:text-white transition-all disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-black"
-                                 >
-                                    Previous
-                                 </button>
-                                 <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                                    Page {pagination.page} of {pagination.pages}
-                                 </span>
-                                 <button
-                                    onClick={() => fetchOrders(Math.min(pagination.pages, pagination.page + 1))}
-                                    disabled={pagination.page === pagination.pages}
-                                    className="px-6 py-3 text-[10px] font-black uppercase tracking-widest border border-black hover:bg-black hover:text-white transition-all disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-black"
-                                 >
-                                    Next
-                                 </button>
-                              </div>
-                           </div>
-                        )}
-                     </>
-                  ) : (
-                     <div className="space-y-12">
-                        <div className="border-b border-black pb-4">
-                           <h2 className="text-4xl font-black uppercase tracking-tighter">Configuration</h2>
+                     ) : orders.length === 0 ? (
+                        <div className="bg-[#161616] border border-white/15 p-12 text-center space-y-4">
+                           <p className="text-base font-bold text-white">No orders found</p>
+                           <p className="text-xs text-white/55">Your placed orders will appear here with live tracking.</p>
+                           <Link to="/products" className="btn-brand">Shop Collection</Link>
                         </div>
-
-                        <form onSubmit={handleUpdateProfile} className="max-w-md space-y-8">
-                           <div className="space-y-6">
-                              <div className="space-y-2">
-                                 <p className="text-small-brand text-gray-400">Registry Name</p>
-                                 <input
-                                    type="text"
-                                    value={editData.name}
-                                    onChange={(e) => setEditData({ ...editData, name: e.target.value })}
-                                    className="w-full bg-transparent border-b border-black py-4 text-[13px] tracking-wider font-black focus:outline-none"
-                                    required
-                                 />
-                              </div>
-                              <div className="space-y-2">
-                                 <p className="text-small-brand text-gray-400">Digital Address (Email)</p>
-                                 <input
-                                    type="email"
-                                    value={editData.email}
-                                    readOnly
-                                    className="w-full bg-transparent border-b border-black py-4 text-small-brand font-black focus:outline-none opacity-50 cursor-not-allowed"
-                                    placeholder="Email address (immutable)"
-                                 />
-                              </div>
-
-                              <div className="space-y-6 pt-10 border-t border-black">
-                                 <p className="text-small-brand text-gray-400">Logistics Registry (Manual Override)</p>
-                                 <div className="space-y-6">
-                                    <div className="space-y-2">
-                                       <p className="text-[9px] font-black uppercase text-gray-400">Physical Location</p>
-                                       <input
-                                          type="text"
-                                          value={editData.shippingAddress.address}
-                                          onChange={(e) => setEditData({ ...editData, shippingAddress: { ...editData.shippingAddress, address: e.target.value } })}
-                                          className="w-full bg-transparent border-b border-black py-4 text-[13px] tracking-wider font-black focus:outline-none"
-                                          placeholder="Street address..."
-                                       />
+                     ) : (
+                        <div className="divide-y divide-white/10 border border-white/15 bg-[#161616]">
+                           {orders.map((order) => (
+                              <button
+                                 type="button"
+                                 key={order._id}
+                                 onClick={() => {
+                                    setSelectedOrder(order);
+                                    setIsModalOpen(true);
+                                 }}
+                                 className="w-full text-left hover:bg-white/[0.03] p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-colors"
+                              >
+                                 <div className="flex items-center gap-4">
+                                    <div className="flex -space-x-3">
+                                       {order.orderItems?.slice(0, 3).map((item, i) => (
+                                          <div key={i} className="w-12 aspect-[3/4] bg-[#222222] border border-white/15 overflow-hidden">
+                                             <img src={item.image} alt="" className="w-full h-full object-cover" />
+                                          </div>
+                                       ))}
                                     </div>
-                                    <div className="grid grid-cols-2 gap-6">
-                                       <div className="space-y-2">
-                                          <p className="text-[9px] font-black uppercase text-gray-400">City Hub</p>
-                                          <input
-                                             type="text"
-                                             value={editData.shippingAddress.city}
-                                             onChange={(e) => setEditData({ ...editData, shippingAddress: { ...editData.shippingAddress, city: e.target.value } })}
-                                             className="w-full bg-transparent border-b border-black py-4 text-[13px] tracking-wider font-black focus:outline-none"
-                                             placeholder="City code..."
-                                          />
-                                       </div>
-                                       <div className="space-y-2">
-                                          <p className="text-[9px] font-black uppercase text-gray-400">Logistics Code</p>
-                                          <input
-                                             type="text"
-                                             value={editData.shippingAddress.postalCode}
-                                             onChange={(e) => setEditData({ ...editData, shippingAddress: { ...editData.shippingAddress, postalCode: e.target.value } })}
-                                             className="w-full bg-transparent border-b border-black py-4 text-[13px] tracking-wider font-black focus:outline-none"
-                                             placeholder="Zip code..."
-                                          />
-                                       </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                       <p className="text-[9px] font-black uppercase text-gray-400">Comm Protocol (Phone)</p>
-                                       <input
-                                          type="text"
-                                          value={editData.shippingAddress.phone}
-                                          onChange={(e) => setEditData({ ...editData, shippingAddress: { ...editData.shippingAddress, phone: e.target.value } })}
-                                          className="w-full bg-transparent border-b border-black py-4 text-[13px] tracking-wider font-black focus:outline-none"
-                                          placeholder="Mobile sequence..."
-                                       />
+                                    <div>
+                                       <p className="text-xs font-bold uppercase tracking-wider text-white/50">
+                                          LS-{order._id.slice(-8).toUpperCase()}
+                                       </p>
+                                       <p className="text-sm font-bold text-white mt-0.5">
+                                          {order.orderItems?.length || 0} items · LKR {order.totalPrice?.toLocaleString()}
+                                       </p>
                                     </div>
                                  </div>
-                              </div>
-                           </div>
 
-                           <div className="p-6 bg-brand-grey border border-black space-y-4">
-                              <p className="text-[10px] font-black uppercase tracking-widest">Protocol Warning</p>
-                              <p className="text-[10px] text-gray-500 leading-relaxed tracking-widest uppercase">
-                                 Updating these credentials will synchronize across all Luzzio access points immediately.
-                              </p>
-                           </div>
-
-                           <button
-                              type="submit"
-                              disabled={updating}
-                              className="w-full bg-black text-white py-6 text-[10px] font-black uppercase tracking-[0.4em] hover:bg-white hover:text-black border border-black transition-all"
-                           >
-                              {updating ? 'Synchronizing...' : 'Save Configuration'}
-                           </button>
-                        </form>
-                     </div>
-                  )}
-               </div>
-
+                                 <div className="flex items-center gap-3 self-end sm:self-center">
+                                    <span className={`px-3 py-1 text-[11px] font-bold uppercase tracking-wider border ${
+                                       order.status?.toLowerCase() === 'delivered'
+                                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                                          : 'bg-[#1C1C1C] text-white border-white/15'
+                                    }`}>
+                                       {order.status}
+                                    </span>
+                                    <ChevronRight size={16} className="text-white/40" />
+                                 </div>
+                              </button>
+                           ))}
+                        </div>
+                     )}
+                  </>
+               ) : (
+                  <div className="bg-[#161616] border border-white/15 p-6 sm:p-8 space-y-6">
+                     <h2 className="text-xl font-extrabold tracking-tight border-b border-white/10 pb-4">Account Settings</h2>
+                     <form onSubmit={handleUpdateProfile} className="space-y-4 max-w-lg">
+                        <Input
+                           id="prof-name"
+                           label="Full Name"
+                           value={editData.name}
+                           onChange={(e) => setEditData({ ...editData, name: e.target.value })}
+                           required
+                        />
+                        <Input
+                           id="prof-email"
+                           label="Email Address"
+                           type="email"
+                           value={editData.email}
+                           readOnly
+                           className="opacity-50 cursor-not-allowed"
+                        />
+                        <Input
+                           id="prof-address"
+                           label="Default Street Address"
+                           value={editData.shippingAddress.address}
+                           onChange={(e) => setEditData({ ...editData, shippingAddress: { ...editData.shippingAddress, address: e.target.value } })}
+                        />
+                        <div className="grid grid-cols-2 gap-4">
+                           <Input
+                              id="prof-city"
+                              label="City"
+                              value={editData.shippingAddress.city}
+                              onChange={(e) => setEditData({ ...editData, shippingAddress: { ...editData.shippingAddress, city: e.target.value } })}
+                           />
+                           <Input
+                              id="prof-phone"
+                              label="Phone"
+                              value={editData.shippingAddress.phone}
+                              onChange={(e) => setEditData({ ...editData, shippingAddress: { ...editData.shippingAddress, phone: e.target.value } })}
+                           />
+                        </div>
+                        <button type="submit" disabled={updating} className="btn-brand w-full">
+                           {updating ? 'Saving...' : 'Save Changes'}
+                        </button>
+                     </form>
+                  </div>
+               )}
             </div>
          </div>
 

@@ -1,22 +1,20 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
-import { Button } from '../components/ui/Button';
 import { SRI_LANKA_LOCATIONS } from '../constants/sl-locations';
 import { useCart } from '../context/CartContext';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Meta from '../components/ui/Meta';
-import { Lock, ArrowRight, ChevronLeft } from 'lucide-react';
+import { Lock, ChevronLeft, ChevronDown, ShieldCheck } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { KokoWidget } from '../components/ui/KokoWidget';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
-
+import { getProductFallbackImage } from '../utils/colorSwatch';
 
 export function Checkout() {
    const { cart, clearCart } = useCart();
-   const { token, user, setGuestProfile } = useAuth();
+   const { token, user, setGuestProfile, updateUser } = useAuth();
    const navigate = useNavigate();
 
    const [formData, setFormData] = useState({
@@ -29,11 +27,10 @@ export function Checkout() {
       phone2: ''
    });
 
-   // Auto-fill user data when component mounts or user changes
    React.useEffect(() => {
       if (user) {
          const nameParts = user.name?.split(' ') || [];
-         setFormData(prev => ({
+         setFormData((prev) => ({
             ...prev,
             email: user.email || '',
             firstName: nameParts[0] || '',
@@ -45,12 +42,17 @@ export function Checkout() {
          }));
       }
    }, [user]);
-   const [loading, setLoading] = useState(false);
-   const { updateUser } = useAuth();
 
-   const subtotal = cart.reduce((acc, item) => {
-      const price = (item.product.salePrice > 0) ? item.product.salePrice : item.product.price;
-      return acc + (price * item.quantity);
+   const [loading, setLoading] = useState(false);
+   const [errorMsg, setErrorMsg] = useState('');
+   const [paymentMethod, setPaymentMethod] = useState('PayHere');
+   const [showMobileSummary, setShowMobileSummary] = useState(false);
+
+   const validCart = cart.filter((item) => item && item.product);
+
+   const subtotal = validCart.reduce((acc, item) => {
+      const price = item.product.salePrice > 0 ? item.product.salePrice : item.product.price;
+      return acc + price * item.quantity;
    }, 0);
 
    const shippingPrice = subtotal >= 10000 ? 0 : 390;
@@ -60,40 +62,43 @@ export function Checkout() {
       setFormData({ ...formData, [e.target.name]: e.target.value });
    };
 
-   const [paymentMethod, setPaymentMethod] = useState('PayHere');
-   const [showMobileSummary, setShowMobileSummary] = useState(false);
-
    const handleSubmit = async (e) => {
       e.preventDefault();
+      setErrorMsg('');
+
+      if (validCart.length === 0) {
+         setErrorMsg('Your bag is empty.');
+         return;
+      }
+
+      if (!formData.city) {
+         setErrorMsg('Please select your delivery city / area.');
+         return;
+      }
+
       setLoading(true);
       try {
-         const orderItems = cart.map(item => ({
+         const orderItems = validCart.map((item) => ({
             name: item.product.name,
             qty: item.quantity,
-            image: item.product.images[0],
-            price: (item.product.salePrice > 0) ? item.product.salePrice : item.product.price,
+            image: item.product.images?.[0] || getProductFallbackImage(item.product),
+            price: item.product.salePrice > 0 ? item.product.salePrice : item.product.price,
             product: item.product._id,
             size: item.size,
             color: item.color
          }));
 
-         // 1. Update Profile Background Sync (Non-blocking for speed)
          if (token) {
             api.put('/auth/profile', {
                shippingAddress: {
                   address: formData.address,
                   city: formData.city
                }
-            }).then(profileRes => {
-               if (profileRes.data.success) {
-                  updateUser(profileRes.data);
-               }
-            }).catch(syncErr => {
-               console.warn('Profile background synchronization deferred:', syncErr);
-            });
+            }).then((profileRes) => {
+               if (profileRes.data.success) updateUser(profileRes.data);
+            }).catch(() => {});
          }
 
-         // 2. Create Order
          const res = await api.post('/orders', {
             orderItems,
             email: formData.email,
@@ -105,72 +110,50 @@ export function Checkout() {
                phone: formData.phone,
                phone2: formData.phone2
             },
-            paymentMethod: paymentMethod,
+            paymentMethod,
             itemsPrice: subtotal,
-            shippingPrice: shippingPrice,
-            totalPrice: totalPrice
+            shippingPrice,
+            totalPrice
          });
 
          if (res.data.success) {
             const orderId = res.data.data._id;
             const preGeneratedParams = res.data.payhereParams;
-
-            // 2.5 Cache email for Guest Profile access
             setGuestProfile(formData.email);
 
-
             if (paymentMethod === 'PayHere') {
-               // 3. Initiate PayHere Payment (Using pre-generated params for speed)
                const startPayHere = (payment) => {
                   window.payhere.onCompleted = function onCompleted(completedOrderId) {
-                     console.log("Payment completed. OrderID:" + completedOrderId);
                      clearCart();
                      navigate(`/payment-success?orderId=${completedOrderId || orderId}`);
                   };
-
                   window.payhere.onDismissed = function onDismissed() {
-                     console.log("Payment dismissed");
                      setLoading(false);
                   };
-
                   window.payhere.onError = function onError(error) {
-                     console.log("Error:" + error);
                      setLoading(false);
-                     alert("Payment failed or dismissed. Error: " + error);
+                     setErrorMsg('Payment failed or dismissed: ' + error);
                   };
-
                   window.payhere.startPayment(payment);
                };
 
-               if (preGeneratedParams) {
+               if (preGeneratedParams && window.payhere) {
                   startPayHere(preGeneratedParams);
                } else {
-                  // Fallback for unexpected missing params
-                  try {
-                     const payHereRes = await api.post('/payments/payhere/initiate', { orderId });
-                     if (payHereRes.data.success) {
-                        startPayHere(payHereRes.data.params);
-                     } else {
-                        alert('Failed to initiate PayHere payment: ' + (payHereRes.data.message || 'Unknown error'));
-                        setLoading(false);
-                     }
-                  } catch (payErr) {
-                     console.error('PayHere Init Failed:', payErr);
-                     alert('Failed to initiate PayHere payment');
+                  const payHereRes = await api.post('/payments/payhere/initiate', { orderId });
+                  if (payHereRes.data.success && window.payhere) {
+                     startPayHere(payHereRes.data.params);
+                  } else {
+                     setErrorMsg('Unable to initialize PayHere gateway.');
                      setLoading(false);
                   }
                }
             } else if (paymentMethod === 'Koko') {
-               console.log(`[CHECKOUT] Koko Pay path selected for Order ${orderId}`);
                const kokoParams = res.data.kokoParams;
-
                if (kokoParams) {
-                  // Create a temporary form to POST to Koko
                   const form = document.createElement('form');
                   form.method = 'POST';
                   form.action = kokoParams.kokoUrl;
-
-                  // Add all parameters as hidden inputs
                   Object.entries(kokoParams).forEach(([key, value]) => {
                      if (key !== 'kokoUrl') {
                         const input = document.createElement('input');
@@ -180,340 +163,318 @@ export function Checkout() {
                         form.appendChild(input);
                      }
                   });
-
                   document.body.appendChild(form);
                   form.submit();
                } else {
-                  console.error('[CHECKOUT] Koko params missing from response');
-                  // Fallback: immediate success (legacy behavior)
                   clearCart();
                   setLoading(false);
                   navigate(`/payment-success?orderId=${orderId}&method=koko`);
                }
-            } else if (paymentMethod === 'COD') {
-               console.log(`[CHECKOUT] COD path selected for Order ${orderId}`);
-               clearCart();
-               setLoading(false);
-               navigate(`/payment-success?orderId=${orderId}`);
-            }
-            else {
-               // Fallback for Stripe or other methods
+            } else {
                clearCart();
                setLoading(false);
                navigate(`/payment-success?orderId=${orderId}`);
             }
          } else {
-            alert('Order creation failed: ' + (res.data.message || 'Unknown error'));
+            setErrorMsg(res.data.message || 'Order creation failed');
             setLoading(false);
          }
       } catch (err) {
-         console.error('Checkout protocol failure:', err);
-         const errorMessage = err.response?.data?.message || err.message || 'Unknown checkout error';
-         alert(`Transaction failed: ${errorMessage}`);
+         setErrorMsg(err.response?.data?.message || err.message || 'Transaction failed');
          setLoading(false);
       }
    };
 
-   const PaymentMethodCard = ({ id, label, description, icon: Icon }) => (
-      <div
-         onClick={() => setPaymentMethod(id)}
-         className={cn(
-            "p-6 border-2 cursor-pointer transition-all duration-300 flex items-start gap-4",
-            paymentMethod === id ? "border-black bg-brand-grey shadow-sm" : "border-gray-100 hover:border-gray-300 bg-white"
-         )}
-      >
-         <div className={cn(
-            "w-4 h-4 rounded-full border-2 mt-1 flex items-center justify-center shrink-0",
-            paymentMethod === id ? "border-black bg-black" : "border-gray-300"
-         )}>
-            {paymentMethod === id && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
+   if (validCart.length === 0) {
+      return (
+         <div className="min-h-screen bg-[#1C1C1C] text-white flex flex-col items-center justify-center px-6 text-center space-y-5">
+            <Meta title="Checkout | Latest Smart" />
+            <h1 className="text-2xl font-bold">Your bag is empty</h1>
+            <Link to="/products" className="btn-brand">Shop Collection</Link>
          </div>
-         <div className="flex-1 space-y-1">
-            <p className="text-[10px] font-black uppercase tracking-widest">{label}</p>
-            <p className="text-[9px] text-gray-400 font-bold uppercase tracking-tight">{description}</p>
-         </div>
-      </div>
-   );
+      );
+   }
 
    return (
-      <div className="min-h-screen bg-gray-50/50 pt-32 pb-20">
-         <Meta title="Secure Checkout" description="Complete your purchase securely at Luzzio." />
+      <div className="min-h-screen bg-[#1C1C1C] text-white py-8 sm:py-12 px-4 sm:px-6">
+         <Meta title="Checkout | Latest Smart" description="Complete your purchase securely at Latest Smart." />
 
-         <div className="max-w-7xl mx-auto px-6 lg:px-20">
-            <div className="flex items-center gap-4 mb-16 md:mb-20 text-small-brand">
-               <Link to="/cart" className="hover:opacity-50 flex items-center gap-2">
-                  <ChevronLeft size={12} /> Return to Bag
+         <div className="max-w-7xl mx-auto">
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-8 border-b border-white/15">
+               <Link to="/cart" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/60 hover:text-white">
+                  <ChevronLeft size={15} /> Back to Bag
                </Link>
-               <span className="text-gray-300">/</span>
-               <span className="text-black font-black">Secure Checkout</span>
+
+               <div className="flex items-center gap-2 text-xs font-semibold text-white/75">
+                  <Lock size={14} className="text-[#E53935]" />
+                  <span>Secure Checkout</span>
+               </div>
             </div>
 
             {/* Mobile Summary Toggle */}
-            <div className="lg:hidden mb-10">
+            <div className="lg:hidden mb-6">
                <button
+                  type="button"
                   onClick={() => setShowMobileSummary(!showMobileSummary)}
-                  className="w-full p-6 bg-brand-grey border border-black flex justify-between items-center"
+                  aria-expanded={showMobileSummary}
+                  className="w-full p-4 bg-[#161616] border border-white/15 flex justify-between items-center"
                >
-                  <span className="text-[10px] font-black uppercase tracking-widest">
-                     {showMobileSummary ? "Hide Review" : "Show Review"} (LKR {totalPrice.toLocaleString()}.00)
+                  <span className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                     {showMobileSummary ? 'Hide Order Summary' : 'Show Order Summary'}
+                     <ChevronDown size={15} className={cn('transition-transform', showMobileSummary && 'rotate-180')} />
                   </span>
-                  <ChevronLeft size={16} className={cn("transition-transform", showMobileSummary ? "rotate-90" : "-rotate-90")} />
+                  <span className="text-sm font-extrabold text-white">LKR {totalPrice.toLocaleString()}</span>
                </button>
+
                {showMobileSummary && (
-                  <div className="mt-4 p-6 bg-white border border-black animate-in fade-in slide-in-from-top-2">
-                     <div className="space-y-6 max-h-60 overflow-y-auto pr-2">
-                        {cart.map((item, index) => (
-                           <div key={index} className="flex gap-4 items-center">
-                              <img src={item.product.images[0]} alt="" className="w-12 h-16 object-cover border border-black" />
-                              <div className="flex-1 text-[9px] uppercase font-bold tracking-widest">
-                                 <p className="text-black">{item.product.name} x {item.quantity}</p>
-                                 <p className="text-gray-400 mt-1">{item.size} / {item.color || 'Noir'}</p>
-                              </div>
-                              <p className="text-[10px] font-black">LKR {(item.product.price * item.quantity).toLocaleString()}.00</p>
+                  <div className="p-4 bg-[#161616] border border-t-0 border-white/15 space-y-4">
+                     {validCart.map((item, idx) => (
+                        <div key={idx} className="flex gap-3 items-center">
+                           <img
+                              src={item.product.images?.[0] || getProductFallbackImage(item.product)}
+                              alt=""
+                              className="w-12 h-16 object-cover border border-white/10"
+                           />
+                           <div className="flex-1 min-w-0 text-xs">
+                              <p className="font-bold text-white truncate">{item.product.name} × {item.quantity}</p>
+                              <p className="text-white/50">{item.size} / {item.color || 'Black'}</p>
                            </div>
-                        ))}
-                     </div>
+                           <p className="text-xs font-bold text-white">
+                              LKR {((item.product.salePrice > 0 ? item.product.salePrice : item.product.price) * item.quantity).toLocaleString()}
+                           </p>
+                        </div>
+                     ))}
                   </div>
                )}
             </div>
 
-            <form onSubmit={handleSubmit} className="flex flex-col lg:flex-row gap-16 md:gap-24">
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+               <div className="lg:col-span-7 space-y-6">
+                  {errorMsg && (
+                     <div role="alert" className="p-4 bg-[#E53935]/15 border border-[#E53935] text-sm font-semibold text-white">
+                        {errorMsg}
+                     </div>
+                  )}
 
-               {/* LEFT: CHECKOUT SECTIONS */}
-               <div className="flex-1 space-y-20 md:space-y-24">
-                  <section className="space-y-8 md:space-y-10">
-                     <p className="text-small-brand font-black pb-4 border-b border-black">Client Information</p>
-                     <div className="grid grid-cols-1 gap-6">
+                  {/* Step 1: Contact */}
+                  <section className="bg-[#161616] border border-white/15 p-5 sm:p-6 space-y-5">
+                     <div className="flex items-center gap-3 border-b border-white/10 pb-3">
+                        <span className="w-6 h-6 bg-[#E53935] text-white text-xs font-extrabold flex items-center justify-center">1</span>
+                        <h2 className="text-sm font-extrabold uppercase tracking-wider">Contact Details</h2>
+                     </div>
+                     <Input
+                        id="checkout-email"
+                        label="Email for Order Updates"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        value={formData.email}
+                        onChange={handleInputChange}
+                        required
+                     />
+                  </section>
+
+                  {/* Step 2: Delivery */}
+                  <section className="bg-[#161616] border border-white/15 p-5 sm:p-6 space-y-5">
+                     <div className="flex items-center gap-3 border-b border-white/10 pb-3">
+                        <span className="w-6 h-6 bg-[#E53935] text-white text-xs font-extrabold flex items-center justify-center">2</span>
+                        <h2 className="text-sm font-extrabold uppercase tracking-wider">Delivery Address</h2>
+                     </div>
+
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Input
-                           name="email"
-                           type="email"
-                           placeholder="Email Address"
-                           value={formData.email}
+                           id="checkout-firstName"
+                           label="First Name"
+                           name="firstName"
+                           autoComplete="given-name"
+                           placeholder="First Name"
+                           value={formData.firstName}
                            onChange={handleInputChange}
                            required
+                        />
+                        <Input
+                           id="checkout-lastName"
+                           label="Last Name"
+                           name="lastName"
+                           autoComplete="family-name"
+                           placeholder="Last Name"
+                           value={formData.lastName}
+                           onChange={handleInputChange}
+                           required
+                        />
+                        <div className="sm:col-span-2">
+                           <Input
+                              id="checkout-address"
+                              label="Street Address"
+                              name="address"
+                              autoComplete="street-address"
+                              placeholder="House no, street, landmark"
+                              value={formData.address}
+                              onChange={handleInputChange}
+                              required
+                           />
+                        </div>
+                        <div className="sm:col-span-2 space-y-2">
+                           <label htmlFor="checkout-city" className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">
+                              City / Area
+                           </label>
+                           <SearchableSelect
+                              id="checkout-city"
+                              name="city"
+                              placeholder="Select City / Area"
+                              options={SRI_LANKA_LOCATIONS}
+                              value={formData.city}
+                              onChange={handleInputChange}
+                              required
+                           />
+                        </div>
+                        <Input
+                           id="checkout-phone"
+                           label="Mobile Number"
+                           name="phone"
+                           type="tel"
+                           autoComplete="tel"
+                           placeholder="07X XXX XXXX"
+                           value={formData.phone}
+                           onChange={handleInputChange}
+                           required
+                        />
+                        <Input
+                           id="checkout-phone2"
+                           label="Secondary Phone (Optional)"
+                           name="phone2"
+                           type="tel"
+                           placeholder="Alternative contact"
+                           value={formData.phone2}
+                           onChange={handleInputChange}
                         />
                      </div>
                   </section>
 
-                  <section className="space-y-8 md:space-y-10">
-                     <p className="text-small-brand font-black pb-4 border-b border-black">Shipping Logistics</p>
-                     <div className="grid grid-cols-2 gap-6">
-                        <Input name="firstName" placeholder="First Name" value={formData.firstName} onChange={handleInputChange} required />
-                        <Input name="lastName" placeholder="Last Name" value={formData.lastName} onChange={handleInputChange} required />
-                        <Input name="address" placeholder="Physical Address" className="col-span-2" value={formData.address} onChange={handleInputChange} required />
-                        <SearchableSelect
-                           name="city"
-                           placeholder="Select City / Area"
-                           options={SRI_LANKA_LOCATIONS}
-                           value={formData.city}
-                           onChange={handleInputChange}
-                           required
-                           className="col-span-2"
-                        />
-                        <Input name="phone" placeholder="Phone Number" value={formData.phone} onChange={handleInputChange} required />
-                        <Input name="phone2" placeholder="Secondary Phone (Optional)" value={formData.phone2} onChange={handleInputChange} />
-                     </div>
-                  </section>
-
-                  <section className="space-y-6">
-                     <div className="space-y-1">
-                        <p className="text-lg font-black text-black">Payment</p>
-                        <p className="text-sm text-gray-500">All transactions are secure and encrypted.</p>
+                  {/* Step 3: Payment */}
+                  <section className="bg-[#161616] border border-white/15 p-5 sm:p-6 space-y-5">
+                     <div className="flex items-center gap-3 border-b border-white/10 pb-3">
+                        <span className="w-6 h-6 bg-[#E53935] text-white text-xs font-extrabold flex items-center justify-center">3</span>
+                        <div>
+                           <h2 className="text-sm font-extrabold uppercase tracking-wider">Payment Method</h2>
+                        </div>
                      </div>
 
-                     <div className="flex flex-col gap-4">
-                        {/* PayHere Option */}
-                        <div
-                           onClick={() => setPaymentMethod('PayHere')}
-                           className={cn(
-                              "border rounded-lg cursor-pointer transition-all duration-200",
-                              paymentMethod === 'PayHere' ? "border-blue-600 bg-white ring-1 ring-blue-600" : "border-gray-200 bg-white hover:border-gray-300"
-                           )}
-                        >
-                           <div className="p-4 flex items-center justify-between">
-                              <div className="flex items-center gap-3">
-                                 <div className={cn(
-                                    "w-4 h-4 rounded-full border flex items-center justify-center",
-                                    paymentMethod === 'PayHere' ? "border-blue-600" : "border-gray-300"
+                     <div className="space-y-2.5">
+                        {[
+                           {
+                              id: 'PayHere',
+                              title: 'Card / Bank Account (PayHere)',
+                              desc: 'Visa, Mastercard, American Express, and local bank apps.'
+                           },
+                           {
+                              id: 'Koko',
+                              title: 'Koko: 3 Interest-Free Installments',
+                              desc: `Pay LKR ${(totalPrice / 3).toFixed(0).toLocaleString()} today and split the rest over 2 months.`
+                           },
+                           {
+                              id: 'COD',
+                              title: 'Cash on Delivery (COD)',
+                              desc: 'Pay in cash when your order arrives at your doorstep.'
+                           }
+                        ].map((method) => {
+                           const selected = paymentMethod === method.id;
+                           return (
+                              <button
+                                 type="button"
+                                 key={method.id}
+                                 onClick={() => setPaymentMethod(method.id)}
+                                 aria-pressed={selected}
+                                 className={cn(
+                                    "w-full text-left p-4 border transition-colors flex items-start gap-3.5",
+                                    selected
+                                       ? "border-[#E53935] bg-[#1C1C1C]"
+                                       : "border-white/15 bg-[#1C1C1C] hover:border-white/35"
+                                 )}
+                              >
+                                 <span className={cn(
+                                    "w-4 h-4 border mt-0.5 flex items-center justify-center shrink-0",
+                                    selected ? "border-[#E53935]" : "border-white/35"
                                  )}>
-                                    {paymentMethod === 'PayHere' && <div className="w-2 h-2 rounded-full bg-blue-600" />}
-                                 </div>
-                                 <span className="text-sm font-medium">Bank Card / Bank Account - PayHere</span>
-                              </div>
-                              <div className="flex gap-1.5 items-center">
-                                 {/* Visa Card */}
-                                 <div className="h-6 w-auto min-w-[2.25rem] bg-white border border-gray-100 rounded flex items-center justify-center px-1">
-                                    <img src="/icons/visa.svg" alt="Visa" className="h-[0.55rem] w-auto opacity-70" />
-                                 </div>
-                                 {/* Mastercard Card */}
-                                 <div className="h-6 w-auto min-w-[2.25rem] bg-white border border-gray-100 rounded flex items-center justify-center px-1">
-                                    <img src="/icons/mastercard.svg" alt="Mastercard" className="h-[0.8rem] w-auto opacity-70" />
-                                 </div>
-                                 {/* Amex Card */}
-                                 <div className="h-6 w-8 bg-white border border-gray-100 rounded flex items-center justify-center overflow-hidden">
-                                    <img src="/icons/amex.svg" alt="American Express" className="h-full w-full object-cover opacity-80" />
-                                 </div>
-
-                                 {/* +2 Tooltip Badge */}
-                                 <div className="relative group/tooltip">
-                                    <div className="h-6 w-auto min-w-[1.5rem] px-1 bg-white border border-gray-100 rounded flex items-center justify-center cursor-help">
-                                       <span className="text-[8px] font-black text-gray-300 whitespace-nowrap">+2</span>
-                                    </div>
-                                    <div className="absolute bottom-full right-0 mb-2 hidden group-hover/tooltip:flex items-center gap-1.5 p-1.5 bg-black rounded shadow-lg z-[100] w-max">
-                                       <div className="absolute bottom-[-4px] right-3 w-2 h-2 bg-black rotate-45"></div>
-                                       {/* Discover */}
-                                       <div className="h-6 w-auto bg-white rounded flex items-center justify-center px-1.5">
-                                          <img src="/icons/discover.svg" alt="Discover" className="h-[0.35rem] w-auto" />
-                                       </div>
-                                       {/* Diners Club */}
-                                       <div className="h-6 w-auto bg-white rounded flex items-center justify-center px-1.5">
-                                          <img src="/icons/diners.svg" alt="Diners Club" className="h-[0.35rem] w-auto" />
-                                       </div>
-                                    </div>
-                                 </div>
-                              </div>
-                           </div>
-
-                           {/* Expanded Content for PayHere */}
-                           {paymentMethod === 'PayHere' && (
-                              <div className="bg-gray-50 p-8 border-t border-gray-100 flex flex-col items-center text-center space-y-4 rounded-b-lg overflow-hidden">
-                                 <div className="relative w-16 h-12 border-2 border-gray-400 rounded bg-white flex items-center justify-center mb-2">
-                                    <div className="w-full h-2 bg-gray-100 absolute top-0 border-b border-gray-200" />
-                                    <ArrowRight className="text-gray-400 ml-6" size={20} />
-                                 </div>
-                                 <p className="text-xs text-gray-600 max-w-xs leading-relaxed">
-                                    After clicking "Pay now", you will be redirected to Bank Card / Bank Account - PayHere to complete your purchase securely.
-                                 </p>
-                              </div>
-                           )}
-                        </div>
-
-                        {/* Koko Option */}
-                        <div
-                           onClick={() => setPaymentMethod('Koko')}
-                           className={cn(
-                              "border rounded-lg cursor-pointer transition-all duration-200",
-                              paymentMethod === 'Koko' ? "border-blue-600 bg-white ring-1 ring-blue-600" : "border-gray-200 bg-white hover:border-gray-300"
-                           )}
-                        >
-                           <div className="p-4 flex items-center justify-between">
-                              <div className="flex items-center gap-3">
-                                 <div className={cn(
-                                    "w-4 h-4 rounded-full border flex items-center justify-center",
-                                    paymentMethod === 'Koko' ? "border-blue-600" : "border-gray-300"
-                                 )}>
-                                    {paymentMethod === 'Koko' && <div className="w-2 h-2 rounded-full bg-blue-600" />}
-                                 </div>
-                                 <span className="text-sm font-medium">Koko: Buy Now Pay Later</span>
-                              </div>
-                              <div className="flex gap-1.5 items-center">
-                                 {/* Visa Card */}
-                                 <div className="h-6 w-auto min-w-[2.25rem] bg-white border border-gray-100 rounded flex items-center justify-center px-1">
-                                    <img src="/icons/visa.svg" alt="Visa" className="h-[0.55rem] w-auto opacity-70" />
-                                 </div>
-                                 {/* Mastercard Card */}
-                                 <div className="h-6 w-auto min-w-[2.25rem] bg-white border border-gray-100 rounded flex items-center justify-center px-1">
-                                    <img src="/icons/mastercard.svg" alt="Mastercard" className="h-[0.8rem] w-auto opacity-70" />
-                                 </div>
-                              </div>
-                           </div>
-                        </div>
-
-                        {/* COD Option */}
-                        <div
-                           onClick={() => setPaymentMethod('COD')}
-                           className={cn(
-                              "border rounded-lg cursor-pointer transition-all duration-200",
-                              paymentMethod === 'COD' ? "border-blue-600 bg-white ring-1 ring-blue-600" : "border-gray-200 bg-white hover:border-gray-300"
-                           )}
-                        >
-                           <div className="p-4 flex items-center justify-between">
-                              <div className="flex items-center gap-3">
-                                 <div className={cn(
-                                    "w-4 h-4 rounded-full border flex items-center justify-center",
-                                    paymentMethod === 'COD' ? "border-blue-600" : "border-gray-300"
-                                 )}>
-                                    {paymentMethod === 'COD' && <div className="w-2 h-2 rounded-full bg-blue-600" />}
-                                 </div>
-                                 <span className="text-sm font-medium">Cash on Delivery (COD)</span>
-                              </div>
-                           </div>
-                           
-                           {/* Expanded Content for COD */}
-                           {paymentMethod === 'COD' && (
-                              <div className="bg-gray-50 p-8 border-t border-gray-100 flex flex-col items-center text-center space-y-4 rounded-b-lg overflow-hidden">
-                                 <p className="text-xs text-gray-600 max-w-xs leading-relaxed">
-                                    You will pay in cash when your order is delivered to your address.
-                                 </p>
-                              </div>
-                           )}
-                        </div>
+                                    {selected && <span className="w-2 h-2 bg-[#E53935]" />}
+                                 </span>
+                                 <span className="space-y-1">
+                                    <span className="block text-sm font-bold text-white">{method.title}</span>
+                                    <span className="block text-xs text-white/55">{method.desc}</span>
+                                 </span>
+                              </button>
+                           );
+                        })}
                      </div>
                   </section>
 
                   <button
                      type="submit"
-                     className="w-full py-6 md:py-8 bg-black text-white text-[11px] font-black uppercase tracking-[0.2em] hover:bg-gray-900 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                      disabled={loading}
+                     className="btn-brand w-full min-h-[54px] text-sm"
                   >
-                     {loading ? "Authenticating Transaction..." : `Confirm & Pay LKR ${totalPrice.toLocaleString()} .00`}
+                     {loading ? 'Processing Order...' : `Complete Order · LKR ${totalPrice.toLocaleString()}`}
                   </button>
                </div>
 
-               {/* RIGHT: ORDER REVIEW */}
-               <div className="lg:w-[450px]">
-                  <div className="bg-brand-grey p-10 space-y-10 lg:sticky lg:top-24">
-                     <p className="text-small-brand font-black">Order Summary</p>
+               {/* RIGHT: SUMMARY */}
+               <div className="lg:col-span-5">
+                  <div className="bg-[#161616] border border-white/15 p-6 space-y-6 lg:sticky lg:top-24">
+                     <h2 className="text-xs font-extrabold uppercase tracking-[0.16em] text-white border-b border-white/10 pb-3">
+                        Order Summary
+                     </h2>
 
-                     <div className="space-y-8 max-h-[50vh] overflow-y-auto pr-4">
-                        {cart.map((item, index) => (
-                           <div key={index} className="flex gap-6 pb-6 border-b border-black last:border-0 last:pb-0">
-                              <div className="w-16 h-20 bg-white shrink-0 overflow-hidden border border-black">
-                                 <img src={item.product.images[0]} alt="" className="w-full h-full object-cover" />
-                              </div>
-                              <div className="flex-1 min-w-0 space-y-1 py-1">
-                                 <p className="text-[11px] font-black uppercase tracking-tight truncate text-black">{item.product.name}</p>
-                                 <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-gray-400">
-                                    <p>Size: {item.size}</p>
-                                    <p>Color: {item.color || 'Noir'}</p>
-                                    <p>Qty: {item.quantity}</p>
+                     <div className="space-y-4 max-h-[42vh] overflow-y-auto pr-1 divide-y divide-white/10">
+                        {validCart.map((item, idx) => {
+                           const unitPrice = item.product.salePrice > 0 ? item.product.salePrice : item.product.price;
+                           return (
+                              <div key={idx} className="pt-4 first:pt-0 flex gap-4 items-center">
+                                 <div className="w-16 aspect-[3/4] bg-[#222222] border border-white/10 overflow-hidden shrink-0">
+                                    <img
+                                       src={item.product.images?.[0] || getProductFallbackImage(item.product)}
+                                       alt={item.product.name}
+                                       className="w-full h-full object-cover"
+                                    />
                                  </div>
-                                 <p className="border-t border-black pt-2 mt-2 text-[11px] font-black">
-                                    LKR {((item.product.salePrice > 0 ? item.product.salePrice : item.product.price) * item.quantity).toLocaleString()}.00
-                                 </p>
+                                 <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-bold text-white truncate">{item.product.name}</p>
+                                    <p className="text-xs text-white/55 mt-0.5">
+                                       Size {item.size} · {item.color || 'Black'} · Qty {item.quantity}
+                                    </p>
+                                    <p className="text-sm font-bold text-white mt-1.5">
+                                       LKR {(unitPrice * item.quantity).toLocaleString()}
+                                    </p>
+                                 </div>
                               </div>
-                           </div>
-                        ))}
+                           );
+                        })}
                      </div>
 
-                     <div className="space-y-4 pt-10 border-t border-black text-[11px] font-bold uppercase tracking-widest">
-                        <div className="flex justify-between">
-                           <span className="text-gray-400">Subtotal</span>
-                           <span>LKR {subtotal.toLocaleString()}.00</span>
+                     <div className="space-y-3 pt-4 border-t border-white/10 text-sm">
+                        <div className="flex justify-between text-white/65">
+                           <span>Subtotal</span>
+                           <span className="font-semibold text-white">LKR {subtotal.toLocaleString()}</span>
                         </div>
-                        <div className="flex flex-col">
-                           <div className="flex justify-between">
-                              <span className="text-gray-400">Shipping</span>
-                              <span className={cn("text-black", shippingPrice === 0 && "text-green-600 font-black")}>
-                                 {shippingPrice === 0 ? "FREE" : `LKR ${shippingPrice.toLocaleString()}.00`}
-                              </span>
-                           </div>
-                           {shippingPrice > 0 && (
-                              <p className="text-[9px] text-black/40 font-bold lowercase tracking-widest mt-1 text-right">
-                                 Spend LKR {(10000 - subtotal).toLocaleString()}.00 more for FREE delivery
-                              </p>
-                           )}
+                        <div className="flex justify-between text-white/65">
+                           <span>Delivery</span>
+                           <span className={shippingPrice === 0 ? 'text-emerald-400 font-bold' : 'font-semibold text-white'}>
+                              {shippingPrice === 0 ? 'FREE' : `LKR ${shippingPrice.toLocaleString()}`}
+                           </span>
                         </div>
-                        <div className="border-t border-black pt-6 flex justify-between items-end">
-                           <span className="text-small-brand font-black">Total Due</span>
-                           <span className="text-2xl font-black tracking-tighter">LKR {totalPrice.toLocaleString()}.00</span>
+                        <div className="border-t border-white/10 pt-4 flex justify-between items-baseline">
+                           <span className="font-bold text-white">Total Due</span>
+                           <span className="text-2xl font-extrabold text-white tabular-nums">LKR {totalPrice.toLocaleString()}</span>
                         </div>
-                        <KokoWidget price={totalPrice} className="pt-4 justify-end" />
+                        <KokoWidget price={totalPrice} />
                      </div>
 
+                     <div className="flex items-center gap-2 text-xs text-white/50 pt-2">
+                        <ShieldCheck size={15} className="text-[#E53935] shrink-0" />
+                        <span>7-day size exchange policy</span>
+                     </div>
                   </div>
                </div>
-
             </form>
          </div>
       </div>

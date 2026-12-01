@@ -1,23 +1,27 @@
 import React, { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronDown, ArrowRight, Check } from 'lucide-react';
+import { BrandMark } from '../ui/BrandMark';
 import api from '../../services/api';
 
 const FooterSection = ({ title, children, id, activeSection, toggleSection }) => {
    const isOpen = activeSection === id;
 
    return (
-      <div className="border-b border-black lg:border-b-0 lg:border-r last:border-r-0 border-black transition-all duration-500">
+      <div className="border-b border-white/10 lg:border-b-0 lg:border-r last:border-r-0 border-white/10">
          <button
+            type="button"
             onClick={() => toggleSection(id)}
-            className="w-full flex justify-between items-center px-4 py-6 lg:hidden text-[10px] font-black uppercase tracking-[0.3em]"
+            aria-expanded={isOpen}
+            className="w-full flex justify-between items-center px-5 py-4 lg:hidden text-xs font-bold uppercase tracking-[0.16em] text-white"
          >
             {title}
-            <ChevronDown size={14} className={`transition-transform duration-500 ${isOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown size={15} className={`transition-transform duration-200 text-white/60 ${isOpen ? 'rotate-180' : ''}`} />
          </button>
 
-         <div className={`overflow-hidden transition-all duration-500 lg:max-h-none ${isOpen ? 'max-h-[500px]' : 'max-h-0 lg:max-h-none'}`}>
-            <div className="px-4 pb-8 space-y-6 lg:pt-8 lg:pb-12 lg:px-8">
-               <h3 className="hidden lg:block text-[10px] font-black uppercase tracking-[0.3em] mb-6">{title}</h3>
+         <div className={`overflow-hidden transition-all duration-200 lg:max-h-none ${isOpen ? 'max-h-[420px]' : 'max-h-0 lg:max-h-none'}`}>
+            <div className="px-5 pb-6 space-y-4 lg:py-10 lg:px-7">
+               <h3 className="hidden lg:block text-xs font-bold uppercase tracking-[0.16em] text-white mb-4">{title}</h3>
                {children}
             </div>
          </div>
@@ -28,7 +32,7 @@ const FooterSection = ({ title, children, id, activeSection, toggleSection }) =>
 export function Footer() {
    const [activeSection, setActiveSection] = useState(null);
    const [email, setEmail] = useState('');
-   const [newsletterStatus, setNewsletterStatus] = useState(''); // 'success', 'error', or ''
+   const [newsletterStatus, setNewsletterStatus] = useState('');
    const [isSubmitting, setIsSubmitting] = useState(false);
 
    const toggleSection = (id) => {
@@ -46,124 +50,136 @@ export function Footer() {
          await api.post('/newsletter/subscribe', { email });
          setNewsletterStatus('success');
          setEmail('');
-         setTimeout(() => setNewsletterStatus(''), 3000);
-      } catch (err) {
+         setTimeout(() => setNewsletterStatus(''), 4000);
+      } catch {
          setNewsletterStatus('error');
-         setTimeout(() => setNewsletterStatus(''), 3000);
+         setTimeout(() => setNewsletterStatus(''), 4000);
       } finally {
          setIsSubmitting(false);
       }
    };
 
    return (
-      <footer className="bg-brand-grey-dark text-black border-t border-black selection:bg-black selection:text-white">
-         <div className="max-w-[1920px] mx-auto">
-            {/* 5-COLUMN GRID WITH VERTICAL DIVIDERS */}
+      <footer className="bg-[#161616] text-white border-t border-white/15">
+         <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-5">
-
-               {/* COLUMN 1: CLIENT SERVICES */}
                <FooterSection
-                  title="Client Services"
+                  title="Customer Care"
                   id="services"
                   activeSection={activeSection}
                   toggleSection={toggleSection}
                >
-                  <ul className="space-y-3 text-[10px] font-bold uppercase tracking-widest">
-                     <li><a href="/faq" className="hover:opacity-50">FAQ</a></li>
-                     <li><a href="/profile" className="hover:opacity-50">Track Order</a></li>
-                     <li><a href="/return-policy" className="hover:opacity-50">Returns</a></li>
-                     <li><a href="/shipping-policy" className="hover:opacity-50">Delivery</a></li>
-                     <li><a href="/refund-policy" className="hover:opacity-50">Payment</a></li>
+                  <ul className="space-y-2.5 text-xs font-medium text-white/65">
+                     <li><Link to="/faq" className="hover:text-white transition-colors">FAQ</Link></li>
+                     <li><Link to="/profile" className="hover:text-white transition-colors">Track Order</Link></li>
+                     <li><Link to="/return-policy" className="hover:text-white transition-colors">Returns</Link></li>
+                     <li><Link to="/shipping-policy" className="hover:text-white transition-colors">Delivery</Link></li>
+                     <li><Link to="/refund-policy" className="hover:text-white transition-colors">Payment & Refunds</Link></li>
                   </ul>
                </FooterSection>
 
-               {/* COLUMN 2: THE COMPANY */}
                <FooterSection
-                  title="The Company"
+                  title="Policies"
                   id="company"
                   activeSection={activeSection}
                   toggleSection={toggleSection}
                >
-                  <ul className="space-y-3 text-[10px] font-bold uppercase tracking-widest">
-                     <li><a href="/contact" className="hover:opacity-50">Contact</a></li>
-                     <li><a href="/terms-and-conditions" className="hover:opacity-50">Legal</a></li>
-                     <li><a href="/privacy-policy" className="hover:opacity-50">Privacy Policy</a></li>
-                     <li><a href="/exchange-policy" className="hover:opacity-50">Exchange Policy</a></li>
-                     <li><a href="/shipping-policy" className="hover:opacity-50">Shipping Policy</a></li>
+                  <ul className="space-y-2.5 text-xs font-medium text-white/65">
+                     <li><Link to="/products" className="hover:text-white transition-colors">Shop All</Link></li>
+                     <li><Link to="/contact" className="hover:text-white transition-colors">Contact Us</Link></li>
+                     <li><Link to="/terms-and-conditions" className="hover:text-white transition-colors">Terms & Conditions</Link></li>
+                     <li><Link to="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
+                     <li><Link to="/exchange-policy" className="hover:text-white transition-colors">Exchange Policy</Link></li>
                   </ul>
                </FooterSection>
 
-               {/* COLUMN 3: FOLLOW US */}
                <FooterSection
-                  title="Follow Us"
+                  title="Social"
                   id="follow"
                   activeSection={activeSection}
                   toggleSection={toggleSection}
                >
-                  <ul className="space-y-3 text-[10px] font-bold uppercase tracking-widest">
-                     <li><a href="https://www.facebook.com/share/1CHDMDgT1Q/?mibextid=wwXIfr" className="hover:opacity-50 transition-opacity">Facebook</a></li>
-                     <li><a href="https://www.instagram.com/luzziopremium?igsh=cDV2OGoyZjM5aXZx" className="hover:opacity-50 transition-opacity">Instagram</a></li>
-                     <li><a href="#" className="hover:opacity-50 transition-opacity">Tiktok</a></li>
+                  <ul className="space-y-2.5 text-xs font-medium text-white/65">
+                     <li>
+                        <a href="https://www.instagram.com/luzziopremium?igsh=cDV2OGoyZjM5aXZx" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                           Instagram (@luzziopremium)
+                        </a>
+                     </li>
+                     <li>
+                        <a href="https://www.facebook.com/share/1CHDMDgT1Q/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                           Facebook
+                        </a>
+                     </li>
                   </ul>
                </FooterSection>
 
-               {/* COLUMN 4: NEWSLETTER */}
                <FooterSection
                   title="Newsletter"
                   id="newsletter"
                   activeSection={activeSection}
                   toggleSection={toggleSection}
                >
-                  <form onSubmit={handleNewsletterSubmit} className="space-y-4">
-                     <p className="text-[10px] font-bold uppercase tracking-widest text-black/40">
-                        Join Luzzio
+                  <form onSubmit={handleNewsletterSubmit} className="space-y-3">
+                     <p className="text-xs text-white/55">
+                        Get notified on restocks and new arrivals.
                      </p>
-                     <div className="relative">
+                     <div className="flex border border-white/20 bg-[#1C1C1C] focus-within:border-[#E53935]">
+                        <label htmlFor="footer-newsletter-email" className="visually-hidden">Email address</label>
                         <input
+                           id="footer-newsletter-email"
                            type="email"
                            value={email}
                            onChange={(e) => setEmail(e.target.value)}
-                           placeholder="EMAIL ADDRESS"
+                           placeholder="Email address"
                            required
                            disabled={isSubmitting}
-                           className="w-full border border-black px-4 py-3 text-[10px] font-black uppercase tracking-widest bg-white focus:outline-none disabled:opacity-50"
+                           className="flex-1 min-w-0 bg-transparent px-3 py-2.5 text-xs text-white placeholder:text-white/35 focus:outline-none"
                         />
                         <button
                            type="submit"
                            disabled={isSubmitting || !email}
-                           className="absolute right-0 top-0 bottom-0 px-6 bg-black text-white text-[10px] font-black uppercase tracking-widest hover:bg-white hover:text-black border-l border-black transition-colors disabled:opacity-50"
+                           aria-label="Subscribe to newsletter"
+                           className="px-3.5 bg-[#E53935] hover:bg-[#C62828] text-white text-xs font-bold flex items-center justify-center transition-colors disabled:opacity-40"
                         >
-                           {isSubmitting ? '...' : '→'}
+                           {newsletterStatus === 'success' ? <Check size={15} /> : <ArrowRight size={15} />}
                         </button>
                      </div>
+                     {newsletterStatus === 'success' && (
+                        <p className="text-[11px] text-emerald-400 font-medium">Subscribed.</p>
+                     )}
+                     {newsletterStatus === 'error' && (
+                        <p className="text-[11px] text-[#E53935] font-medium">Subscription failed. Try again.</p>
+                     )}
                   </form>
                </FooterSection>
 
-               {/* COLUMN 5: CONTACT US */}
                <FooterSection
-                  title="Contact Us"
+                  title="Showroom & Contact"
                   id="contact"
                   activeSection={activeSection}
                   toggleSection={toggleSection}
                >
-                  <div className="space-y-6 text-[10px] font-bold uppercase tracking-widest">
-                     <div className="space-y-1">
-                        <p className="text-black/50">Call us</p>
-                        <a href="tel:0781423168" className="underline underline-offset-4 decoration-1 hover:opacity-50 transition-opacity">078 142 3168</a>
+                  <div className="space-y-3 text-xs text-white/70">
+                     <div>
+                        <p className="text-white/45 uppercase text-[10px] font-bold tracking-wider">Store</p>
+                        <p className="mt-0.5 leading-relaxed">New Bus Stand, Near BOC Bank, Anuradhapura 50000</p>
                      </div>
-                     <div className="space-y-1">
-                        <p className="text-black/50">Support</p>
-                        <a href="/contact" className="block underline underline-offset-4 decoration-1 hover:opacity-50 transition-opacity">Direct Message</a>
+                     <div>
+                        <p className="text-white/45 uppercase text-[10px] font-bold tracking-wider">Phone / WhatsApp</p>
+                        <a href="tel:0764800541" className="text-white font-semibold hover:text-[#E53935] transition-colors block mt-0.5">
+                           076 480 0541
+                        </a>
+                        <a href="tel:0781423168" className="text-white font-semibold hover:text-[#E53935] transition-colors block">
+                           078 142 3168
+                        </a>
                      </div>
                   </div>
                </FooterSection>
             </div>
 
-            {/* COPYRIGHT SECTION */}
-            <div className="py-8 lg:py-10 text-center border-t border-black">
-               <p className="text-[10px] font-black uppercase tracking-[0.4em] text-black/40">
-                  © 2025 Luzzio
-               </p>
+            <div className="px-5 py-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
+               <BrandMark className="text-xs" />
+               <p>© {new Date().getFullYear()} Latest Smart. All rights reserved.</p>
             </div>
          </div>
       </footer>

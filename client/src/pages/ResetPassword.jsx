@@ -4,7 +4,7 @@ import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import api from '../services/api';
 import Meta from '../components/ui/Meta';
-import { ChevronLeft, Lock } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 
 export default function ResetPassword() {
    const [code, setCode] = useState('');
@@ -17,7 +17,7 @@ export default function ResetPassword() {
    const handleSubmit = async (e) => {
       e.preventDefault();
       if (password !== confirmPassword) {
-         return setError('Password verification failed. Inputs do not match.');
+         return setError('Passwords do not match.');
       }
 
       setLoading(true);
@@ -26,7 +26,7 @@ export default function ResetPassword() {
       try {
          const res = await api.put(`/auth/resetpassword/${code}`, { password });
          if (res.data.success) {
-            navigate('/login', { state: { message: 'Password reset successful. Protocol updated.' } });
+            navigate('/login', { state: { message: 'Password reset successful.' } });
          }
       } catch (err) {
          setError(err.response?.data?.message || 'Invalid or expired verification code.');
@@ -36,68 +36,51 @@ export default function ResetPassword() {
    };
 
    return (
-      <div className="min-h-screen bg-white pt-32 pb-40 px-10 flex justify-center">
-         <Meta title="Password Reset | Luzzio" />
+      <div className="min-h-[calc(100vh-8rem)] bg-[#1C1C1C] text-white flex items-center justify-center px-4 py-16">
+         <Meta title="Reset Password | Latest Smart" />
 
-         <div className="w-full max-w-md space-y-12">
-            <Link to="/forgot-password" className="inline-flex items-center gap-2 text-small-brand hover:opacity-50 transition-all">
-               <ChevronLeft size={12} /> Back to Recovery
+         <div className="w-full max-w-md bg-[#161616] border border-white/15 p-6 sm:p-10 space-y-8">
+            <Link to="/forgot-password" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/60 hover:text-white">
+               <ChevronLeft size={14} /> Back
             </Link>
 
-            <div className="space-y-4">
-               <h1 className="text-4xl font-black uppercase tracking-tighter leading-none">
-                  Reset Protocol
-               </h1>
-               <p className="text-small-brand text-gray-400">
-                  Enter your verification code and define a new access key.
-               </p>
+            <div className="space-y-2">
+               <h1 className="text-3xl font-extrabold tracking-tight">Set New Password</h1>
+               <p className="text-xs text-white/55">Enter your 6-digit verification code and choose a new password.</p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-8">
-               <div className="space-y-6">
-                  <Input
-                     label="Security Code"
-                     placeholder="6-Digit Verification Code"
-                     value={code}
-                     onChange={(e) => setCode(e.target.value)}
-                     required
-                  />
-                  <Input
-                     label="New Private Key"
-                     type="password"
-                     placeholder="New Password (min 6 characters)"
-                     value={password}
-                     onChange={(e) => setPassword(e.target.value)}
-                     required
-                  />
-                  <Input
-                     label="Verify Key"
-                     type="password"
-                     placeholder="Confirm New Password"
-                     value={confirmPassword}
-                     onChange={(e) => setConfirmPassword(e.target.value)}
-                     required
-                  />
-               </div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+               <Input
+                  id="reset-code"
+                  label="Verification Code"
+                  placeholder="6-Digit Code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  required
+               />
+               <Input
+                  id="reset-pass"
+                  label="New Password"
+                  type="password"
+                  placeholder="Min 6 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+               />
+               <Input
+                  id="reset-confirm"
+                  label="Confirm Password"
+                  type="password"
+                  placeholder="Re-enter password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+               />
 
-               {error && <p className="text-[10px] font-black tracking-widest text-red-500">{error}</p>}
+               {error && <p className="text-xs font-semibold text-[#E53935]">{error}</p>}
 
-               <div className="p-6 border border-black bg-brand-grey space-y-4">
-                  <div className="flex items-center gap-3 text-black">
-                     <Lock size={16} />
-                     <p className="text-small-brand font-black">Cryptographic Standard</p>
-                  </div>
-                  <p className="text-[10px] font-medium leading-relaxed text-gray-500 tracking-widest">
-                     Your new password will be encrypted using industry-standard protocols.
-                  </p>
-               </div>
-
-               <Button
-                  type="submit"
-                  className="w-full py-6"
-                  disabled={loading}
-               >
-                  {loading ? 'Updating Protocol...' : 'Finalize Reset'}
+               <Button type="submit" className="w-full" disabled={loading}>
+                  {loading ? 'Updating...' : 'Update Password'}
                </Button>
             </form>
          </div>

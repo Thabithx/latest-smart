@@ -1,0 +1,251 @@
+import React, { useEffect, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, Truck } from 'lucide-react';
+import { useCart } from '../context/CartContext';
+import { getProductFallbackImage } from '../utils/colorSwatch';
+
+export function CartDrawer() {
+   const { cart, isCartOpen, closeCart, updateQuantity, removeFromCart } = useCart();
+   const dialogRef = useRef(null);
+   const navigate = useNavigate();
+
+   const validItems = cart.filter((item) => item && item.product);
+   const itemCount = validItems.reduce((acc, item) => acc + item.quantity, 0);
+
+   const subtotal = validItems.reduce((acc, item) => {
+      const price = item.product?.salePrice > 0 ? item.product.salePrice : item.product?.price || 0;
+      return acc + price * item.quantity;
+   }, 0);
+
+   const freeShippingThreshold = 10000;
+   const remainingForFree = Math.max(0, freeShippingThreshold - subtotal);
+   const shippingProgress = Math.min(100, (subtotal / freeShippingThreshold) * 100);
+   const shippingPrice = subtotal === 0 ? 0 : subtotal >= freeShippingThreshold ? 0 : 390;
+
+   useEffect(() => {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+
+      if (isCartOpen && !dialog.open) {
+         dialog.showModal();
+      } else if (!isCartOpen && dialog.open) {
+         dialog.close();
+      }
+   }, [isCartOpen]);
+
+   useEffect(() => {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+
+      const handleClose = () => {
+         if (isCartOpen) closeCart();
+      };
+      dialog.addEventListener('close', handleClose);
+
+      let pressedOutside = false;
+      const isOutside = (e) => {
+         const rect = dialog.getBoundingClientRect();
+         return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
+      };
+      const onPointerDown = (e) => { pressedOutside = isOutside(e); };
+      const onPointerUp = (e) => {
+         if (!('closedBy' in HTMLDialogElement.prototype) && pressedOutside && isOutside(e)) {
+            closeCart();
+         }
+      };
+
+      dialog.addEventListener('pointerdown', onPointerDown);
+      dialog.addEventListener('pointerup', onPointerUp);
+
+      return () => {
+         dialog.removeEventListener('close', handleClose);
+         dialog.removeEventListener('pointerdown', onPointerDown);
+         dialog.removeEventListener('pointerup', onPointerUp);
+      };
+   }, [isCartOpen, closeCart]);
+
+   const goTo = (path) => {
+      closeCart();
+      navigate(path);
+   };
+
+   return (
+      <dialog
+         ref={dialogRef}
+         closedby="any"
+         aria-labelledby="cart-drawer-title"
+         className="fixed inset-y-0 right-0 left-auto m-0 h-[100dvh] w-full max-w-md bg-[#161616] text-white border-l border-white/15 p-0 open:flex flex-col rounded-none"
+      >
+         {/* Header */}
+         <div className="px-5 py-4 border-b border-white/15 flex items-center justify-between bg-[#1C1C1C]">
+            <div className="flex items-center gap-2.5">
+               <ShoppingBag size={17} className="text-[#E53935]" />
+               <h1 id="cart-drawer-title" className="text-xs font-bold uppercase tracking-[0.16em] text-white">
+                  Shopping Bag ({itemCount})
+               </h1>
+            </div>
+            <button
+               type="button"
+               onClick={closeCart}
+               aria-label="Close shopping bag"
+               className="w-10 h-10 flex items-center justify-center text-white/65 hover:text-white hover:bg-white/10 transition-colors"
+            >
+               <X size={20} />
+            </button>
+         </div>
+
+         {/* Free Shipping Bar */}
+         {validItems.length > 0 && (
+            <div className="px-5 py-3 bg-[#222222] border-b border-white/10 space-y-2">
+               <div className="flex items-center justify-between text-xs">
+                  <span className="flex items-center gap-1.5 text-white/85 font-medium">
+                     <Truck size={14} className="text-[#E53935]" />
+                     {remainingForFree === 0
+                        ? 'Free islandwide delivery unlocked'
+                        : `Add LKR ${remainingForFree.toLocaleString()} for free delivery`}
+                  </span>
+                  <span className="text-[11px] font-bold text-white/55">{Math.round(shippingProgress)}%</span>
+               </div>
+               <div className="h-1 w-full bg-white/10 overflow-hidden">
+                  <div
+                     className="h-full bg-[#E53935] transition-all duration-300"
+                     style={{ width: `${shippingProgress}%` }}
+                  />
+               </div>
+            </div>
+         )}
+
+         {/* Items */}
+         <div className="flex-1 overflow-y-auto px-5 py-2 divide-y divide-white/10">
+            {validItems.length === 0 ? (
+               <div className="h-full flex flex-col items-center justify-center text-center py-16 space-y-5">
+                  <div className="w-14 h-14 bg-[#1C1C1C] border border-white/15 flex items-center justify-center text-white/35">
+                     <ShoppingBag size={24} />
+                  </div>
+                  <div className="space-y-1.5">
+                     <p className="text-base font-bold text-white">Your bag is empty</p>
+                     <p className="text-xs text-white/55 max-w-xs">Select any piece from our catalog to begin your order.</p>
+                  </div>
+                  <button
+                     type="button"
+                     onClick={() => goTo('/products')}
+                     className="btn-brand"
+                  >
+                     Shop All Products
+                  </button>
+               </div>
+            ) : (
+               validItems.map((item, idx) => {
+                  const unitPrice = item.product?.salePrice > 0 ? item.product.salePrice : item.product?.price || 0;
+                  const imgSrc = item.product?.images?.[0] || getProductFallbackImage(item.product);
+                  return (
+                     <div key={`${item.product?._id}-${item.size}-${item.color}-${idx}`} className="py-4 flex gap-4">
+                        <Link
+                           to={`/products/${item.product?._id}`}
+                           onClick={closeCart}
+                           className="w-20 aspect-[3/4] bg-[#222222] border border-white/10 shrink-0 overflow-hidden"
+                        >
+                           <img
+                              src={imgSrc}
+                              alt={item.product?.name}
+                              onError={(e) => { e.currentTarget.src = getProductFallbackImage(item.product); }}
+                              className="w-full h-full object-cover"
+                           />
+                        </Link>
+
+                        <div className="flex-1 min-w-0 flex flex-col justify-between">
+                           <div className="flex justify-between gap-2">
+                              <div className="min-w-0">
+                                 <Link
+                                    to={`/products/${item.product?._id}`}
+                                    onClick={closeCart}
+                                    className="text-sm font-bold text-white hover:underline line-clamp-1"
+                                 >
+                                    {item.product?.name}
+                                 </Link>
+                                 <p className="text-xs text-white/55 mt-0.5">
+                                    Size: {item.size} · Color: {item.color || 'Black'}
+                                 </p>
+                              </div>
+                              <button
+                                 type="button"
+                                 aria-label={`Remove ${item.product?.name}`}
+                                 onClick={() => removeFromCart(item.product?._id, item.size, item.color)}
+                                 className="p-1.5 text-white/45 hover:text-[#E53935] transition-colors shrink-0"
+                              >
+                                 <Trash2 size={15} />
+                              </button>
+                           </div>
+
+                           <div className="flex items-center justify-between mt-3">
+                              <div className="inline-flex items-center border border-white/15 bg-[#1C1C1C]">
+                                 <button
+                                    type="button"
+                                    aria-label="Decrease quantity"
+                                    onClick={() => updateQuantity(item.product?._id, item.size, item.color, Math.max(1, item.quantity - 1))}
+                                    className="w-8 h-8 flex items-center justify-center text-white/75 hover:text-white"
+                                 >
+                                    <Minus size={12} />
+                                 </button>
+                                 <span className="px-2.5 text-xs font-bold tabular-nums">{item.quantity}</span>
+                                 <button
+                                    type="button"
+                                    aria-label="Increase quantity"
+                                    onClick={() => updateQuantity(item.product?._id, item.size, item.color, item.quantity + 1)}
+                                    className="w-8 h-8 flex items-center justify-center text-white/75 hover:text-white"
+                                 >
+                                    <Plus size={12} />
+                                 </button>
+                              </div>
+                              <p className="text-sm font-bold text-white tabular-nums">
+                                 LKR {(unitPrice * item.quantity).toLocaleString()}
+                              </p>
+                           </div>
+                        </div>
+                     </div>
+                  );
+               })
+            )}
+         </div>
+
+         {/* Footer */}
+         {validItems.length > 0 && (
+            <div className="p-5 border-t border-white/15 bg-[#1C1C1C] space-y-4">
+               <div className="space-y-1.5 text-xs">
+                  <div className="flex justify-between text-white/65">
+                     <span>Subtotal</span>
+                     <span className="text-white font-semibold">LKR {subtotal.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between text-white/65">
+                     <span>Delivery</span>
+                     <span className={shippingPrice === 0 ? 'text-emerald-400 font-bold' : 'text-white font-semibold'}>
+                        {shippingPrice === 0 ? 'FREE' : `LKR ${shippingPrice.toLocaleString()}`}
+                     </span>
+                  </div>
+                  <div className="flex justify-between text-base font-extrabold text-white pt-2 border-t border-white/10">
+                     <span>Total</span>
+                     <span>LKR {(subtotal + shippingPrice).toLocaleString()}</span>
+                  </div>
+               </div>
+
+               <div className="grid grid-cols-2 gap-3">
+                  <button
+                     type="button"
+                     onClick={() => goTo('/cart')}
+                     className="btn-brand-outline py-3 text-[11px]"
+                  >
+                     View Bag
+                  </button>
+                  <button
+                     type="button"
+                     onClick={() => goTo('/checkout')}
+                     className="btn-brand py-3 text-[11px]"
+                  >
+                     Checkout <ArrowRight size={14} />
+                  </button>
+               </div>
+            </div>
+         )}
+      </dialog>
+   );
+}

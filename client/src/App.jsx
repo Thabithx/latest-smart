@@ -44,8 +44,10 @@ const AdminDraftOrders = lazy(() => import('./pages/admin/AdminDraftOrders'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 
 const Loading = () => (
-  <div className="min-h-screen flex items-center justify-center bg-white">
-    <div className="text-[10px] font-bold uppercase tracking-[0.5em] animate-pulse">Luzzio</div>
+  <div className="min-h-screen flex items-center justify-center bg-[#1C1C1C] text-white">
+    <div className="text-xs font-bold uppercase tracking-[0.25em] text-white/75 animate-pulse">
+      <span className="text-[#E53935]">L</span>atest Smart
+    </div>
   </div>
 );
 

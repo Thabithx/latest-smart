@@ -15,7 +15,7 @@ const products = [
       stock: 32,
       categories: [categories[0]],
       category: categories[0],
-      images: ['https://placehold.co/600x800/111827/f9fafb?text=Luzzio+Hoodie'],
+      images: ['/images/products/hoodie-charcoal.jpg'],
       colors: ['Black', 'Charcoal'],
       sizes: ['S', 'M', 'L', 'XL'],
       variants: [
@@ -26,6 +26,7 @@ const products = [
       ],
       rating: 4.8,
       numReviews: 12,
+      reviews: [],
       createdAt: new Date().toISOString(),
    },
    {
@@ -38,7 +39,7 @@ const products = [
       stock: 18,
       categories: [categories[1]],
       category: categories[1],
-      images: ['https://placehold.co/600x800/1f2937/f9fafb?text=Leather+Boots'],
+      images: ['/images/products/boots-heritage.jpg'],
       colors: ['Brown', 'Black'],
       sizes: ['40', '41', '42', '43', '44'],
       variants: [
@@ -50,6 +51,7 @@ const products = [
       ],
       rating: 4.6,
       numReviews: 8,
+      reviews: [],
       createdAt: new Date().toISOString(),
    },
    {
@@ -62,12 +64,13 @@ const products = [
       stock: 25,
       categories: [categories[2]],
       category: categories[2],
-      images: ['https://placehold.co/600x800/374151/f9fafb?text=Carry+Bag'],
+      images: ['/images/products/bag-urban.jpg'],
       colors: ['Olive', 'Sand'],
       sizes: ['One Size'],
       variants: [{ size: 'One Size', stock: 25 }],
       rating: 4.5,
       numReviews: 5,
+      reviews: [],
       createdAt: new Date().toISOString(),
    },
 ];

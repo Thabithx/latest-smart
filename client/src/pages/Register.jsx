@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../context/AuthContext';
 import Meta from '../components/ui/Meta';
+import { ArrowRight } from 'lucide-react';
 
 export function Register() {
    const [formData, setFormData] = useState({
@@ -46,100 +46,93 @@ export function Register() {
    };
 
    return (
-      <div className="min-h-screen bg-white flex flex-col lg:flex-row">
-         <Meta title="Client Registration | Luzzio" />
+      <div className="min-h-[calc(100vh-8rem)] bg-[#1C1C1C] text-white flex items-center justify-center px-4 py-14">
+         <Meta title="Create Account | Latest Smart" />
 
-         {/* FORM SECTION */}
-         <div className="flex-1 flex items-center justify-center p-10 lg:p-20 order-2 lg:order-1">
-            <div className="w-full max-w-sm space-y-12">
-               <div className="space-y-4">
-                  <p className="text-small-brand text-gray-400">Client Onboarding</p>
-                  <h1 className="text-5xl font-black uppercase tracking-tighter leading-none">Registration</h1>
-                  <p className="text-[11px] text-gray-500 tracking-widest font-medium">Create a profile for exclusive access.</p>
-               </div>
-
-               {error && (
-                  <div className="p-4 border border-black text-[10px] font-black uppercase tracking-widest bg-brand-grey text-black">
-                     Error: {error}
-                  </div>
-               )}
-
-               <form className="space-y-6" onSubmit={handleSubmit}>
-                  <div className="grid grid-cols-2 gap-4">
-                     <Input
-                        name="firstName"
-                        placeholder="First Name"
-                        value={formData.firstName}
-                        onChange={handleChange}
-                        required
-                        className="bg-transparent border-t-0 border-x-0 border-b border-black focus:border-black rounded-none transition-all px-1 py-4"
-                     />
-                     <Input
-                        name="lastName"
-                        placeholder="Last Name"
-                        value={formData.lastName}
-                        onChange={handleChange}
-                        required
-                        className="bg-transparent border-t-0 border-x-0 border-b border-black focus:border-black rounded-none transition-all px-1 py-4"
-                     />
-                  </div>
-                  <Input
-                     name="email"
-                     type="email"
-                     placeholder="Email Address"
-                     value={formData.email}
-                     onChange={handleChange}
-                     required
-                     className="bg-transparent border-t-0 border-x-0 border-b border-black focus:border-black rounded-none transition-all px-1 py-4"
-                  />
-                  <Input
-                     name="password"
-                     type="password"
-                     placeholder="Password"
-                     value={formData.password}
-                     onChange={handleChange}
-                     required
-                     className="bg-transparent border-t-0 border-x-0 border-b border-black focus:border-black rounded-none transition-all px-1 py-4"
-                  />
-                  <Input
-                     name="confirmPassword"
-                     type="password"
-                     placeholder="Confirm Password"
-                     value={formData.confirmPassword}
-                     onChange={handleChange}
-                     required
-                     className="bg-transparent border-t-0 border-x-0 border-b border-black focus:border-black rounded-none transition-all px-1 py-4"
-                  />
-
-                  <div className="text-[9px] text-gray-400 leading-relaxed tracking-widest font-medium">
-                     By initiating registration, you accept our <button className="text-black border-b border-black/20">Protocols</button> and <button className="text-black border-b border-black/20">Privacy Standards</button>.
-                  </div>
-
-                  <button className="btn-brand w-full py-5" type="submit" disabled={loading}>
-                     {loading ? 'Initializing Profile...' : 'Create Client Profile'}
-                  </button>
-               </form>
-
-               <div className="pt-10 border-t border-black text-center">
-                  <p className="text-small-brand text-gray-400 mb-6">Existing Member?</p>
-                  <Link to="/login" className="inline-block text-small-brand border-b border-black pb-1 hover:opacity-50 transition-opacity">
-                     Sign In To Archive
-                  </Link>
-               </div>
+         <div className="w-full max-w-md bg-[#161616] border border-white/15 p-6 sm:p-10 space-y-8">
+            <div className="space-y-2">
+               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E53935]">Join Latest Smart</p>
+               <h1 className="text-3xl font-extrabold tracking-tight text-white">Create Account</h1>
+               <p className="text-xs text-white/55">Fast checkout, order tracking, and saved addresses.</p>
             </div>
-         </div>
 
-         {/* IMAGE SECTION */}
-         <div className="hidden lg:block w-1/2 relative bg-brand-grey overflow-hidden order-1 lg:order-2">
-            <img
-               src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1920&auto=format&fit=crop"
-               alt="Luzzio Campaign"
-               className="absolute inset-0 w-full h-full object-cover grayscale-[30%] hover:grayscale-0 transition-all duration-1000"
-            />
-            <div className="absolute inset-0 bg-black/5" />
-            <div className="absolute top-10 right-10 p-10 border border-white/20 backdrop-blur-sm bg-black/10 text-right">
-               <p className="text-white text-small-brand">Luzzio Membership</p>
-               <h2 className="text-white text-3xl font-black uppercase tracking-tighter mt-2">Elite Synchronized Access</h2>
+            {error && (
+               <div role="alert" className="p-3.5 border border-[#E53935] bg-[#E53935]/15 text-xs font-semibold text-white">
+                  {error}
+               </div>
+            )}
+
+            <form className="space-y-4" onSubmit={handleSubmit}>
+               <div className="grid grid-cols-2 gap-3">
+                  <Input
+                     id="reg-first"
+                     label="First Name"
+                     name="firstName"
+                     placeholder="First Name"
+                     value={formData.firstName}
+                     onChange={handleChange}
+                     required
+                  />
+                  <Input
+                     id="reg-last"
+                     label="Last Name"
+                     name="lastName"
+                     placeholder="Last Name"
+                     value={formData.lastName}
+                     onChange={handleChange}
+                     required
+                  />
+               </div>
+               <Input
+                  id="reg-email"
+                  label="Email Address"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={formData.email}
+                  onChange={handleChange}
+                  required
+               />
+               <Input
+                  id="reg-password"
+                  label="Password"
+                  name="password"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Min 6 characters"
+                  value={formData.password}
+                  onChange={handleChange}
+                  required
+               />
+               <Input
+                  id="reg-confirm"
+                  label="Confirm Password"
+                  name="confirmPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Re-enter password"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  required
+               />
+
+               <p className="text-[11px] text-white/45 leading-relaxed">
+                  By creating an account, you agree to our{' '}
+                  <Link to="/terms-and-conditions" className="text-white underline">Terms</Link> and{' '}
+                  <Link to="/privacy-policy" className="text-white underline">Privacy Policy</Link>.
+               </p>
+
+               <button className="btn-brand w-full min-h-[48px]" type="submit" disabled={loading}>
+                  {loading ? 'Creating Account...' : <>Create Account <ArrowRight size={15} /></>}
+               </button>
+            </form>
+
+            <div className="pt-6 border-t border-white/10 text-center space-y-3">
+               <p className="text-xs text-white/55">Already have an account?</p>
+               <Link to="/login" className="btn-brand-outline w-full">
+                  Sign In
+               </Link>
             </div>
          </div>
       </div>

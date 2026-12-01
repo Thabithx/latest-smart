@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Star, Upload, X, Check, Loader2, Award, ShieldCheck, ChevronDown, User, Trash2 } from 'lucide-react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { Star, Upload, X, Check, Loader2, ChevronDown, Trash2 } from 'lucide-react';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { cn } from '../utils/cn';
@@ -11,9 +11,17 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
    const isAdmin = user?.role === 'admin';
 
    const [isWritingReview, setIsWritingReview] = useState(false);
-   const [sortBy, setSortBy] = useState('newest'); // newest, highest, lowest
+   const [sortBy, setSortBy] = useState('newest');
    const [isDeleting, setIsDeleting] = useState(null);
    const [expandedImage, setExpandedImage] = useState(null);
+   const lightboxRef = useRef(null);
+
+   useEffect(() => {
+      const dialog = lightboxRef.current;
+      if (!dialog) return;
+      if (expandedImage && !dialog.open) dialog.showModal();
+      else if (!expandedImage && dialog.open) dialog.close();
+   }, [expandedImage]);
 
    const sortedReviews = useMemo(() => {
       const items = [...reviews];
@@ -46,29 +54,23 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
       }
 
       const uploadData = new FormData();
-      files.forEach(file => {
-         uploadData.append('images', file);
-      });
+      files.forEach((file) => uploadData.append('images', file));
 
       try {
          setUploading(true);
          const res = await api.post('/upload/public', uploadData, {
             headers: { 'Content-Type': 'multipart/form-data' }
          });
-
          if (res.data.success) {
-            setFormData(prev => ({
+            setFormData((prev) => ({
                ...prev,
-               images: [...prev.images, ...res.data.files.map(f => f.url)]
+               images: [...prev.images, ...res.data.files.map((f) => f.url)]
             }));
          }
       } catch (err) {
-         console.error('Upload failed:', err);
-         const errorMsg = err.response?.data?.message || 'Failed to upload images. Check file sizes or format.';
-         alert(errorMsg);
+         alert(err.response?.data?.message || 'Failed to upload images.');
       } finally {
          setUploading(false);
-         // Reset file input so same file can be selected again if needed
          e.target.value = '';
       }
    };
@@ -84,9 +86,8 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
          setTimeout(() => {
             setSuccess(false);
             setIsWritingReview(false);
-         }, 2000);
+         }, 1800);
       } catch (err) {
-         console.error('Review submission error:', err);
          alert(err.response?.data?.message || 'Failed to submit review');
       } finally {
          setSubmitting(false);
@@ -95,228 +96,220 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
 
    const handleDeleteReview = async (reviewId) => {
       if (!window.confirm('Are you sure you want to delete this review?')) return;
-
       try {
          setIsDeleting(reviewId);
          await api.delete(`/products/${productId}/reviews/${reviewId}`);
-         // We need to trigger an update - since Reviews is controlled by parent ProductDetail, 
-         // we should ideally have an onReviewDeleted prop or just refresh product.
-         // For now, let's assume the parent handles it if we can - but ProductDetail only has onReviewAdded.
-         // Let's reload page as a quick fix or if you want it smoother, we need parent update.
-         window.location.reload();
-      } catch (err) {
-         console.error('Failed to delete review:', err);
-         alert('Administrative bypass failed');
+         if (onReviewDeleted) onReviewDeleted(reviewId);
+      } catch {
+         alert('Failed to delete review');
       } finally {
          setIsDeleting(null);
       }
    };
 
    return (
-      <div className="space-y-6 max-w-2xl mx-auto">
-         {/* CONTROLS & WRITE REVIEW TOGGLE */}
-         <div className="flex justify-between items-center border-b border-black/10 pb-2">
-            <div className="relative flex items-center gap-1 cursor-pointer group">
-               <span className="text-[10px] md:text-xs font-bold text-black uppercase tracking-widest leading-none">
-                  {sortBy === 'newest' ? 'Most Recent' : sortBy === 'highest' ? 'Highest Rating' : 'Lowest Rating'}
-               </span>
-               <ChevronDown size={12} className="text-black" />
-               <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="absolute inset-0 opacity-0 w-full h-full cursor-pointer z-10"
-               >
-                  <option value="newest">Most Recent</option>
-                  <option value="highest">Highest Rating</option>
-                  <option value="lowest">Lowest Rating</option>
-               </select>
+      <div className="space-y-6 max-w-3xl mx-auto text-white">
+         <div className="flex flex-wrap justify-between items-center gap-4 border-b border-white/15 pb-4">
+            <div className="flex items-center gap-4">
+               <h2 className="text-xl font-extrabold tracking-tight text-white">
+                  Customer Reviews ({reviews.length})
+               </h2>
+               <div className="relative inline-flex items-center">
+                  <select
+                     aria-label="Sort reviews"
+                     value={sortBy}
+                     onChange={(e) => setSortBy(e.target.value)}
+                     className="bg-[#161616] border border-white/15 pl-3 pr-8 py-1.5 text-xs font-semibold text-white appearance-none cursor-pointer"
+                  >
+                     <option value="newest">Most Recent</option>
+                     <option value="highest">Highest Rating</option>
+                     <option value="lowest">Lowest Rating</option>
+                  </select>
+                  <ChevronDown size={13} className="absolute right-2.5 text-white/50 pointer-events-none" />
+               </div>
             </div>
+
             <button
+               type="button"
                onClick={() => setIsWritingReview(!isWritingReview)}
-               className="text-[10px] md:text-xs font-black tracking-[0.15em] uppercase hover:opacity-60 transition-opacity border-b border-black pb-0.5"
+               className="px-4 py-2 border border-white/25 text-xs font-bold uppercase tracking-wider hover:bg-white hover:text-[#1C1C1C] transition-colors"
             >
-               {isWritingReview ? "Cancel" : "Write a Review"}
+               {isWritingReview ? 'Cancel' : 'Write a Review'}
             </button>
          </div>
 
-         {/* WRITE REVIEW FORM */}
          {isWritingReview && (
-            <div className="animate-in fade-in slide-in-from-top-4 duration-500 bg-gray-50/50 p-4 md:p-8 border border-black/5">
+            <div className="bg-[#161616] p-5 sm:p-6 border border-white/15">
                <form onSubmit={handleSubmit} className="space-y-4">
-                  {/* Rating */}
-                  <div className="flex justify-center gap-1.5">
+                  <div className="flex items-center gap-2">
+                     <span className="text-xs font-semibold text-white/65 mr-2">Rating:</span>
                      {[1, 2, 3, 4, 5].map((star) => (
                         <button
                            key={star}
                            type="button"
+                           aria-label={`Rate ${star} stars`}
                            onMouseEnter={() => setHoverRating(star)}
                            onMouseLeave={() => setHoverRating(0)}
                            onClick={() => setFormData({ ...formData, rating: star })}
-                           className="transition-transform hover:scale-110 focus:outline-none"
+                           className="p-1 transition-transform hover:scale-110"
                         >
                            <Star
-                              size={18}
+                              size={20}
                               className={cn(
                                  "transition-colors",
                                  (hoverRating || formData.rating) >= star
-                                    ? "fill-black text-black"
-                                    : "text-gray-200"
+                                    ? "fill-[#E53935] text-[#E53935]"
+                                    : "text-white/20"
                               )}
-                              strokeWidth={0}
                            />
                         </button>
                      ))}
                   </div>
 
-                  {/* Input Fields */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                      <Input
                         value={formData.name}
-                        onChange={e => setFormData({ ...formData, name: e.target.value })}
-                        placeholder="Name"
-                        className="bg-white border-gray-200 text-xs py-2 h-10"
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        placeholder="Your Name"
                         required
                      />
                      <Input
                         type="email"
                         value={formData.email}
-                        onChange={e => setFormData({ ...formData, email: e.target.value })}
-                        placeholder="Email"
-                        className="bg-white border-gray-200 text-xs py-2 h-10"
+                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                        placeholder="Email Address"
                         required
                      />
                   </div>
+
                   <textarea
                      value={formData.comment}
-                     onChange={e => setFormData({ ...formData, comment: e.target.value })}
-                     placeholder="Share your experience..."
-                     className="w-full bg-white border border-gray-200 p-3 text-xs min-h-[80px] focus:border-black focus:ring-0 transition-colors resize-none"
+                     onChange={(e) => setFormData({ ...formData, comment: e.target.value })}
+                     placeholder="Share fit, fabric quality, or delivery feedback..."
+                     className="w-full bg-[#1C1C1C] border border-white/15 p-3.5 text-sm text-white placeholder:text-white/35 min-h-[96px] focus:outline-none focus:border-[#E53935] resize-none"
                      required
                   />
 
-                  {/* Image Upload */}
                   <div className="flex gap-3 items-center">
-                     <div className="w-10 h-10 border border-dashed border-gray-300 flex items-center justify-center relative hover:border-black cursor-pointer bg-white transition-colors">
-                        {uploading ? <Loader2 className="animate-spin w-3 h-3" /> : <Upload size={14} className="text-gray-400" />}
-                        <input type="file" multiple accept="image/*" onChange={handleUpload} className="absolute inset-0 opacity-0 cursor-pointer" disabled={uploading} />
-                     </div>
+                     <label className="w-11 h-11 border border-dashed border-white/25 flex items-center justify-center relative hover:border-white cursor-pointer bg-[#1C1C1C]">
+                        {uploading ? <Loader2 className="animate-spin w-4 h-4 text-white" /> : <Upload size={16} className="text-white/60" />}
+                        <input type="file" multiple accept="image/*" onChange={handleUpload} className="sr-only" disabled={uploading} />
+                     </label>
                      <div className="flex gap-2 overflow-x-auto">
                         {formData.images.map((img, i) => (
-                           <div key={i} className="w-10 h-10 relative group flex-shrink-0">
-                              <img src={img} alt="" className="w-full h-full object-cover grayscale" />
+                           <div key={i} className="w-11 h-11 relative border border-white/15 shrink-0">
+                              <img src={img} alt="" className="w-full h-full object-cover" />
                               <button
                                  type="button"
-                                 onClick={() => setFormData(prev => ({ ...prev, images: prev.images.filter((_, idx) => idx !== i) }))}
-                                 className="absolute -top-1 -right-1 bg-black text-white p-0.5 opacity-0 group-hover:opacity-100 transition-opacity rounded-full"
+                                 aria-label="Remove photo"
+                                 onClick={() => setFormData((prev) => ({ ...prev, images: prev.images.filter((_, idx) => idx !== i) }))}
+                                 className="absolute top-0.5 right-0.5 bg-black/80 text-white p-0.5"
                               >
-                                 <X size={8} />
+                                 <X size={10} />
                               </button>
                            </div>
                         ))}
                      </div>
                   </div>
 
-                  <Button
-                     type="submit"
-                     disabled={submitting || uploading}
-                     className="w-full bg-black text-white hover:bg-stone-800 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] py-3"
-                  >
-                     {submitting ? 'Processing...' : success ? 'Submitted' : 'Post Review'}
+                  <Button type="submit" disabled={submitting || uploading} className="w-full">
+                     {submitting ? 'Submitting...' : success ? 'Review Submitted' : 'Post Review'}
                   </Button>
                </form>
             </div>
          )}
 
-         {/* REVIEWS LIST */}
-         <div className="space-y-6">
+         <div className="space-y-4">
             {sortedReviews.map((review, i) => (
-               <div key={i} className="flex flex-col gap-2 pb-6 border-b border-gray-100 last:border-0 fade-in relative group">
-                  {/* Admin Deletion */}
+               <div key={review._id || i} className="bg-[#161616] border border-white/12 p-5 space-y-3 relative">
                   {isAdmin && (
                      <button
+                        type="button"
                         onClick={() => handleDeleteReview(review._id)}
                         disabled={isDeleting === review._id}
-                        className="absolute top-0 right-0 p-2 text-black/20 hover:text-red-500 transition-colors"
-                        title="Delete Review"
+                        aria-label="Delete review"
+                        className="absolute top-4 right-4 p-1.5 text-white/30 hover:text-[#E53935] transition-colors"
                      >
                         {isDeleting === review._id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                      </button>
                   )}
 
-                  {/* Rating Stars */}
-                  <div className="flex gap-0.5">
-                     {[...Array(5)].map((_, i) => (
-                        <Star key={i} size={16} className={i < review.rating ? "fill-black text-black" : "text-gray-200"} strokeWidth={0} />
-                     ))}
-                  </div>
-
-                  {/* User Info Line */}
-                  <div className="flex items-center gap-2">
-                     <span className="text-[14px] md:text-[16px] font-bold text-black tracking-tight">{review.name || "Anonymous"}</span>
-                     <div className="flex items-center gap-0.5 bg-black text-white px-1.5 py-[2px] rounded-[1px]">
-                        <Check size={10} strokeWidth={4} />
-                        <span className="text-[8px] md:text-[9px] font-black uppercase tracking-widest leading-none">Verified</span>
+                  <div className="flex items-center justify-between gap-3 pr-8">
+                     <div className="flex items-center gap-2.5 flex-wrap">
+                        <span className="text-sm font-bold text-white">{review.name || 'Customer'}</span>
+                        {review.isVerified && (
+                           <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-white/10 text-[10px] font-bold uppercase tracking-wider text-white/80">
+                              <Check size={10} /> Verified
+                           </span>
+                        )}
+                     </div>
+                     <div className="flex gap-0.5">
+                        {[...Array(5)].map((_, idx) => (
+                           <Star
+                              key={idx}
+                              size={14}
+                              className={idx < review.rating ? 'fill-[#E53935] text-[#E53935]' : 'text-white/15'}
+                              strokeWidth={0}
+                           />
+                        ))}
                      </div>
                   </div>
 
-                  {/* Comment */}
-                  <div className="text-black/80 font-normal leading-relaxed text-[13px] md:text-[14px]">
-                     <p>{review.comment}</p>
-                  </div>
+                  <p className="text-sm text-white/80 leading-relaxed">{review.comment}</p>
 
-                  {/* Date & Review Images Footer */}
-                  <div className="flex flex-col gap-3">
-                     {review.images?.length > 0 && (
-                        <div className="flex flex-wrap gap-3">
-                           {review.images.map((img, idx) => (
-                              <div
-                                 key={idx}
-                                 onClick={() => setExpandedImage(img)}
-                                 className="w-24 h-24 md:w-32 md:h-32 border border-gray-100 bg-gray-50 flex-shrink-0 cursor-zoom-in group/img overflow-hidden"
-                              >
-                                 <img src={img} alt="" className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-500" />
-                              </div>
-                           ))}
-                        </div>
-                     )}
-                  </div>
+                  {review.images?.length > 0 && (
+                     <div className="flex flex-wrap gap-2 pt-1">
+                        {review.images.map((img, idx) => (
+                           <button
+                              type="button"
+                              key={idx}
+                              onClick={() => setExpandedImage(img)}
+                              className="w-20 h-20 overflow-hidden border border-white/15 bg-[#1C1C1C]"
+                           >
+                              <img src={img} alt="Review attachment" className="w-full h-full object-cover" />
+                           </button>
+                        ))}
+                     </div>
+                  )}
                </div>
             ))}
 
             {reviews.length === 0 && !isWritingReview && (
-               <div className="text-center py-10 space-y-3">
-                  <p className="text-[10px] uppercase tracking-widest text-gray-400">No reviews yet</p>
+               <div className="text-center py-10 bg-[#161616] border border-white/12 space-y-3">
+                  <p className="text-sm text-white/55">No reviews yet for this product.</p>
                   <button
+                     type="button"
                      onClick={() => setIsWritingReview(true)}
-                     className="text-[10px] font-black uppercase tracking-[0.2em] border-b border-black pb-0.5 hover:opacity-50"
+                     className="text-xs font-bold uppercase tracking-wider text-[#E53935] hover:underline"
                   >
-                     Be the First to Review
+                     Be the first to review
                   </button>
                </div>
             )}
          </div>
 
-         {/* IMAGE LIGHTBOX */}
-         {expandedImage && (
-            <div
-               className="fixed inset-0 z-[200] flex items-center justify-center bg-black/95 backdrop-blur-sm p-4 md:p-10 animate-in fade-in duration-300"
-               onClick={() => setExpandedImage(null)}
-            >
-               <button
-                  className="absolute top-6 right-6 text-white/50 hover:text-white transition-colors"
-                  onClick={() => setExpandedImage(null)}
-               >
-                  <X size={32} strokeWidth={1.5} />
-               </button>
-               <div className="relative max-w-5xl max-h-full" onClick={e => e.stopPropagation()}>
-                  <img
-                     src={expandedImage}
-                     alt="Review detail"
-                     className="w-full h-auto max-h-[85vh] object-contain shadow-2xl animate-in zoom-in-95 duration-300"
-                  />
+         <dialog
+            ref={lightboxRef}
+            closedby="any"
+            aria-label="Review photo"
+            onClose={() => setExpandedImage(null)}
+            onClick={(e) => { if (e.target === lightboxRef.current) setExpandedImage(null); }}
+            className="bg-transparent p-4 max-w-4xl w-full m-auto rounded-none"
+         >
+            {expandedImage && (
+               <div className="relative bg-[#161616] border border-white/20 overflow-hidden">
+                  <button
+                     type="button"
+                     onClick={() => setExpandedImage(null)}
+                     aria-label="Close image preview"
+                     className="absolute top-3 right-3 w-10 h-10 bg-black/75 text-white flex items-center justify-center hover:bg-[#E53935]"
+                  >
+                     <X size={18} />
+                  </button>
+                  <img src={expandedImage} alt="Review detail" className="w-full max-h-[82dvh] object-contain" />
                </div>
-            </div>
-         )}
+            )}
+         </dialog>
       </div>
    );
 }

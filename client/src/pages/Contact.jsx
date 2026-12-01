@@ -7,12 +7,9 @@ import { Send, MessageSquare } from 'lucide-react';
 import api from '../services/api';
 
 export function Contact() {
-   const { user, token } = useAuth();
+   const { token } = useAuth();
    const navigate = useNavigate();
-   const [formData, setFormData] = useState({
-      subject: '',
-      message: ''
-   });
+   const [formData, setFormData] = useState({ subject: '', message: '' });
    const [loading, setLoading] = useState(false);
    const [status, setStatus] = useState({ type: '', message: '' });
    const [myMessages, setMyMessages] = useState([]);
@@ -30,9 +27,7 @@ export function Contact() {
       setLoadingMessages(true);
       try {
          const res = await api.get('/contact/my-messages');
-         if (res.data.success) {
-            setMyMessages(res.data.data);
-         }
+         if (res.data.success) setMyMessages(res.data.data);
       } catch (error) {
          console.error('Error fetching messages:', error);
       } finally {
@@ -40,168 +35,127 @@ export function Contact() {
       }
    };
 
-   const handleInputChange = (e) => {
-      setFormData({ ...formData, [e.target.name]: e.target.value });
-   };
-
    const handleSubmit = async (e) => {
       e.preventDefault();
       setLoading(true);
       setStatus({ type: '', message: '' });
-
       try {
          const res = await api.post('/contact', formData);
-
          if (res.data.success) {
-            setStatus({ type: 'success', message: 'Message sent successfully! We\'ll get back to you soon.' });
+            setStatus({ type: 'success', message: "Message sent! We'll reply shortly." });
             setFormData({ subject: '', message: '' });
-            fetchMyMessages(); // Refresh messages
+            fetchMyMessages();
          }
       } catch (error) {
-         setStatus({
-            type: 'error',
-            message: error.response?.data?.message || 'Failed to send message. Please try again.'
-         });
+         setStatus({ type: 'error', message: error.response?.data?.message || 'Failed to send message.' });
       } finally {
          setLoading(false);
       }
    };
 
-   const getStatusColor = (status) => {
-      switch (status) {
-         case 'pending': return 'text-yellow-700';
-         case 'replied': return 'text-green-700';
-         case 'closed': return 'text-gray-500';
-         default: return 'text-gray-700';
-      }
-   };
-
    return (
-      <div className="min-h-screen bg-white pt-24 pb-40 px-10">
-         <Meta title="Contact Us | Luzzio" />
+      <div className="min-h-screen bg-[#1C1C1C] text-white py-12 px-4 sm:px-6">
+         <Meta title="Contact Us | Latest Smart" />
 
-         <div className="max-w-6xl mx-auto">
-            <h1 className="text-[32px] font-black uppercase tracking-tight mb-12 border-b-2 border-black pb-6">
-               Contact Us
-            </h1>
+         <div className="max-w-6xl mx-auto space-y-10">
+            <div className="border-b border-white/15 pb-5">
+               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E53935] mb-1">Support</p>
+               <h1 className="text-3xl font-extrabold tracking-tight">Contact Us</h1>
+            </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-               {/* Contact Form */}
-               <div>
-                  <h2 className="text-[14px] font-black uppercase tracking-widest mb-6">Send Us a Message</h2>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+               <div className="bg-[#161616] border border-white/15 p-6 sm:p-8 space-y-6">
+                  <h2 className="text-base font-extrabold uppercase tracking-wider">Send a Message</h2>
 
-                  <form onSubmit={handleSubmit} className="space-y-6">
+                  <form onSubmit={handleSubmit} className="space-y-4">
                      <Input
+                        id="contact-subject"
+                        label="Subject"
                         name="subject"
-                        placeholder="Subject"
+                        placeholder="Order inquiry, sizing help..."
                         value={formData.subject}
-                        onChange={handleInputChange}
+                        onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                         required
                         maxLength={200}
                      />
 
-                     <div>
+                     <div className="space-y-2">
+                        <label htmlFor="contact-message" className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">
+                           Message
+                        </label>
                         <textarea
+                           id="contact-message"
                            name="message"
-                           placeholder="Your Message"
+                           placeholder="How can we help?"
                            value={formData.message}
-                           onChange={handleInputChange}
+                           onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                            required
                            maxLength={2000}
-                           rows={8}
-                           className="w-full border border-black px-4 py-3 text-[13px] tracking-wider font-bold bg-white focus:outline-none focus:ring-2 focus:ring-black resize-none"
+                           rows={6}
+                           className="w-full border border-white/15 bg-[#1C1C1C] px-4 py-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-[#E53935] resize-none"
                         />
-                        <p className="text-[9px] text-gray-500 mt-2 tracking-widest">
-                           {formData.message.length}/2000 characters
-                        </p>
+                        <p className="text-[11px] text-white/45">{formData.message.length}/2000 characters</p>
                      </div>
 
                      {status.message && (
-                        <div className={`p-4 border ${status.type === 'success' ? 'border-green-700 bg-green-50' : 'border-red-700 bg-red-50'}`}>
-                           <p className={`text-[10px] font-bold tracking-widest ${status.type === 'success' ? 'text-green-700' : 'text-red-700'}`}>
-                              {status.message}
-                           </p>
+                        <div className={`p-3.5 border text-xs font-semibold ${
+                           status.type === 'success'
+                              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                              : 'border-[#E53935] bg-[#E53935]/15 text-white'
+                        }`}>
+                           {status.message}
                         </div>
                      )}
 
-                     <button
-                        type="submit"
-                        disabled={loading}
-                        className="btn-brand w-full py-4 flex items-center justify-center gap-3"
-                     >
-                        <Send size={14} />
+                     <button type="submit" disabled={loading} className="btn-brand w-full">
+                        <Send size={15} />
                         {loading ? 'Sending...' : 'Send Message'}
                      </button>
                   </form>
 
-                  {/* Contact Info */}
-                  <div className="mt-12 space-y-6 text-[11px] font-medium leading-relaxed tracking-wide">
+                  <div className="pt-6 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-white/65">
                      <div>
-                        <p className="font-black uppercase tracking-widest mb-2">Email</p>
-                        <a href="mailto:contact@luzzio.com" className="underline underline-offset-4">
-                           contact@luzzio.com
-                        </a>
+                        <p className="font-bold text-white uppercase tracking-wider mb-1">Showroom Address</p>
+                        <p>New Bus Stand, Near BOC Bank, Anuradhapura 50000</p>
                      </div>
                      <div>
-                        <p className="font-black uppercase tracking-widest mb-2">Phone</p>
-                        <a href="tel:0781423168" className="underline underline-offset-4">
-                           078 142 3168
-                        </a>
-                     </div>
-                     <div>
-                        <p className="font-black uppercase tracking-widest mb-2">Hours</p>
-                        <p>Monday - Friday: 9 AM - 6 PM GMT</p>
+                        <p className="font-bold text-white uppercase tracking-wider mb-1">Phone &amp; WhatsApp</p>
+                        <a href="tel:0764800541" className="hover:text-white underline block">076 480 0541</a>
+                        <a href="tel:0781423168" className="hover:text-white underline block">078 142 3168</a>
                      </div>
                   </div>
                </div>
 
-               {/* My Messages */}
-               <div>
-                  <h2 className="text-[14px] font-black uppercase tracking-widest mb-6 flex items-center gap-2">
-                     <MessageSquare size={16} />
+               <div className="space-y-4">
+                  <h2 className="text-base font-extrabold uppercase tracking-wider flex items-center gap-2">
+                     <MessageSquare size={17} className="text-[#E53935]" />
                      My Messages
                   </h2>
 
                   {loadingMessages ? (
-                     <div className="text-center py-12">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Loading messages...</p>
-                     </div>
+                     <p className="text-xs text-white/50 py-8">Loading messages...</p>
                   ) : myMessages.length === 0 ? (
-                     <div className="border border-black p-12 text-center">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
-                           No messages yet. Send us a message to get started!
-                        </p>
+                     <div className="bg-[#161616] border border-white/15 p-10 text-center">
+                        <p className="text-xs text-white/55">No messages yet.</p>
                      </div>
                   ) : (
-                     <div className="space-y-4 max-h-[600px] overflow-y-auto pr-4">
+                     <div className="space-y-4 max-h-[560px] overflow-y-auto pr-1">
                         {myMessages.map((msg) => (
-                           <div key={msg._id} className="border border-black p-6 space-y-3">
-                              <div className="flex justify-between items-start">
-                                 <h3 className="text-[11px] font-black uppercase tracking-tight">{msg.subject}</h3>
-                                 <span className={`text-[9px] font-bold uppercase tracking-widest ${getStatusColor(msg.status)}`}>
+                           <div key={msg._id} className="bg-[#161616] border border-white/15 p-5 space-y-3">
+                              <div className="flex justify-between items-start gap-2">
+                                 <h3 className="text-sm font-bold text-white">{msg.subject}</h3>
+                                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-white/10 text-white/80">
                                     {msg.status}
                                  </span>
                               </div>
-
-                              <p className="text-[10px] font-medium leading-relaxed text-gray-700">
-                                 {msg.message}
-                              </p>
-
+                              <p className="text-xs text-white/75 leading-relaxed">{msg.message}</p>
                               {msg.adminReply && (
-                                 <div className="bg-brand-grey border-l-4 border-black p-4 mt-4">
-                                    <p className="text-[9px] font-black uppercase tracking-widest mb-2">Admin Reply:</p>
-                                    <p className="text-[10px] font-medium leading-relaxed">
-                                       {msg.adminReply}
-                                    </p>
-                                    <p className="text-[8px] text-gray-500 mt-2 uppercase tracking-widest">
-                                       Replied on {new Date(msg.repliedAt).toLocaleDateString()}
-                                    </p>
+                                 <div className="bg-[#1C1C1C] border-l-2 border-[#E53935] p-3.5">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#E53935] mb-1">Store Reply</p>
+                                    <p className="text-xs text-white/85">{msg.adminReply}</p>
                                  </div>
                               )}
-
-                              <p className="text-[8px] text-gray-500 uppercase tracking-widest">
-                                 Sent on {new Date(msg.createdAt).toLocaleDateString()}
-                              </p>
+                              <p className="text-[10px] text-white/40">Sent {new Date(msg.createdAt).toLocaleDateString()}</p>
                            </div>
                         ))}
                      </div>

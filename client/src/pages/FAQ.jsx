@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import Meta from '../components/ui/Meta';
 import { ChevronDown, Search } from 'lucide-react';
 import api from '../services/api';
@@ -13,138 +14,108 @@ export function FAQ() {
    const categories = ['All', 'Shipping', 'Returns', 'Payment', 'Products', 'Account', 'General'];
 
    useEffect(() => {
+      const fetchFAQs = async () => {
+         setLoading(true);
+         try {
+            const res = await api.get('/faq');
+            if (res.data.success) setFaqs(res.data.data || []);
+         } catch (error) {
+            console.error('Error fetching FAQs:', error);
+         } finally {
+            setLoading(false);
+         }
+      };
       fetchFAQs();
    }, []);
 
-   const fetchFAQs = async () => {
-      setLoading(true);
-      try {
-         const res = await api.get('/faq');
-         if (res.data.success) {
-            setFaqs(res.data.data);
-         }
-      } catch (error) {
-         console.error('Error fetching FAQs:', error);
-      } finally {
-         setLoading(false);
-      }
-   };
-
-   const filteredFaqs = faqs.filter(faq => {
+   const filteredFaqs = faqs.filter((faq) => {
       const matchesCategory = selectedCategory === 'All' || faq.category === selectedCategory;
       const matchesSearch = faq.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
          faq.answer.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesCategory && matchesSearch;
    });
 
-   const toggleFaq = (id) => {
-      setOpenFaqId(openFaqId === id ? null : id);
-   };
-
    return (
-      <div className="min-h-screen bg-white pt-24 pb-40 px-10">
-         <Meta title="Frequently Asked Questions | Luzzio" />
+      <div className="min-h-screen bg-[#1C1C1C] text-white py-12 px-4 sm:px-6">
+         <Meta title="FAQ | Latest Smart" />
 
-         <div className="max-w-4xl mx-auto">
-            <h1 className="text-[32px] font-black uppercase tracking-tight mb-12 border-b-2 border-black pb-6">
-               Frequently Asked Questions
-            </h1>
-
-            {/* Search Bar */}
-            <div className="mb-12">
-               <div className="relative">
-                  <input
-                     type="text"
-                     placeholder="Search FAQs..."
-                     value={searchQuery}
-                     onChange={(e) => setSearchQuery(e.target.value)}
-                     className="w-full border border-black px-4 py-4 pl-12 text-[11px] font-medium bg-white focus:outline-none focus:ring-2 focus:ring-black"
-                  />
-                  <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-               </div>
+         <div className="max-w-4xl mx-auto space-y-8">
+            <div className="border-b border-white/15 pb-5">
+               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E53935] mb-1">Help Center</p>
+               <h1 className="text-3xl font-extrabold tracking-tight">Frequently Asked Questions</h1>
             </div>
 
-            {/* Category Filter */}
-            <div className="mb-12 flex flex-wrap gap-3">
+            <div className="relative">
+               <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40" />
+               <input
+                  type="search"
+                  aria-label="Search FAQs"
+                  placeholder="Search questions..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full min-h-[46px] bg-[#161616] border border-white/15 pl-11 pr-4 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-[#E53935]"
+               />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
                {categories.map((category) => (
                   <button
+                     type="button"
                      key={category}
                      onClick={() => setSelectedCategory(category)}
-                     className={`px-6 py-3 text-[10px] font-black uppercase tracking-widest border border-black transition-colors ${selectedCategory === category
-                        ? 'bg-black text-white'
-                        : 'bg-white text-black hover:bg-brand-grey'
-                        }`}
+                     className={`px-4 py-2 text-xs font-bold uppercase tracking-wider border transition-colors ${
+                        selectedCategory === category
+                           ? 'bg-[#E53935] text-white border-[#E53935]'
+                           : 'bg-[#161616] text-white/70 border-white/15 hover:text-white'
+                     }`}
                   >
                      {category}
                   </button>
                ))}
             </div>
 
-            {/* FAQs List */}
             {loading ? (
-               <div className="text-center py-20">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Loading FAQs...</p>
-               </div>
+               <p className="text-center py-12 text-xs text-white/45">Loading FAQs...</p>
             ) : filteredFaqs.length === 0 ? (
-               <div className="border border-black p-12 text-center">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
-                     {searchQuery ? 'No FAQs found matching your search.' : 'No FAQs available in this category.'}
-                  </p>
+               <div className="bg-[#161616] border border-white/15 p-10 text-center">
+                  <p className="text-sm text-white/55">No FAQs found matching your search.</p>
                </div>
             ) : (
-               <div className="space-y-4">
-                  {filteredFaqs.map((faq) => (
-                     <div key={faq._id} className="border border-black">
-                        <button
-                           onClick={() => toggleFaq(faq._id)}
-                           className="w-full flex justify-between items-center p-6 text-left hover:bg-brand-grey transition-colors"
-                        >
-                           <div className="flex-1 pr-4">
-                              <div className="flex items-center gap-3 mb-2">
-                                 <span className="text-[8px] font-black uppercase tracking-widest px-2 py-1 bg-black text-white">
+               <div className="divide-y divide-white/10 border border-white/15 bg-[#161616]">
+                  {filteredFaqs.map((faq) => {
+                     const isOpen = openFaqId === faq._id;
+                     return (
+                        <div key={faq._id}>
+                           <button
+                              type="button"
+                              aria-expanded={isOpen}
+                              onClick={() => setOpenFaqId(isOpen ? null : faq._id)}
+                              className="w-full flex justify-between items-center p-5 text-left hover:bg-white/[0.03] transition-colors gap-4"
+                           >
+                              <div>
+                                 <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-[#1C1C1C] border border-white/10 text-[#E53935] mb-1.5">
                                     {faq.category}
                                  </span>
+                                 <h2 className="text-sm font-bold text-white">{faq.question}</h2>
                               </div>
-                              <h3 className="text-[11px] font-black uppercase tracking-tight">
-                                 {faq.question}
-                              </h3>
-                           </div>
-                           <ChevronDown
-                              size={16}
-                              className={`transition-transform duration-300 ${openFaqId === faq._id ? 'rotate-180' : ''
-                                 }`}
-                           />
-                        </button>
+                              <ChevronDown size={17} className={`shrink-0 text-white/55 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                           </button>
 
-                        <div
-                           className={`overflow-hidden transition-all duration-300 ${openFaqId === faq._id ? 'max-h-[500px]' : 'max-h-0'
-                              }`}
-                        >
-                           <div className="p-6 pt-0 border-t border-black bg-brand-grey">
-                              <p className="text-[11px] font-medium leading-relaxed tracking-wide">
+                           {isOpen && (
+                              <div className="px-5 pb-5 pt-3 border-t border-white/10 text-sm text-white/75 leading-relaxed bg-[#1C1C1C]">
                                  {faq.answer}
-                              </p>
-                           </div>
+                              </div>
+                           )}
                         </div>
-                     </div>
-                  ))}
+                     );
+                  })}
                </div>
             )}
 
-            {/* Still Have Questions */}
-            <div className="mt-16 border-2 border-black p-12 text-center bg-brand-grey">
-               <h2 className="text-[14px] font-black uppercase tracking-widest mb-4">
-                  Still Have Questions?
-               </h2>
-               <p className="text-[11px] font-medium mb-6 tracking-wide">
-                  Can't find what you're looking for? Our customer service team is here to help.
-               </p>
-               <a
-                  href="/contact"
-                  className="inline-block btn-brand px-12 py-4"
-               >
-                  Contact Us
-               </a>
+            <div className="bg-[#161616] border border-white/15 p-8 text-center space-y-4">
+               <h2 className="text-lg font-extrabold">Still have questions?</h2>
+               <p className="text-xs text-white/60">Reach our showroom or online support team directly.</p>
+               <Link to="/contact" className="btn-brand inline-flex">Contact Us</Link>
             </div>
          </div>
       </div>

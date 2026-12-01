@@ -1,166 +1,199 @@
 import { Link } from 'react-router-dom';
-import { Button } from '../components/ui/Button';
-import { Trash2, Minus, Plus, ShoppingBag, ArrowRight } from 'lucide-react';
+import { Trash2, Minus, Plus, ArrowRight, Truck, ShoppingBag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import Meta from '../components/ui/Meta';
 import { KokoWidget } from '../components/ui/KokoWidget';
-
+import { getProductFallbackImage } from '../utils/colorSwatch';
 
 export function Cart() {
    const { cart, removeFromCart, updateQuantity, loading } = useCart();
 
-   const validItems = cart.filter(item => item && item.product);
+   const validItems = cart.filter((item) => item && item.product);
 
    const subtotal = validItems.reduce((acc, item) => {
-      const price = (item.product?.salePrice > 0) ? item.product.salePrice : (item.product?.price || 0);
-      return acc + (price * item.quantity);
+      const price = item.product?.salePrice > 0 ? item.product.salePrice : item.product?.price || 0;
+      return acc + price * item.quantity;
    }, 0);
 
-   const shippingPrice = subtotal >= 10000 ? 0 : 390;
+   const freeThreshold = 10000;
+   const shippingPrice = subtotal >= freeThreshold ? 0 : 390;
    const totalPrice = subtotal + shippingPrice;
+   const remaining = Math.max(0, freeThreshold - subtotal);
 
-   if (loading) return <div className="min-h-screen flex items-center justify-center text-small-brand animate-pulse">Syncing Shopping Bag...</div>;
-
-   if (cart.length === 0) {
+   if (loading) {
       return (
-         <div className="min-h-screen bg-white pt-40 pb-24 px-10 text-center flex flex-col items-center">
-            <Meta title="Shopping Bag | Luzzio" />
-            <h1 className="text-[8vw] font-black uppercase tracking-tighter leading-none mb-10">Your Bag is Empty</h1>
-            <p className="text-small-brand text-gray-400 max-w-sm mb-12">
-               Your bag contains no items. Explore the collection to begin your selection.
-            </p>
+         <div className="min-h-screen bg-[#1C1C1C] text-white flex items-center justify-center">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/50 animate-pulse">Loading Bag...</p>
+         </div>
+      );
+   }
+
+   if (validItems.length === 0) {
+      return (
+         <div className="min-h-screen bg-[#1C1C1C] text-white flex flex-col items-center justify-center px-6 py-24 text-center space-y-6">
+            <Meta title="Shopping Bag | Latest Smart" />
+            <div className="w-16 h-16 bg-[#161616] border border-white/15 flex items-center justify-center text-white/35">
+               <ShoppingBag size={28} />
+            </div>
+            <div className="space-y-2">
+               <h1 className="text-3xl font-extrabold tracking-tight">Your bag is empty</h1>
+               <p className="text-sm text-white/55 max-w-sm">Explore our catalog to add items to your shopping bag.</p>
+            </div>
             <Link to="/products" className="btn-brand">
-               Explore Collection
+               Shop Collection <ArrowRight size={15} />
             </Link>
          </div>
       );
    }
 
    return (
-      <div className="min-h-screen bg-white pt-24 pb-40 px-4 md:px-10">
-         <Meta title="Shopping Bag | Luzzio" />
+      <div className="min-h-screen bg-[#1C1C1C] text-white py-10 sm:py-14 px-4 sm:px-6">
+         <Meta title="Shopping Bag | Latest Smart" />
 
-         <div className="max-w-[1920px] mx-auto">
-            <div className="flex flex-col items-center mb-24">
-               <h1 className="text-[8vw] font-black uppercase tracking-tighter leading-none">Shopping Bag</h1>
-               <div className="mt-4 flex items-center gap-4 text-small-brand">
-                  <span>{validItems.length} Items</span>
-                  <span className="text-gray-300">/</span>
-                  <span className="text-black font-black">Archive Selection</span>
+         <div className="max-w-7xl mx-auto">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-5 mb-8 border-b border-white/15">
+               <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E53935] mb-1">Review</p>
+                  <h1 className="text-3xl font-extrabold tracking-tight">Shopping Bag</h1>
                </div>
+               <p className="text-xs font-semibold text-white/55">
+                  {validItems.reduce((a, i) => a + i.quantity, 0)} items
+               </p>
             </div>
 
-            <div className="flex flex-col lg:flex-row gap-20">
-               {/* Cart Items */}
-               <div className="flex-1 space-y-1">
-                  {validItems.map((item, index) => (
-                     <div key={`${item.product?._id || index}-${item.size}-${index}`} className="flex gap-4 md:gap-10 py-6 md:py-10 border-t border-black last:border-b">
-                        <Link to={`/products/${item.product?._id}`} className="w-24 md:w-32 aspect-[3/4] bg-brand-grey shrink-0 overflow-hidden hover:opacity-80 transition-opacity">
-                           <img
-                              src={item.product?.images?.[0] || 'https://placehold.co/300x400/F6F6F6/000000'}
-                              alt={item.product?.name}
-                              className="w-full h-full object-cover grayscale-[20%]"
-                           />
-                        </Link>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+               {/* Items */}
+               <div className="lg:col-span-8 divide-y divide-white/10 border border-white/15 bg-[#161616]">
+                  {validItems.map((item, index) => {
+                     const unitPrice = item.product?.salePrice > 0 ? item.product.salePrice : item.product?.price || 0;
+                     const imgSrc = item.product?.images?.[0] || getProductFallbackImage(item.product);
+                     return (
+                        <div
+                           key={`${item.product?._id || index}-${item.size}-${item.color}-${index}`}
+                           className="p-4 sm:p-5 flex gap-4 sm:gap-6"
+                        >
+                           <Link
+                              to={`/products/${item.product?._id}`}
+                              className="w-24 sm:w-28 aspect-[3/4] bg-[#222222] border border-white/10 shrink-0 overflow-hidden"
+                           >
+                              <img
+                                 src={imgSrc}
+                                 alt={item.product?.name}
+                                 onError={(e) => { e.currentTarget.src = getProductFallbackImage(item.product); }}
+                                 className="w-full h-full object-cover"
+                              />
+                           </Link>
 
-                        <div className="flex-1 flex flex-col justify-between py-2">
-                           <div className="flex justify-between items-start">
-                              <div className="space-y-2 md:space-y-4">
-                                 <Link to={`/products/${item.product?._id}`}>
-                                    <h3 className="text-sm md:text-xl font-black uppercase tracking-tight leading-tight hover:underline">{item.product?.name}</h3>
-                                 </Link>
-                                 <div className="flex flex-col md:flex-row gap-2 md:gap-8 text-[9px] md:text-[10px] font-bold uppercase tracking-widest text-gray-400">
-                                    <p>Size: <span className="text-black">{item.size}</span></p>
-                                    <p>Color: <span className="text-black capitalize">{item.color || 'Noir'}</span></p>
+                           <div className="flex-1 min-w-0 flex flex-col justify-between">
+                              <div className="flex justify-between items-start gap-3">
+                                 <div className="min-w-0 space-y-1">
+                                    <Link to={`/products/${item.product?._id}`}>
+                                       <h2 className="text-sm sm:text-base font-bold text-white hover:underline line-clamp-2">
+                                          {item.product?.name}
+                                       </h2>
+                                    </Link>
+                                    <p className="text-xs text-white/55">
+                                       Size: <span className="text-white font-semibold">{item.size}</span> · Color: <span className="text-white font-semibold capitalize">{item.color || 'Black'}</span>
+                                    </p>
+                                 </div>
+                                 <button
+                                    type="button"
+                                    aria-label={`Remove ${item.product?.name}`}
+                                    onClick={() => removeFromCart(item.product?._id, item.size, item.color)}
+                                    className="p-2 text-white/40 hover:text-[#E53935] transition-colors shrink-0"
+                                 >
+                                    <Trash2 size={17} />
+                                 </button>
+                              </div>
+
+                              <div className="flex items-center justify-between gap-4 pt-4">
+                                 <div className="inline-flex items-center border border-white/15 bg-[#1C1C1C]">
+                                    <button
+                                       type="button"
+                                       aria-label="Decrease quantity"
+                                       onClick={() => updateQuantity(item.product?._id, item.size, item.color, Math.max(1, item.quantity - 1))}
+                                       className="w-10 h-10 flex items-center justify-center text-white/75 hover:text-white"
+                                    >
+                                       <Minus size={13} />
+                                    </button>
+                                    <span className="w-9 text-center text-xs font-bold tabular-nums">{item.quantity}</span>
+                                    <button
+                                       type="button"
+                                       aria-label="Increase quantity"
+                                       onClick={() => updateQuantity(item.product?._id, item.size, item.color, item.quantity + 1)}
+                                       className="w-10 h-10 flex items-center justify-center text-white/75 hover:text-white"
+                                    >
+                                       <Plus size={13} />
+                                    </button>
+                                 </div>
+
+                                 <div className="text-right">
+                                    <p className="text-sm sm:text-base font-extrabold text-white tabular-nums">
+                                       LKR {(unitPrice * item.quantity).toLocaleString()}
+                                    </p>
+                                    {item.product?.salePrice > 0 && (
+                                       <p className="text-xs text-white/40 line-through tabular-nums">
+                                          LKR {(item.product.price * item.quantity).toLocaleString()}
+                                       </p>
+                                    )}
                                  </div>
                               </div>
-                              <button
-                                 onClick={() => removeFromCart(item.product?._id, item.size, item.color)}
-                                 className="text-black hover:opacity-50 transition-opacity"
-                              >
-                                 <Trash2 size={18} strokeWidth={1.5} />
-                              </button>
-                           </div>
-
-                           <div className="flex justify-between items-end">
-                              <div className="flex items-center border border-black scale-90 md:scale-100 origin-left">
-                                 <button
-                                    onClick={() => updateQuantity(item.product?._id, item.size, item.color, Math.max(1, item.quantity - 1))}
-                                    className="p-2 md:p-3 hover:bg-black hover:text-white transition-all border-r border-black"
-                                 >
-                                    <Minus size={10} />
-                                 </button>
-                                 <span className="px-4 md:px-6 text-[10px] md:text-[11px] font-black">{item.quantity}</span>
-                                 <button
-                                    onClick={() => updateQuantity(item.product?._id, item.size, item.color, item.quantity + 1)}
-                                    className="p-2 md:p-3 hover:bg-black hover:text-white transition-all border-l border-black"
-                                 >
-                                    <Plus size={10} />
-                                 </button>
-                              </div>
-                              <div className="flex flex-col items-end">
-                                 {item.product?.salePrice > 0 ? (
-                                    <>
-                                       <p className="text-sm md:text-xl font-black text-black">LKR {(item.product.salePrice * item.quantity).toLocaleString()}.00</p>
-                                       <p className="text-[10px] md:text-xs font-bold text-gray-400 line-through opacity-50">LKR {(item.product.price * item.quantity).toLocaleString()}.00</p>
-                                    </>
-                                 ) : (
-                                    <p className="text-sm md:text-xl font-black">LKR {((item.product?.price || 0) * item.quantity).toLocaleString()}.00</p>
-                                 )}
-                              </div>
                            </div>
                         </div>
-                     </div>
-                  ))}
+                     );
+                  })}
                </div>
 
-               {/* Summary */}
-               <div className="lg:w-[450px] space-y-12">
-                  <div className="p-10 bg-brand-grey space-y-10">
-                     <p className="text-small-brand font-black">Order Summary</p>
+               {/* Summary Box */}
+               <div className="lg:col-span-4">
+                  <div className="bg-[#161616] border border-white/15 p-6 space-y-6 lg:sticky lg:top-24">
+                     <h2 className="text-xs font-extrabold uppercase tracking-[0.16em] text-white border-b border-white/10 pb-3">
+                        Order Summary
+                     </h2>
 
-                     <div className="space-y-4 text-[11px] font-bold uppercase tracking-widest">
-                        <div className="flex justify-between">
-                           <span className="text-gray-400">Subtotal</span>
-                           <span>LKR {subtotal.toLocaleString()}.00</span>
+                     <div className="p-3.5 bg-[#1C1C1C] border border-white/10 space-y-2">
+                        <div className="flex items-center gap-2 text-xs text-white/80">
+                           <Truck size={15} className="text-[#E53935] shrink-0" />
+                           <span>
+                              {remaining === 0
+                                 ? 'Free islandwide delivery unlocked!'
+                                 : `Add LKR ${remaining.toLocaleString()} for free delivery`}
+                           </span>
                         </div>
-                        <div className="flex flex-col">
-                           <div className="flex justify-between">
-                              <span className="text-gray-400">Shipping (Standard)</span>
-                              <span className={shippingPrice === 0 ? "text-green-600 font-black" : "text-black"}>
-                                 {shippingPrice === 0 ? "FREE" : `LKR ${shippingPrice.toLocaleString()}.00`}
-                              </span>
-                           </div>
-                           {shippingPrice > 0 && (
-                              <p className="text-[9px] text-black/40 font-bold lowercase tracking-widest mt-1 text-right">
-                                 Spend LKR {(10000 - subtotal).toLocaleString()}.00 more for FREE delivery
-                              </p>
-                           )}
+                        <div className="h-1 w-full bg-white/10 overflow-hidden">
+                           <div
+                              className="h-full bg-[#E53935] transition-all duration-300"
+                              style={{ width: `${Math.min(100, (subtotal / freeThreshold) * 100)}%` }}
+                           />
                         </div>
-                        <div className="border-t border-black pt-6 flex justify-between text-lg font-black tracking-tighter">
-                           <span>LKR {totalPrice.toLocaleString()}.00</span>
-                        </div>
-                        <KokoWidget price={totalPrice} className="pt-4 justify-end" />
                      </div>
 
+                     <div className="space-y-3 text-sm">
+                        <div className="flex justify-between text-white/65">
+                           <span>Subtotal</span>
+                           <span className="font-semibold text-white">LKR {subtotal.toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between text-white/65">
+                           <span>Delivery (Standard)</span>
+                           <span className={shippingPrice === 0 ? 'text-emerald-400 font-bold' : 'font-semibold text-white'}>
+                              {shippingPrice === 0 ? 'FREE' : `LKR ${shippingPrice.toLocaleString()}`}
+                           </span>
+                        </div>
+                        <div className="border-t border-white/10 pt-4 flex justify-between items-baseline">
+                           <span className="text-sm font-bold text-white">Total</span>
+                           <span className="text-2xl font-extrabold text-white tabular-nums">LKR {totalPrice.toLocaleString()}</span>
+                        </div>
+                        <KokoWidget price={totalPrice} className="pt-1" />
+                     </div>
 
-                     <div className="space-y-4">
-                        <Link to="/checkout" className="btn-brand w-full flex justify-between items-center group">
-                           <span>Checkout</span>
-                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                     <div className="space-y-2.5">
+                        <Link to="/checkout" className="btn-brand w-full min-h-[50px]">
+                           Proceed to Checkout <ArrowRight size={15} />
                         </Link>
-                        <p className="text-[9px] text-gray-400 text-center uppercase tracking-widest">
-                           Safe & Secure Checkout Guaranteed.
-                        </p>
+                        <Link to="/products" className="btn-brand-outline w-full min-h-[44px]">
+                           Continue Shopping
+                        </Link>
                      </div>
-                  </div>
-
-                  <div className="space-y-6 px-4">
-                     <p className="text-small-brand">Dedicated Client Services</p>
-                     <p className="text-[11px] text-gray-500 leading-relaxed uppercase tracking-widest font-medium">
-                        Our experts are available to guide you through your selection and answer any questions regarding size, fit, or composition.
-                     </p>
-                     <button className="text-small-brand border-b border-black pb-1">Contact Us</button>
                   </div>
                </div>
             </div>

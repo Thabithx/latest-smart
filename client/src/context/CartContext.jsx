@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import { useAuth } from './AuthContext';
 import * as metaPixel from '../utils/metaPixel';
@@ -10,18 +10,20 @@ export const useCart = () => useContext(CartContext);
 export const CartProvider = ({ children }) => {
    const [cart, setCart] = useState([]);
    const [loading, setLoading] = useState(true);
+   const [isCartOpen, setIsCartOpen] = useState(false);
+   const [lastAddedItem, setLastAddedItem] = useState(null);
    const { token } = useAuth();
    const debounceTimer = React.useRef(null);
+
+   const openCart = useCallback(() => setIsCartOpen(true), []);
+   const closeCart = useCallback(() => setIsCartOpen(false), []);
 
    const fetchCart = async () => {
       if (token) {
          try {
-            // First, check if there's a local cart to sync
             const localCart = JSON.parse(localStorage.getItem('cart')) || [];
 
             if (localCart.length > 0) {
-               // Sync local items to server one by one (or potentially add a bulk sync endpoint)
-               // For now, we'll iterate to ensure consistency with existing logic
                for (const item of localCart) {
                   await api.post('/cart', {
                      productId: item.product._id,
@@ -30,7 +32,6 @@ export const CartProvider = ({ children }) => {
                      color: item.color
                   });
                }
-               // Clear local storage after successful sync
                localStorage.removeItem('cart');
             }
 
@@ -54,10 +55,10 @@ export const CartProvider = ({ children }) => {
       fetchCart();
    }, [token]);
 
-   const addToCart = async (product, quantity, size, color) => {
+   const addToCart = async (product, quantity, size, color, options = {}) => {
+      const { openDrawer = false } = options;
       if (token) {
          try {
-            // Track Meta Pixel Event
             metaPixel.addToCart(product, quantity, size, color);
 
             const res = await api.post('/cart', {
@@ -68,11 +69,12 @@ export const CartProvider = ({ children }) => {
             });
             const items = (res.data.data.items || []).filter(item => item.product !== null);
             setCart(items);
+            setLastAddedItem({ product, quantity, size, color, at: Date.now() });
+            if (openDrawer) setIsCartOpen(true);
          } catch (err) {
             console.error('Error adding to cart:', err);
          }
       } else {
-         // Track Meta Pixel Event
          metaPixel.addToCart(product, quantity, size, color);
 
          const localCart = (JSON.parse(localStorage.getItem('cart')) || []).filter(item => item.product !== null);
@@ -84,6 +86,8 @@ export const CartProvider = ({ children }) => {
          }
          setCart([...localCart]);
          localStorage.setItem('cart', JSON.stringify(localCart));
+         setLastAddedItem({ product, quantity, size, color, at: Date.now() });
+         if (openDrawer) setIsCartOpen(true);
       }
    };
 
@@ -105,7 +109,6 @@ export const CartProvider = ({ children }) => {
    };
 
    const updateQuantity = async (productId, size, color, quantity) => {
-      // 1. Instant Optimistic Update for UI Smoothness
       const previousCart = [...cart];
       const updatedCart = cart.map(item =>
          item.product && (item.product._id === productId && item.size === size && item.color === color)
@@ -115,13 +118,11 @@ export const CartProvider = ({ children }) => {
 
       setCart(updatedCart);
 
-      // 2. Local Storage Sync (Instant)
       if (!token) {
          localStorage.setItem('cart', JSON.stringify(updatedCart));
-         return; // Guests don't need backend sync
+         return;
       }
 
-      // 3. Debounced Backend Sync (Accuracy & Reliability)
       if (debounceTimer.current) clearTimeout(debounceTimer.current);
 
       debounceTimer.current = setTimeout(async () => {
@@ -136,10 +137,9 @@ export const CartProvider = ({ children }) => {
             setCart(items);
          } catch (err) {
             console.error('Error syncing cart quantity:', err);
-            // Rollback to previous known good state on critical failure
             setCart(previousCart);
          }
-      }, 500); // 500ms delay to catch rapid clicks
+      }, 500);
    };
 
    const clearCart = async () => {
@@ -156,7 +156,18 @@ export const CartProvider = ({ children }) => {
    };
 
    return (
-      <CartContext.Provider value={{ cart, loading, addToCart, removeFromCart, updateQuantity, clearCart }}>
+      <CartContext.Provider value={{
+         cart,
+         loading,
+         addToCart,
+         removeFromCart,
+         updateQuantity,
+         clearCart,
+         isCartOpen,
+         openCart,
+         closeCart,
+         lastAddedItem
+      }}>
          {children}
       </CartContext.Provider>
    );

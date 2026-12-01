@@ -1,39 +1,79 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ShoppingBag, User, Search, Menu, LogOut, X, ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
-import { cn } from '../../utils/cn';
 import { NotificationBell } from '../NotificationBell';
+import { BrandMark } from '../ui/BrandMark';
+import { getProductFallbackImage } from '../../utils/colorSwatch';
 import api from '../../services/api';
 
 export function Navbar() {
-   const [isMenuOpen, setIsMenuOpen] = useState(false);
    const [isSearchOpen, setIsSearchOpen] = useState(false);
    const [searchQuery, setSearchQuery] = useState('');
-   const [recommendations, setRecommendations] = useState({ products: [], categories: [] });
+   const [allProducts, setAllProducts] = useState([]);
+   const [categories, setCategories] = useState([]);
    const [loadingRecs, setLoadingRecs] = useState(false);
-   const { cart } = useCart();
+
+   const { cart, openCart, lastAddedItem } = useCart();
    const { user, logout } = useAuth();
    const navigate = useNavigate();
 
+   const drawerRef = useRef(null);
+   const drawerScrollerRef = useRef(null);
+   const drawerSheetRef = useRef(null);
+   const searchDialogRef = useRef(null);
+   const searchInputRef = useRef(null);
+   const [drawerOpen, setDrawerOpen] = useState(false);
+   const [bagBump, setBagBump] = useState(false);
+
+   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
+
+   // Load categories once for live navigation links
    useEffect(() => {
-      if (isSearchOpen) {
-         fetchRecommendations();
+      api.get('/categories')
+         .then((res) => setCategories(res.data?.data || []))
+         .catch(() => {});
+   }, []);
+
+   useEffect(() => {
+      if (lastAddedItem) {
+         setBagBump(true);
+         const t = setTimeout(() => setBagBump(false), 400);
+         return () => clearTimeout(t);
       }
-   }, [isSearchOpen]);
+   }, [lastAddedItem]);
+
+   // Search dialog
+   useEffect(() => {
+      const dialog = searchDialogRef.current;
+      if (!dialog) return;
+      if (isSearchOpen && !dialog.open) {
+         dialog.showModal();
+         setTimeout(() => searchInputRef.current?.focus(), 40);
+         if (allProducts.length === 0) fetchRecommendations();
+      } else if (!isSearchOpen && dialog.open) {
+         dialog.close();
+      }
+   }, [isSearchOpen, allProducts.length]);
+
+   useEffect(() => {
+      const dialog = searchDialogRef.current;
+      if (!dialog) return;
+      const onClose = () => setIsSearchOpen(false);
+      dialog.addEventListener('close', onClose);
+      return () => dialog.removeEventListener('close', onClose);
+   }, []);
 
    const fetchRecommendations = async () => {
       setLoadingRecs(true);
       try {
          const [prodRes, catRes] = await Promise.all([
-            api.get('/products?limit=4'),
+            api.get('/products?limit=100'),
             api.get('/categories')
          ]);
-         setRecommendations({
-            products: prodRes.data.data.slice(0, 4),
-            categories: catRes.data.data
-         });
+         setAllProducts(prodRes.data.data || []);
+         setCategories(catRes.data.data || []);
       } catch (err) {
          console.error('Error fetching search recommendations:', err);
       } finally {
@@ -41,227 +81,397 @@ export function Navbar() {
       }
    };
 
-   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
+   // Native <dialog> Swipe Navigation Drawer
+   useEffect(() => {
+      const drawer = drawerRef.current;
+      const scroller = drawerScrollerRef.current;
+      const sheet = drawerSheetRef.current;
+      if (!drawer || !scroller || !sheet) return;
 
-   const handleLogout = () => {
-      logout();
-      navigate('/login');
+      const visibleThreshold = Math.max(0.01, 1 / (window.innerWidth || 375));
+      const observer = new IntersectionObserver(
+         (entries) => {
+            const entry = entries[entries.length - 1];
+            if (!entry) return;
+            if (entry.intersectionRatio < visibleThreshold && drawer.open) {
+               drawer.close();
+               setDrawerOpen(false);
+            } else if (entry.intersectionRatio >= 0.99) {
+               setDrawerOpen(true);
+            }
+         },
+         { root: drawer, threshold: [visibleThreshold, 1] }
+      );
+      observer.observe(sheet);
+
+      let removeScrollFallback = null;
+      if (!CSS.supports('animation-timeline: scroll()')) {
+         const onScroll = () => {
+            const width = sheet.offsetWidth || 300;
+            const ratio = Math.max(0, Math.min(1, 1 - scroller.scrollLeft / width));
+            drawer.style.setProperty('--drawer-backdrop', String(ratio));
+         };
+         scroller.addEventListener('scroll', onScroll, { passive: true });
+         removeScrollFallback = () => scroller.removeEventListener('scroll', onScroll);
+      }
+
+      const onCancel = (e) => {
+         if (e.cancelable) {
+            e.preventDefault();
+            closeDrawer();
+         }
+      };
+      drawer.addEventListener('cancel', onCancel);
+
+      return () => {
+         observer.disconnect();
+         removeScrollFallback?.();
+         drawer.removeEventListener('cancel', onCancel);
+      };
+   }, []);
+
+   const openDrawer = async () => {
+      const drawer = drawerRef.current;
+      const scroller = drawerScrollerRef.current;
+      if (!drawer || !scroller) return;
+
+      drawer.showModal();
+      setDrawerOpen(true);
+
+      if (!CSS.supports('scroll-initial-target', 'nearest')) {
+         scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'instant' });
+         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      }
+      scroller.scrollTo({ left: 0, behavior: 'auto' });
    };
 
-   const handleSearch = (e) => {
-      e.preventDefault();
-      if (searchQuery.trim()) {
-         navigate(`/products?search=${searchQuery}`);
-         setIsSearchOpen(false);
+   const closeDrawer = () => {
+      const scroller = drawerScrollerRef.current;
+      if (scroller) {
+         scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'auto' });
+      } else {
+         drawerRef.current?.close();
+         setDrawerOpen(false);
       }
    };
 
+   const handleLogout = () => {
+      logout();
+      closeDrawer();
+      navigate('/login');
+   };
+
+   const handleSearchSubmit = (e) => {
+      e.preventDefault();
+      const q = searchQuery.trim();
+      setIsSearchOpen(false);
+      navigate(q ? `/products?search=${encodeURIComponent(q)}` : '/products');
+   };
+
+   const filteredProducts = searchQuery.trim()
+      ? allProducts.filter((p) =>
+           p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+           p.description?.toLowerCase().includes(searchQuery.toLowerCase())
+        ).slice(0, 4)
+      : allProducts.slice(0, 4);
+
+   const topCategories = categories.slice(0, 4).map((c) => ({
+      label: c.name,
+      to: `/products?category=${encodeURIComponent(c.name.toLowerCase())}`,
+      accent: c.name.toLowerCase() === 'sale'
+   }));
+
+   const navLinks = [
+      { label: 'Shop All', to: '/products' },
+      ...topCategories,
+      { label: 'Showroom', to: '/#showroom' }
+   ];
+
    return (
-      <nav className={cn(
-         "fixed left-0 right-0 border-b border-black bg-white transition-all duration-300",
-         isMenuOpen ? "z-[400] top-0" : "z-[100] top-[28px] md:top-8"
-      )}>
-         <div className="max-w-[1920px] mx-auto px-4 md:px-10 h-14 md:h-12 flex items-center justify-between">
-            {/* Left: Navigation Pages & Mobile Toggle */}
-            <div className="flex-1 flex items-center min-w-0">
-               {/* Mobile Menu Toggle */}
-               <button className="lg:hidden p-1 mr-4" onClick={() => setIsMenuOpen(true)}>
-                  <Menu size={20} />
-               </button>
-
-               {/* Desktop Navigation */}
-               <div className="hidden lg:flex items-center space-x-6">
-                  <Link to="/contact" className="text-[10px] font-black uppercase tracking-widest text-black hover:opacity-50 transition-opacity whitespace-nowrap">Contact</Link>
-                  <Link to="/faq" className="text-[10px] font-black uppercase tracking-widest text-black hover:opacity-50 transition-opacity whitespace-nowrap">FAQ</Link>
-                  <Link to="/shipping-policy" className="text-[10px] font-black uppercase tracking-widest text-black hover:opacity-50 transition-opacity whitespace-nowrap">Shipping</Link>
-                  <Link to="/return-policy" className="text-[10px] font-black uppercase tracking-widest text-black hover:opacity-50 transition-opacity whitespace-nowrap">Returns</Link>
-
-                  {/* Overflow Dropdown */}
-                  <div className="relative group flex items-center h-full">
-                     <button className="text-[10px] font-black uppercase tracking-widest text-black group-hover:opacity-50 transition-opacity whitespace-nowrap flex items-center gap-1">
-                        More +
-                     </button>
-                     <div className="absolute top-full left-0 w-48 bg-white border border-black opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[200] py-2 shadow-xl translate-y-2 group-hover:translate-y-0">
-                        <Link to="/exchange-policy" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-black hover:bg-black hover:text-white transition-colors">Exchange</Link>
-                        <Link to="/refund-policy" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-black hover:bg-black hover:text-white transition-colors">Refund</Link>
-                        <Link to="/privacy-policy" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-black hover:bg-black hover:text-white transition-colors">Privacy</Link>
-                     </div>
-                  </div>
-               </div>
-            </div>
-
-            {/* Center: Branding */}
-            <div className="flex-none flex justify-center px-4">
-               <Link
-                  to="/"
-                  className="text-xl md:text-2xl font-black uppercase tracking-[0.4em] text-black whitespace-nowrap"
-               >
-                  Luzzio
-               </Link>
-            </div>
-
-            {/* Right: Tools & Bag */}
-            <div className="flex-1 flex items-center justify-end space-x-6 md:space-x-8 min-w-0">
-               <div className="hidden md:flex items-center space-x-8">
-                  <Link to={user?.role === 'admin' ? '/admin' : '/profile'} className="flex items-center text-[10px] font-black uppercase tracking-widest text-black hover:opacity-50">
-                     <User size={16} strokeWidth={2} />
-                  </Link>
-               </div>
-
-               <div className="flex items-center gap-4">
+      <>
+         <header className="sticky top-0 z-[90] bg-[#1C1C1C]/95 backdrop-blur-sm border-b border-white/15">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+               {/* Left: Mobile Menu + Desktop Links */}
+               <div className="flex-1 flex items-center min-w-0">
                   <button
-                     onClick={() => setIsSearchOpen(true)}
-                     className="p-1 hover:opacity-50 transition-opacity"
+                     type="button"
+                     onClick={openDrawer}
+                     aria-label="Open menu"
+                     aria-expanded={drawerOpen}
+                     aria-controls="latest-smart-drawer"
+                     className="lg:hidden min-h-[40px] px-2.5 -ml-2 border border-white/15 bg-[#161616] flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white hover:border-white/40 transition-colors"
                   >
-                     <Search size={18} strokeWidth={1.5} />
+                     <Menu size={17} />
+                     <span className="hidden xs:inline">Menu</span>
                   </button>
-                  <NotificationBell />
-                  <Link to="/cart" className="p-1 hover:opacity-50 transition-opacity relative">
-                     <ShoppingBag size={18} strokeWidth={1.5} />
-                     {cartCount > 0 && (
-                        <span className="absolute -top-1 -right-1 text-[8px] font-black w-4 h-4 flex items-center justify-center bg-black text-white rounded-full">
-                           {cartCount}
-                        </span>
-                     )}
+
+                  <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-5">
+                     {navLinks.map((item) => (
+                        <Link
+                           key={item.label}
+                           to={item.to}
+                           className={
+                              item.accent
+                                 ? 'text-xs font-bold uppercase tracking-[0.12em] text-[#E53935] hover:text-white transition-colors whitespace-nowrap'
+                                 : 'text-xs font-semibold uppercase tracking-[0.12em] text-white/75 hover:text-white transition-colors whitespace-nowrap'
+                           }
+                        >
+                           {item.label}
+                        </Link>
+                     ))}
+                  </nav>
+               </div>
+
+               {/* Center: Brand Wordmark */}
+               <div className="flex-none flex justify-center">
+                  <Link to="/" className="text-base sm:text-lg md:text-xl whitespace-nowrap">
+                     <BrandMark />
                   </Link>
                </div>
-            </div>
-         </div>
 
-         {/* SEARCH OVERLAY */}
-         {isSearchOpen && (
-            <div className="absolute inset-x-0 top-0 h-14 md:h-12 bg-white flex items-center px-4 md:px-10 z-[120] border-b border-black animate-in fade-in slide-in-from-top duration-300">
-               <form onSubmit={handleSearch} className="flex-1 flex items-center gap-4">
-                  <Search size={18} className="text-black/30" />
+               {/* Right: Search, Account, Notifications, Bag */}
+               <div className="flex-1 flex items-center justify-end gap-1.5 sm:gap-2 min-w-0">
+                  <button
+                     type="button"
+                     onClick={() => setIsSearchOpen(true)}
+                     aria-label="Search products"
+                     className="min-h-[40px] px-2.5 sm:px-3 border border-white/15 bg-[#161616] flex items-center gap-1.5 text-xs font-semibold text-white/85 hover:text-white hover:border-white/35 transition-colors"
+                  >
+                     <Search size={15} />
+                     <span className="hidden sm:inline">Search</span>
+                  </button>
+
+                  <Link
+                     to={user?.role === 'admin' ? '/admin' : '/profile'}
+                     aria-label={user ? 'Account' : 'Sign in'}
+                     className="hidden sm:flex min-h-[40px] px-3 border border-white/15 bg-[#161616] items-center gap-1.5 text-xs font-semibold text-white/85 hover:text-white hover:border-white/35 transition-colors"
+                  >
+                     <User size={15} />
+                     <span className="hidden md:inline">{user ? 'Account' : 'Sign In'}</span>
+                  </Link>
+
+                  <NotificationBell />
+
+                  <button
+                     type="button"
+                     onClick={openCart}
+                     aria-label={`Shopping bag, ${cartCount} items`}
+                     className={`min-h-[40px] px-3 border border-white/15 bg-[#161616] hover:border-[#E53935] flex items-center gap-2 text-xs font-bold text-white transition-transform ${bagBump ? 'scale-105 border-[#E53935]' : 'scale-100'}`}
+                  >
+                     <ShoppingBag size={15} />
+                     <span className="hidden sm:inline">Bag</span>
+                     <span className="min-w-[20px] h-5 px-1 bg-[#E53935] text-white text-[11px] font-extrabold flex items-center justify-center tabular-nums">
+                        {cartCount > 99 ? '99+' : cartCount}
+                     </span>
+                  </button>
+               </div>
+            </div>
+         </header>
+
+         {/* INSTANT SEARCH MODAL (<dialog>) */}
+         <dialog
+            ref={searchDialogRef}
+            closedby="any"
+            aria-label="Search catalog"
+            onClick={(e) => { if (e.target === searchDialogRef.current) setIsSearchOpen(false); }}
+            className="fixed inset-x-0 top-0 bottom-auto m-0 w-full max-w-none bg-[#161616] text-white border-b border-white/20 p-0 rounded-none"
+         >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-6">
+               <form onSubmit={handleSearchSubmit} className="flex items-center gap-3 border border-white/20 bg-[#1C1C1C] px-3.5 py-2.5">
+                  <Search size={18} className="text-[#E53935] shrink-0" />
                   <input
-                     autoFocus
-                     type="text"
-                     placeholder="Search collection..."
-                     className="flex-1 bg-transparent border-none focus:ring-0 text-base md:text-[13px] font-black tracking-wider outline-none placeholder:text-black/20"
+                     ref={searchInputRef}
+                     type="search"
+                     placeholder="Search products..."
+                     className="flex-1 bg-transparent border-none text-sm sm:text-base font-medium text-white outline-none placeholder:text-white/35"
                      value={searchQuery}
                      onChange={(e) => setSearchQuery(e.target.value)}
                   />
+                  {searchQuery && (
+                     <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        className="text-xs font-semibold text-white/55 hover:text-white px-2"
+                     >
+                        Clear
+                     </button>
+                  )}
+                  <button
+                     type="button"
+                     onClick={() => setIsSearchOpen(false)}
+                     aria-label="Close search"
+                     className="w-9 h-9 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10"
+                  >
+                     <X size={18} />
+                  </button>
                </form>
-               <button onClick={() => setIsSearchOpen(false)} className="ml-4 hover:opacity-50 transition-opacity">
-                  <X size={20} />
-               </button>
 
-               {/* Recommendations Dropdown */}
-               <div className="absolute top-full left-0 right-0 bg-white border-x border-b border-black p-6 md:p-10 z-[110] shadow-2xl animate-in fade-in slide-in-from-top-4 duration-500">
-                  <div className="max-w-[1920px] mx-auto grid grid-cols-1 md:grid-cols-4 gap-20">
-                     {/* Products */}
-                     <div className="md:col-span-3 space-y-8">
-                        <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-black/30 pb-4 border-b border-black/10 flex justify-between items-center">
-                           Recent Archive
-                           <Link to="/products" onClick={() => setIsSearchOpen(false)} className="text-black hover:opacity-50 flex items-center gap-2">View All <ArrowRight size={12} /></Link>
-                        </h3>
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
-                           {loadingRecs ? (
-                              [1, 2, 3, 4].map(i => (
-                                 <div key={i} className="space-y-4 animate-pulse">
-                                    <div className="aspect-[3/4] bg-brand-grey border border-black/5" />
-                                    <div className="h-2 w-2/3 bg-brand-grey" />
-                                 </div>
-                              ))
-                           ) : recommendations.products.map(product => (
+               <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-3">
+                  <div className="md:col-span-3 space-y-4">
+                     <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                        <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-white/55">
+                           {searchQuery.trim() ? 'Matching Products' : 'Featured Products'}
+                        </h2>
+                        <Link
+                           to={searchQuery.trim() ? `/products?search=${encodeURIComponent(searchQuery.trim())}` : '/products'}
+                           onClick={() => setIsSearchOpen(false)}
+                           className="text-xs font-bold text-white hover:text-[#E53935] flex items-center gap-1"
+                        >
+                           View All <ArrowRight size={13} />
+                        </Link>
+                     </div>
+
+                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        {loadingRecs ? (
+                           [1, 2, 3, 4].map((i) => (
+                              <div key={i} className="space-y-2 animate-pulse">
+                                 <div className="aspect-[3/4] bg-[#222222]" />
+                                 <div className="h-3 w-2/3 bg-[#222222]" />
+                              </div>
+                           ))
+                        ) : filteredProducts.length > 0 ? (
+                           filteredProducts.map((product) => (
                               <Link
                                  key={product._id}
                                  to={`/products/${product._id}`}
                                  onClick={() => setIsSearchOpen(false)}
-                                 className="group space-y-4"
+                                 className="group border border-white/10 bg-[#1C1C1C] hover:border-white/30 transition-colors"
                               >
-                                 <div className="aspect-[3/4] bg-brand-grey border border-black overflow-hidden relative">
+                                 <div className="aspect-[3/4] bg-[#222222] overflow-hidden border-b border-white/10">
                                     <img
-                                       src={product.images[0]}
-                                       alt=""
-                                       className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
+                                       src={product.images?.[0] || getProductFallbackImage(product)}
+                                       alt={product.name}
+                                       onError={(e) => { e.currentTarget.src = getProductFallbackImage(product); }}
+                                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                     />
                                  </div>
-                                 <div>
-                                    <h4 className="text-[10px] font-black uppercase tracking-widest text-black group-hover:opacity-50 transition-opacity">
-                                       {product.name}
-                                    </h4>
-                                    <p className="text-[10px] font-bold text-gray-400 mt-1">${product.price}.00</p>
+                                 <div className="p-2.5">
+                                    <p className="text-xs font-bold text-white line-clamp-1">{product.name}</p>
+                                    <p className="text-xs text-white/60 mt-0.5">
+                                       LKR {(product.salePrice > 0 ? product.salePrice : product.price).toLocaleString()}
+                                    </p>
                                  </div>
                               </Link>
-                           ))}
-                        </div>
+                           ))
+                        ) : (
+                           <p className="col-span-full text-sm text-white/55 py-6">
+                              No products matched "{searchQuery}".
+                           </p>
+                        )}
                      </div>
+                  </div>
 
-                     {/* Categories */}
-                     <div className="space-y-8">
-                        <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-black/30 pb-4 border-b border-black/10">Categories</h3>
-                        <div className="flex flex-col space-y-4">
-                           {loadingRecs ? (
-                              [1, 2, 3].map(i => <div key={i} className="h-4 w-full bg-brand-grey animate-pulse" />)
-                           ) : recommendations.categories.map(category => (
-                              <Link
-                                 key={category._id}
-                                 to={`/products?category=${category.name.toLowerCase()}`}
-                                 onClick={() => setIsSearchOpen(false)}
-                                 className="text-[10px] font-black uppercase tracking-widest text-black hover:opacity-50 transition-opacity flex justify-between items-center group"
-                              >
-                                 {category.name}
-                                 <ArrowRight size={10} className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
-                              </Link>
-                           ))}
-                        </div>
+                  <div className="space-y-3">
+                     <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-white/55 border-b border-white/10 pb-2">
+                        Categories
+                     </h2>
+                     <div className="flex flex-wrap md:flex-col gap-2">
+                        {categories.map((cat) => (
+                           <Link
+                              key={cat._id}
+                              to={`/products?category=${encodeURIComponent(cat.name.toLowerCase())}`}
+                              onClick={() => setIsSearchOpen(false)}
+                              className="px-3 py-2 md:px-0 md:py-1.5 bg-[#1C1C1C] md:bg-transparent border border-white/10 md:border-0 text-xs font-semibold text-white/80 hover:text-[#E53935] flex items-center justify-between"
+                           >
+                              <span>{cat.name}</span>
+                              <ArrowRight size={12} className="hidden md:block" />
+                           </Link>
+                        ))}
                      </div>
                   </div>
                </div>
             </div>
-         )}
+         </dialog>
 
-         {/* Balenciaga-Style Mobile Menu Overlay */}
-         {isMenuOpen && (
-            <div className="fixed inset-0 bg-white z-[300] flex flex-col animate-in fade-in slide-in-from-left duration-500 overflow-y-auto">
-               {/* Menu Header */}
-               <div className="relative flex justify-center items-center px-6 h-14 border-b border-black">
-                  <Link to="/" onClick={() => setIsMenuOpen(false)} className="text-xl font-black uppercase tracking-[0.4em]">Luzzio</Link>
-                  <button onClick={() => setIsMenuOpen(false)} className="absolute right-6">
-                     <X size={24} strokeWidth={1} />
-                  </button>
-               </div>
-
-
-               {/* Navigation Links - Aligned with Desktop */}
-               <div className="flex flex-col border-b border-black">
-                  {[
-                     { name: 'Contact', link: '/contact' },
-                     { name: 'FAQ', link: '/faq' },
-                     { name: 'Shipping', link: '/shipping-policy' },
-                     { name: 'Returns', link: '/return-policy' },
-                     { name: 'Exchange Policy', link: '/exchange-policy' },
-                     { name: 'Refund Policy', link: '/refund-policy' },
-                     { name: 'Privacy Policy', link: '/privacy-policy' }
-                  ].map((item, idx) => (
-                     <Link
-                        key={idx}
-                        to={item.link}
-                        className="flex justify-between items-center px-6 py-5 border-b border-black/5 last:border-b-0 group"
-                        onClick={() => setIsMenuOpen(false)}
-                     >
-                        <span className="text-[11px] font-black uppercase tracking-[0.2em] group-hover:opacity-50">{item.name}</span>
-                        <ArrowRight size={14} className="text-black/30" />
+         {/* MOBILE SWIPE NAVIGATION DRAWER (<dialog>) */}
+         <dialog
+            ref={drawerRef}
+            id="latest-smart-drawer"
+            aria-label="Mobile navigation menu"
+            onClick={(e) => {
+               if (drawerSheetRef.current && !drawerSheetRef.current.contains(e.target)) {
+                  closeDrawer();
+               }
+            }}
+            className="luzzio-drawer"
+         >
+            <div ref={drawerScrollerRef} className="luzzio-drawer-scroller">
+               <nav ref={drawerSheetRef} aria-label="Mobile menu" className="luzzio-drawer-sheet">
+                  <div className="px-5 h-16 border-b border-white/15 flex items-center justify-between shrink-0 bg-[#1C1C1C]">
+                     <Link to="/" onClick={closeDrawer} className="text-base">
+                        <BrandMark />
                      </Link>
-                  ))}
-               </div>
-
-               {/* Utility Links */}
-               <div className="mt-8 px-6 pb-20 flex flex-col space-y-5">
-                  <div className="flex flex-col space-y-4">
-                     <Link to="/profile" className="text-[9px] font-black uppercase tracking-widest hover:opacity-50" onClick={() => setIsMenuOpen(false)}>Account Archive</Link>
-                     {user ? (
-                        <button onClick={handleLogout} className="text-start text-[9px] font-black uppercase tracking-widest hover:opacity-50">Logout Session</button>
-                     ) : (
-                        <Link to="/login" className="text-[9px] font-black uppercase tracking-widest hover:opacity-50" onClick={() => setIsMenuOpen(false)}>Register / Sign In</Link>
-                     )}
-                     <span className="text-[8px] font-bold text-black/40 uppercase tracking-widest">Country / Region: International Version</span>
-                     <span className="text-[8px] font-bold text-black/40 uppercase tracking-widest">Language: English</span>
+                     <button
+                        type="button"
+                        autoFocus
+                        onClick={closeDrawer}
+                        aria-label="Close menu"
+                        className="w-10 h-10 flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10"
+                     >
+                        <X size={20} />
+                     </button>
                   </div>
-               </div>
+
+                  <div className="p-5 space-y-6 flex-1 overflow-y-auto">
+                     <div className="space-y-1">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/45 pb-2">Shop</p>
+                        {navLinks.map((item) => (
+                           <Link
+                              key={item.label}
+                              to={item.to}
+                              onClick={closeDrawer}
+                              className="flex items-center justify-between px-3 py-3 border border-white/10 bg-[#1C1C1C] text-xs font-bold uppercase tracking-wider text-white hover:border-[#E53935]"
+                           >
+                              <span className={item.accent ? 'text-[#E53935]' : ''}>{item.label}</span>
+                              <ArrowRight size={14} className="text-white/40" />
+                           </Link>
+                        ))}
+                     </div>
+
+                     <div className="border-t border-white/15 pt-5 space-y-1">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/45 pb-2">Customer Care</p>
+                        {[
+                           { name: 'My Account & Orders', link: '/profile' },
+                           { name: 'Contact Us', link: '/contact' },
+                           { name: 'FAQ', link: '/faq' },
+                           { name: 'Shipping Policy', link: '/shipping-policy' },
+                           { name: 'Returns & Exchanges', link: '/return-policy' }
+                        ].map((item) => (
+                           <Link
+                              key={item.name}
+                              to={item.link}
+                              onClick={closeDrawer}
+                              className="flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-white/75 hover:bg-white/5 hover:text-white"
+                           >
+                              <span>{item.name}</span>
+                              <ArrowRight size={13} className="text-white/35" />
+                           </Link>
+                        ))}
+                     </div>
+                  </div>
+
+                  <div className="p-5 border-t border-white/15 bg-[#1C1C1C]">
+                     {user ? (
+                        <button
+                           type="button"
+                           onClick={handleLogout}
+                           className="w-full min-h-[44px] border border-white/20 text-xs font-bold uppercase tracking-wider text-white/85 hover:text-white hover:border-[#E53935] flex items-center justify-center gap-2"
+                        >
+                           <LogOut size={15} /> Sign Out
+                        </button>
+                     ) : (
+                        <Link
+                           to="/login"
+                           onClick={closeDrawer}
+                           className="btn-brand w-full"
+                        >
+                           Sign In / Register
+                        </Link>
+                     )}
+                  </div>
+               </nav>
             </div>
-         )}
-      </nav>
+         </dialog>
+      </>
    );
 }

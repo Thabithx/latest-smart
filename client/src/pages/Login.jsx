@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../context/AuthContext';
 import Meta from '../components/ui/Meta';
+import { ArrowRight } from 'lucide-react';
 
 export function Login() {
    const [email, setEmail] = useState('');
@@ -34,77 +34,60 @@ export function Login() {
    };
 
    return (
-      <div className="min-h-screen bg-white flex flex-col lg:flex-row">
-         <Meta title="Client Access | Luzzio" />
+      <div className="min-h-[calc(100vh-8rem)] bg-[#1C1C1C] text-white flex items-center justify-center px-4 py-14">
+         <Meta title="Sign In | Latest Smart" />
 
-         {/* IMAGE SECTION: CAMPAIGN VISUAL */}
-         <div className="hidden lg:block w-1/2 relative bg-brand-grey overflow-hidden">
-            <img
-               src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?q=80&w=1974&auto=format&fit=crop"
-               alt="Luzzio Noir Campaign"
-               className="absolute inset-0 w-full h-full object-cover grayscale-[40%] hover:grayscale-0 transition-all duration-1000"
-            />
-            <div className="absolute inset-0 bg-black/5" />
-            <div className="absolute bottom-10 left-10 p-10 border border-white/20 backdrop-blur-sm bg-black/10">
-               <p className="text-white text-small-brand">Luzzio Archive</p>
-               <h2 className="text-white text-3xl font-black uppercase tracking-tighter mt-2">Spring 26 Selection</h2>
+         <div className="w-full max-w-md bg-[#161616] border border-white/15 p-6 sm:p-10 space-y-8">
+            <div className="space-y-2">
+               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E53935]">Account</p>
+               <h1 className="text-3xl font-extrabold tracking-tight text-white">Sign In</h1>
+               <p className="text-xs text-white/55">Access your orders, saved addresses, and faster checkout.</p>
             </div>
-         </div>
 
-         {/* FORM SECTION: MINIMALIST */}
-         <div className="flex-1 flex items-center justify-center p-10 lg:p-20">
-            <div className="w-full max-w-sm space-y-16">
-               <div className="space-y-4">
-                  <p className="text-small-brand text-gray-400">Security Protocol</p>
-                  <h1 className="text-5xl font-black uppercase tracking-tighter leading-none">Archive Access</h1>
-                  <p className="text-[11px] text-gray-500 tracking-widest font-medium">Digital credentials required for order synchronization.</p>
+            {error && (
+               <div role="alert" className="p-3.5 border border-[#E53935] bg-[#E53935]/15 text-xs font-semibold text-white">
+                  {error}
                </div>
+            )}
 
-               {error && (
-                  <div className="p-4 border border-black text-[10px] font-black uppercase tracking-widest bg-brand-grey text-black">
-                     Error: {error}
-                  </div>
-               )}
+            <form className="space-y-5" onSubmit={handleSubmit}>
+               <Input
+                  id="login-email"
+                  label="Email Address"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+               />
+               <Input
+                  id="login-password"
+                  label="Password"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Enter password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+               />
 
-               <form className="space-y-8" onSubmit={handleSubmit}>
-                  <div className="space-y-2">
-                     <p className="text-small-brand text-gray-400 pl-1">Email Address</p>
-                     <Input
-                        type="email"
-                        placeholder="Email Address"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                        className="bg-transparent border-t-0 border-x-0 border-b border-black focus:border-black rounded-none transition-all px-1 py-4"
-                     />
-                  </div>
-                  <div className="space-y-2">
-                     <p className="text-small-brand text-gray-400 pl-1">Password</p>
-                     <Input
-                        type="password"
-                        placeholder="Password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        className="bg-transparent border-t-0 border-x-0 border-b border-black focus:border-black rounded-none transition-all px-1 py-4"
-                     />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                     <Link to="/forgot-password" size="sm" className="text-[10px] uppercase font-bold text-gray-400 hover:text-black transition-colors">Forgot Credentials?</Link>
-                  </div>
-
-                  <button className="btn-brand w-full py-5" type="submit" disabled={loading}>
-                     {loading ? 'Synchronizing...' : 'Sign In To Archive'}
-                  </button>
-               </form>
-
-               <div className="pt-10 border-t border-black text-center">
-                  <p className="text-small-brand text-gray-400 mb-6">New to the Archive?</p>
-                  <Link to="/register" className="inline-block text-small-brand border-b border-black pb-1 hover:opacity-50 transition-opacity">
-                     Create Client Profile
+               <div className="flex justify-end">
+                  <Link to="/forgot-password" className="text-xs font-semibold text-white/60 hover:text-white transition-colors">
+                     Forgot password?
                   </Link>
                </div>
+
+               <button className="btn-brand w-full min-h-[48px]" type="submit" disabled={loading}>
+                  {loading ? 'Signing In...' : <>Sign In <ArrowRight size={15} /></>}
+               </button>
+            </form>
+
+            <div className="pt-6 border-t border-white/10 text-center space-y-3">
+               <p className="text-xs text-white/55">New to Latest Smart?</p>
+               <Link to="/register" className="btn-brand-outline w-full">
+                  Create Account
+               </Link>
             </div>
          </div>
       </div>
