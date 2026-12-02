@@ -6,14 +6,10 @@ import {
    ChevronLeft,
    ChevronRight,
    ArrowUpRight,
-   Heart,
-   ShoppingBag,
-   Check
+   Eye
 } from 'lucide-react';
 import { buildShowroomGarments } from './HeroGarmentModels';
 import { HeroFallbackShowroom } from './HeroFallbackShowroom';
-import { useFavorites } from '../../context/FavoritesContext';
-import { useCart } from '../../context/CartContext';
 import { cn } from '../../utils/cn';
 
 const GARMENT_SPACES = 2.65;
@@ -30,9 +26,6 @@ function canUseWebGL() {
 
 export default function Hero3DShowroom({ products = [] }) {
    const navigate = useNavigate();
-   const { isFavorite, toggleFavorite } = useFavorites();
-   const { addToCart } = useCart();
-   const [quickAddedId, setQuickAddedId] = useState('');
    const mountRef = useRef(null);
    const containerRef = useRef(null);
 
@@ -130,27 +123,6 @@ export default function Hero3DShowroom({ products = [] }) {
    const handleNavigateToGarment = useCallback((item) => {
       navigate(item.href);
    }, [navigate]);
-
-   const handleToggleFavorite = (item) => {
-      const favTarget = item.product || {
-         _id: `hero-${item.id}`,
-         name: item.title,
-         images: [item.image],
-         category: { name: item.category },
-         colors: ['Charcoal'],
-         sizes: ['M', 'L', 'XL']
-      };
-      toggleFavorite(favTarget, favTarget.sizes?.[0] || 'M', favTarget.colors?.[0] || 'Charcoal');
-   };
-
-   const handleHeroQuickBuy = (item) => {
-      if (!item?.product) return;
-      const defaultSize = item.product.sizes?.[0] || 'M';
-      const defaultColor = item.product.colors?.[0] || 'Obsidian';
-      addToCart(item.product, 1, defaultSize, defaultColor, { openDrawer: true });
-      setQuickAddedId(item.id);
-      setTimeout(() => setQuickAddedId((curr) => (curr === item.id ? '' : curr)), 1800);
-   };
 
    useEffect(() => {
       if (!webglOk || !mountRef.current || !containerRef.current) return;
@@ -446,8 +418,6 @@ export default function Hero3DShowroom({ products = [] }) {
    }, [webglOk, navigate, selectIndex, showroomCatalog]);
 
    const activeItem = showroomCatalog[activeIndex] || showroomCatalog[DEFAULT_INDEX];
-   const activeFavId = activeItem.product?._id || `hero-${activeItem.id}`;
-   const activeIsFav = isFavorite(activeFavId);
 
    return (
       <section
@@ -571,39 +541,19 @@ export default function Hero3DShowroom({ products = [] }) {
 
                   <button
                      type="button"
-                     onClick={() => handleToggleFavorite(activeItem)}
-                     aria-pressed={activeIsFav}
-                     aria-label={activeIsFav ? `Remove ${activeItem.title} from favourites` : `Add ${activeItem.title} to favourites`}
-                     className={cn(
-                        "w-10 sm:w-11 flex items-center justify-center shrink-0 transition-colors",
-                        activeIsFav
-                           ? "bg-[#D71920] text-white"
-                           : "bg-[#161616] text-white/80 hover:text-white hover:bg-[#222222]"
-                     )}
+                     onClick={() => handleNavigateToGarment(activeItem)}
+                     className="px-3 sm:px-4 bg-[#161616] hover:bg-white hover:text-[#1C1C1C] text-white text-[11px] font-semibold uppercase tracking-[0.12em] flex items-center gap-1.5 shrink-0 transition-colors"
                   >
-                     <Heart size={15} fill={activeIsFav ? 'currentColor' : 'none'} />
+                     <Eye size={13} />
+                     <span>View</span>
                   </button>
-
-                  {activeItem.product && (
-                     <button
-                        type="button"
-                        onClick={() => handleHeroQuickBuy(activeItem)}
-                        className="px-3 sm:px-4 bg-[#161616] hover:bg-white hover:text-[#1C1C1C] text-white text-[11px] font-semibold uppercase tracking-[0.12em] flex items-center gap-1.5 shrink-0 transition-colors"
-                     >
-                        {quickAddedId === activeItem.id ? (
-                           <><Check size={13} className="text-[#D71920]" /> Added</>
-                        ) : (
-                           <><ShoppingBag size={13} /> Buy</>
-                        )}
-                     </button>
-                  )}
 
                   <button
                      type="button"
-                     onClick={() => handleNavigateToGarment(activeItem)}
+                     onClick={() => navigate('/products')}
                      className="px-3.5 sm:px-5 bg-white hover:bg-white/90 text-[#1C1C1C] text-[11px] font-semibold uppercase tracking-[0.14em] flex items-center gap-1 shrink-0 transition-colors"
                   >
-                     <span>View</span>
+                     <span>Shop</span>
                      <ArrowUpRight size={14} />
                   </button>
 

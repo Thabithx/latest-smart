@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Heart, ShoppingBag, User, Search, Menu, X, ArrowRight } from 'lucide-react';
+import { ShoppingBag, User, Search, Menu, X, ArrowRight } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useFavorites } from '../../context/FavoritesContext';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { BrandMark } from '../ui/BrandMark';
@@ -15,7 +14,6 @@ export function Navbar() {
    const [categories, setCategories] = useState([]);
    const [loadingRecs, setLoadingRecs] = useState(false);
 
-   const { favorites, openDrawer: openFavorites, lastFavorited } = useFavorites();
    const { cart, openCart, lastAddedItem } = useCart();
    const { user } = useAuth();
    const navigate = useNavigate();
@@ -28,10 +26,8 @@ export function Navbar() {
    const searchDialogRef = useRef(null);
    const searchInputRef = useRef(null);
    const [drawerOpen, setDrawerOpen] = useState(false);
-   const [favBump, setFavBump] = useState(false);
    const [bagBump, setBagBump] = useState(false);
 
-   const favCount = favorites.filter((item) => item && item.product).length;
    const cartCount = cart.filter((item) => item && item.product).reduce((acc, item) => acc + (item.quantity || 1), 0);
 
    useEffect(() => {
@@ -41,14 +37,6 @@ export function Navbar() {
          return () => clearTimeout(t);
       }
    }, [lastAddedItem]);
-
-   useEffect(() => {
-      if (lastFavorited) {
-         setFavBump(true);
-         const t = setTimeout(() => setFavBump(false), 450);
-         return () => clearTimeout(t);
-      }
-   }, [lastFavorited]);
 
    useEffect(() => {
       const dialog = searchDialogRef.current;
@@ -232,7 +220,7 @@ export function Navbar() {
                   </Link>
                </div>
 
-               {/* Right: Utility Tools (Search + Account + Heart + Shopping Bag) */}
+               {/* Right: Utility Tools (Search + Account + Shopping Bag) */}
                <div className="flex items-center justify-end gap-0.5 sm:gap-1.5 min-w-0">
                   <button
                      type="button"
@@ -250,27 +238,6 @@ export function Navbar() {
                   >
                      <User size={18} strokeWidth={1.8} />
                   </Link>
-
-                  <button
-                     type="button"
-                     onClick={openFavorites}
-                     aria-label={`Open saved favourites${favCount > 0 ? `, ${favCount} pieces` : ''}`}
-                     className={`w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-transform shrink-0 ${favBump ? 'scale-110' : 'scale-100'}`}
-                  >
-                     <span className="relative inline-flex items-center justify-center w-6 h-6">
-                        <Heart
-                           size={22}
-                           strokeWidth={1.7}
-                           className={favCount > 0 ? 'text-[#D71920]' : 'text-white/85'}
-                           fill={favCount > 0 ? 'currentColor' : 'none'}
-                        />
-                        {favCount > 0 && (
-                           <span className="absolute inset-0 flex items-center justify-center text-[9px] font-black leading-none text-white pb-[1px] pointer-events-none tabular-nums">
-                              {favCount > 99 ? '99' : favCount}
-                           </span>
-                        )}
-                     </span>
-                  </button>
 
                   <button
                      type="button"
@@ -470,12 +437,12 @@ export function Navbar() {
                         type="button"
                         onClick={() => {
                            closeDrawer();
-                           openFavorites();
+                           openCart();
                         }}
                         className="btn-brand w-full"
                      >
-                        <Heart size={15} fill={favCount > 0 ? 'currentColor' : 'none'} />
-                        Saved Favourites ({favCount})
+                        <ShoppingBag size={15} />
+                        Shopping Bag ({cartCount})
                      </button>
                   </div>
                </nav>

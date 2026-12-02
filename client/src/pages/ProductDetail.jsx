@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import Meta from '../components/ui/Meta';
-import { Plus, Minus, X, ArrowLeft, Ruler, Check, ShoppingBag, Heart, ShieldCheck, Truck } from 'lucide-react';
+import { Plus, Minus, X, ArrowLeft, Ruler, Check, ShoppingBag, ShieldCheck, Truck } from 'lucide-react';
 import { ProductCard } from '../components/ui/ProductCard';
 import api from '../services/api';
 import { useCart } from '../context/CartContext';
-import { useFavorites } from '../context/FavoritesContext';
 import { cn } from '../utils/cn';
 import { Reviews } from '../components/Reviews';
 import * as metaPixel from '../utils/metaPixel';
@@ -24,7 +23,6 @@ export function ProductDetail() {
    const { id } = useParams();
    const navigate = useNavigate();
    const { addToCart } = useCart();
-   const { isFavorite, toggleFavorite } = useFavorites();
 
    const [product, setProduct] = useState(null);
    const [loading, setLoading] = useState(true);
@@ -148,7 +146,6 @@ export function ProductDetail() {
    const fallbackImg = getProductFallbackImage(product);
    const productImages = product.images?.length > 0 ? product.images : [fallbackImg];
    const canPurchase = !isOutOfStock && (!product.sizes?.length || Boolean(selectedSize));
-   const favorited = isFavorite(product._id);
 
    const handleAddToCart = async () => {
       if (!canPurchase) return;
@@ -263,20 +260,6 @@ export function ProductDetail() {
                            >
                               {isOutOfStock ? 'Out of Stock' : variantStock <= 4 ? `Only ${variantStock} Left` : 'In Stock'}
                            </span>
-
-                           <button
-                              type="button"
-                              onClick={() => toggleFavorite(product, selectedSize, selectedColor)}
-                              aria-label={favorited ? 'Remove from saved favourites' : 'Save to favourites'}
-                              className={cn(
-                                 "w-8 h-8 border flex items-center justify-center transition-colors",
-                                 favorited
-                                    ? "bg-[#D71920] border-[#D71920] text-white"
-                                    : "bg-[#161616] border-white/15 text-white/75 hover:border-white/40"
-                              )}
-                           >
-                              <Heart size={14} fill={favorited ? 'currentColor' : 'none'} />
-                           </button>
                         </div>
                      </div>
 

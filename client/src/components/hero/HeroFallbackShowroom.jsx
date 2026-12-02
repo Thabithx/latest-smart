@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { ChevronLeft, ChevronRight, ArrowUpRight, Heart } from 'lucide-react';
-import { useFavorites } from '../../context/FavoritesContext';
+import { useNavigate } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, ArrowUpRight, Eye } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
 const FALLBACK_ITEMS = [
@@ -49,9 +49,9 @@ const FALLBACK_ITEMS = [
 ];
 
 export function HeroFallbackShowroom({ items = FALLBACK_ITEMS, onSelectProduct }) {
+   const navigate = useNavigate();
    const [activeIndex, setActiveIndex] = useState(2);
    const trackRef = useRef(null);
-   const { isFavorite, toggleFavorite } = useFavorites();
 
    const handleScroll = () => {
       const el = trackRef.current;
@@ -81,8 +81,6 @@ export function HeroFallbackShowroom({ items = FALLBACK_ITEMS, onSelectProduct }
    };
 
    const activeItem = items[activeIndex] || items[0];
-   const activeFavId = activeItem.product?._id || `hero-${activeItem.id}`;
-   const activeIsFav = isFavorite(activeFavId);
 
    return (
       <div className="relative w-full h-full flex flex-col justify-between py-4">
@@ -150,33 +148,18 @@ export function HeroFallbackShowroom({ items = FALLBACK_ITEMS, onSelectProduct }
 
                <button
                   type="button"
-                  onClick={() =>
-                     toggleFavorite(
-                        activeItem.product || {
-                           _id: `hero-${activeItem.id}`,
-                           name: activeItem.title,
-                           images: [activeItem.image],
-                           category: { name: activeItem.category }
-                        }
-                     )
-                  }
-                  aria-pressed={activeIsFav}
-                  aria-label="Add to favourite"
-                  className={cn(
-                     "px-3 flex items-center justify-center gap-1.5 text-[11px] font-medium uppercase tracking-wider shrink-0",
-                     activeIsFav ? "bg-[#D71920] text-white" : "bg-[#161616] text-white/80 hover:text-white"
-                  )}
+                  onClick={() => onSelectProduct?.(activeItem)}
+                  className="px-3 bg-[#161616] hover:bg-white hover:text-[#1C1C1C] text-white text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition-colors"
                >
-                  <Heart size={14} fill={activeIsFav ? 'currentColor' : 'none'} />
-                  <span className="hidden xs:inline">{activeIsFav ? 'Saved' : 'Fav'}</span>
+                  <Eye size={13} /> View
                </button>
 
                <button
                   type="button"
-                  onClick={() => onSelectProduct?.(activeItem)}
+                  onClick={() => navigate('/products')}
                   className="px-4 bg-white text-[#1C1C1C] text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1 shrink-0"
                >
-                  View <ArrowUpRight size={13} />
+                  Shop <ArrowUpRight size={13} />
                </button>
 
                <button

@@ -129,11 +129,11 @@ export function Home() {
                return new Date(b.createdAt) - new Date(a.createdAt);
             case 'featured':
             default:
-               return (b.rating || 0) - (a.rating || 0);
+               return (b.rating || 0) - (a.rating || 0) || new Date(b.createdAt) - new Date(a.createdAt);
          }
       });
 
-      return sorted.slice(0, 8);
+      return sorted.slice(0, 12);
    }, [allProducts, selectedCategory, sortBy]);
 
    const testimonials = useMemo(() => {
@@ -157,7 +157,7 @@ export function Home() {
       <div className="min-h-screen bg-[#1C1C1C] text-white">
          <Meta
             title="Wear Your Confidence"
-            description="Latest Smart — Interactive digital & physical menswear showroom in Anuradhapura. Explore curated garments and save your favourites."
+            description="Latest Smart — Interactive digital & physical menswear showroom in Anuradhapura. Explore curated garments and shop online."
          />
 
          {/* 1. INTERACTIVE 3D CLOTHING SHOWROOM HERO */}

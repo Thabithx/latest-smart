@@ -5,7 +5,8 @@ import {
    ArrowRight,
    ChevronLeft,
    ChevronRight,
-   Heart,
+   ShoppingBag,
+   Check,
    MapPin,
    Clock,
    Phone,
@@ -14,7 +15,7 @@ import {
    X,
    ArrowUpRight
 } from 'lucide-react';
-import { useFavorites } from '../context/FavoritesContext';
+import { useCart } from '../context/CartContext';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import { cn } from '../utils/cn';
 
@@ -145,7 +146,8 @@ const SHOWROOM_FLOORS = [
 ];
 
 export function ShowroomSection({ products = [] }) {
-   const { isFavorite, toggleFavorite } = useFavorites();
+   const { addToCart } = useCart();
+   const [quickAddedSpotId, setQuickAddedSpotId] = useState('');
 
    // 'entrance' | 'floor-1' | 'floor-2' | 'floor-3' | 'visit'
    const [activeStage, setActiveStage] = useState('entrance');
@@ -275,7 +277,7 @@ export function ShowroomSection({ products = [] }) {
                            Step Inside <span className="text-[#D71920]">L</span>atest Smart.
                         </h2>
                         <p className="text-sm sm:text-base text-white/70 max-w-lg leading-relaxed">
-                           Walk through our actual showroom floors, inspect racks via interactive hotspots, save pieces to your looklist, and visit us in person.
+                           Walk through our actual showroom floors, inspect racks via interactive hotspots, quick-add featured pieces to your bag, and visit us in person.
                         </p>
 
                         <div className="pt-2 flex flex-wrap items-center gap-3">
@@ -480,7 +482,8 @@ export function ShowroomSection({ products = [] }) {
                                  {hotspotProducts.map((item) => {
                                     const fallback = getProductFallbackImage(item);
                                     const img = item.images?.[0] || fallback;
-                                    const fav = isFavorite(item._id);
+                                    const isRealProduct = item._id && !item._id.startsWith('spot-');
+                                    const justAdded = quickAddedSpotId === item._id;
                                     return (
                                        <div key={item._id} className="p-3 flex items-center gap-3">
                                           <img
@@ -492,20 +495,20 @@ export function ShowroomSection({ products = [] }) {
                                           <div className="flex-1 min-w-0">
                                              <p className="text-xs font-medium text-white truncate">{item.name}</p>
                                              <div className="flex items-center gap-2 mt-2">
-                                                <button
-                                                   type="button"
-                                                   onClick={() => toggleFavorite(item, item.sizes?.[0] || 'M', item.colors?.[0] || 'Charcoal')}
-                                                   className={cn(
-                                                      "px-2 py-1 border text-[10px] font-semibold uppercase tracking-wider inline-flex items-center gap-1 transition-colors",
-                                                      fav
-                                                         ? "bg-[#D71920] border-[#D71920] text-white"
-                                                         : "border-white/15 text-white/80 hover:border-white"
-                                                   )}
-                                                >
-                                                   <Heart size={11} fill={fav ? 'currentColor' : 'none'} />
-                                                   {fav ? 'Saved' : 'Add to Fav'}
-                                                </button>
-                                                {item._id && !item._id.startsWith('spot-') && (
+                                                {isRealProduct && (
+                                                   <button
+                                                      type="button"
+                                                      onClick={() => {
+                                                         addToCart(item, 1, item.sizes?.[0] || 'M', item.colors?.[0] || 'Obsidian', { openDrawer: true });
+                                                         setQuickAddedSpotId(item._id);
+                                                         setTimeout(() => setQuickAddedSpotId((c) => (c === item._id ? '' : c)), 1600);
+                                                      }}
+                                                      className="px-2 py-1 border border-white/15 bg-white text-[#1C1C1C] hover:bg-white/90 text-[10px] font-semibold uppercase tracking-wider inline-flex items-center gap-1 transition-colors"
+                                                   >
+                                                      {justAdded ? <><Check size={11} className="text-[#D71920]" /> Added</> : <><ShoppingBag size={11} /> Quick Add</>}
+                                                   </button>
+                                                )}
+                                                {isRealProduct && (
                                                    <Link
                                                       to={`/products/${item._id}`}
                                                       className="text-[10px] font-medium uppercase tracking-wider text-white/60 hover:text-white inline-flex items-center gap-0.5"
