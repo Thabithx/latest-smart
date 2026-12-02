@@ -13,7 +13,7 @@ import { buildShowroomGarments } from './HeroGarmentModels';
 import { HeroFallbackShowroom } from './HeroFallbackShowroom';
 import { cn } from '../../utils/cn';
 
-const GARMENT_SPACES = 2.65;
+const GARMENT_SPACES = 3.0;
 const DEFAULT_INDEX = 2; // Let With The Flow 3D Tank center stage
 
 function canUseWebGL() {
@@ -148,14 +148,13 @@ export default function Hero3DShowroom({ products = [] }) {
       renderer.setSize(mount.clientWidth, mount.clientHeight);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 0.94;
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.enabled = false;
       mount.innerHTML = '';
       mount.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
 
-      // Studio PMREM reflection rig for realistic metal hangers, hardware & textile sheen
+      // Studio PMREM reflection rig for realistic hardware & textile sheen (without shadows)
       const pmremGenerator = new THREE.PMREMGenerator(renderer);
       const studioEnv = new RoomEnvironment();
       const envRenderTarget = pmremGenerator.fromScene(studioEnv, 0.045);
@@ -164,38 +163,28 @@ export default function Hero3DShowroom({ products = [] }) {
       studioEnv.dispose();
       pmremGenerator.dispose();
 
-      let baseCamZ = 4.85;
+      let baseCamZ = 3.85;
       const camera = new THREE.PerspectiveCamera(36, mount.clientWidth / mount.clientHeight, 0.1, 45);
       const updateCameraForViewport = () => {
          const w = mount.clientWidth || window.innerWidth;
          const h = mount.clientHeight || window.innerHeight;
          camera.aspect = w / h;
-         baseCamZ = w < 640 ? 5.95 : w < 1024 ? 5.35 : 4.85;
-         camera.position.set(0, 0.22, baseCamZ);
+         baseCamZ = w < 640 ? 4.85 : w < 1024 ? 4.30 : 3.85;
+         camera.position.set(0, 0.44, baseCamZ);
          camera.updateProjectionMatrix();
          renderer.setSize(w, h);
       };
       updateCameraForViewport();
 
-      // Studio softbox lighting with real directional soft shadow
-      const hemi = new THREE.HemisphereLight(0xf6f7fb, 0x161618, 0.42);
+      // Studio softbox lighting (shadow-free)
+      const hemi = new THREE.HemisphereLight(0xf6f7fb, 0x161618, 0.46);
       scene.add(hemi);
 
       const keyLight = new THREE.DirectionalLight(0xfff5e8, 1.45);
       keyLight.position.set(3.4, 4.6, 3.8);
-      keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(1024, 1024);
-      keyLight.shadow.camera.near = 1.0;
-      keyLight.shadow.camera.far = 16;
-      keyLight.shadow.camera.left = -4.5;
-      keyLight.shadow.camera.right = 4.5;
-      keyLight.shadow.camera.top = 3.5;
-      keyLight.shadow.camera.bottom = -2.5;
-      keyLight.shadow.bias = -0.0005;
-      keyLight.shadow.normalBias = 0.02;
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xbcc6d6, 0.44);
+      const fillLight = new THREE.DirectionalLight(0xbcc6d6, 0.46);
       fillLight.position.set(-4.2, 1.4, 2.8);
       scene.add(fillLight);
 
@@ -203,50 +192,30 @@ export default function Hero3DShowroom({ products = [] }) {
       rimLight.position.set(0, 2.8, -3.4);
       scene.add(rimLight);
 
-      const focusSpot = new THREE.SpotLight(0xffffff, 2.1, 14, Math.PI / 4.2, 0.85, 1.0);
+      const focusSpot = new THREE.SpotLight(0xffffff, 2.05, 14, Math.PI / 4.2, 0.85, 1.0);
       focusSpot.position.set(0, 3.8, 2.5);
       scene.add(focusSpot);
 
-      // Subtle architectural floor shadow receiver below the rail
-      const floorShadowPlane = new THREE.Mesh(
-         new THREE.PlaneGeometry(36, 12),
-         new THREE.ShadowMaterial({ opacity: 0.34 })
-      );
-      floorShadowPlane.rotation.x = -Math.PI / 2;
-      floorShadowPlane.position.set(0, -1.05, 0);
-      floorShadowPlane.receiveShadow = true;
-      scene.add(floorShadowPlane);
-
-      // Endless horizontal brushed-steel hanging rail with architectural ceiling drop rods
+      // Endless horizontal dark gunmetal-steel hanging rail (clean, no vertical drop bars)
       const railGroup = new THREE.Group();
-      const steelMat = new THREE.MeshStandardMaterial({
-         color: 0xc8cbd4,
-         metalness: 0.92,
-         roughness: 0.18,
-         envMapIntensity: 1.2
+      const darkRailMat = new THREE.MeshStandardMaterial({
+         color: 0x16171b,
+         metalness: 0.72,
+         roughness: 0.34,
+         envMapIntensity: 0.85
       });
 
       const railBar = new THREE.Mesh(
          new THREE.CylinderGeometry(0.025, 0.025, 180, 24),
-         steelMat
+         darkRailMat
       );
       railBar.rotation.z = Math.PI / 2;
-      railBar.position.set(0, 1.48, 0);
+      railBar.position.set(0, 1.56, 0);
       scene.add(railBar);
-
-      [-7.95, 0, 7.95].forEach((rx) => {
-         const dropRod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 2.2, 14), steelMat);
-         dropRod.position.set(rx, 2.58, 0);
-         scene.add(dropRod);
-         const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.075, 18), steelMat);
-         sleeve.rotation.z = Math.PI / 2;
-         sleeve.position.set(rx, 1.48, 0);
-         scene.add(sleeve);
-      });
 
       const garments = buildShowroomGarments();
       garments.forEach((g, idx) => {
-         g.group.position.set(idx * GARMENT_SPACES, 1.48, 0);
+         g.group.position.set(idx * GARMENT_SPACES, 1.56, 0);
          railGroup.add(g.group);
       });
       scene.add(railGroup);
@@ -412,7 +381,7 @@ export default function Hero3DShowroom({ products = [] }) {
             const distFromCenter = Math.abs(worldX);
             const isActive = idx === st.activeIdx;
 
-            const targetScale = isActive ? 1.1 : THREE.MathUtils.clamp(0.95 - distFromCenter * 0.06, 0.78, 0.9);
+            const targetScale = isActive ? 1.24 : THREE.MathUtils.clamp(1.0 - distFromCenter * 0.05, 0.82, 0.94);
             g.group.scale.setScalar(THREE.MathUtils.lerp(g.group.scale.x, targetScale, 0.12));
             g.group.position.z = 0;
 
@@ -451,12 +420,12 @@ export default function Hero3DShowroom({ products = [] }) {
 
          if (!st.reducedMotion) {
             const targetCamX = !st.isDragging ? st.hoverX * 0.14 : 0;
-            const targetCamY = 0.22 + (!st.isDragging ? st.hoverY * 0.08 : 0);
-            const targetCamZ = baseCamZ - (st.isDragging && st.dragType === 'spin' ? 0.18 : 0);
+            const targetCamY = 0.44 + (!st.isDragging ? st.hoverY * 0.08 : 0);
+            const targetCamZ = baseCamZ - (st.isDragging && st.dragType === 'spin' ? 0.16 : 0);
             camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.06);
             camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, 0.06);
             camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.08);
-            camera.lookAt(0, 0.15, 0);
+            camera.lookAt(0, 0.44, 0);
          }
 
          renderer.render(scene, camera);

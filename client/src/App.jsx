@@ -48,8 +48,11 @@ const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 
 const Loading = () => (
   <div className="min-h-screen flex items-center justify-center bg-[#1C1C1C] text-white">
-    <div className="text-xs font-black uppercase tracking-[0.35em] text-white/80 animate-pulse">
-      <span className="text-[#D71920]">L</span>atest Smart
+    <div
+      style={{ fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', 'Inter', sans-serif" }}
+      className="text-sm font-semibold uppercase tracking-[-0.025em] text-white/90 animate-pulse"
+    >
+      <span className="text-[#E53935]">L</span>ATEST SMART
     </div>
   </div>
 );

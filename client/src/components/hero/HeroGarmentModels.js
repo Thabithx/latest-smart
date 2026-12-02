@@ -342,8 +342,8 @@ function attachGlbTankTop(garmentBody, clothUniform, cottonTex, onLoaded) {
          model.traverse((obj) => {
             if (obj.isMesh) {
                obj.userData.garmentId = 'tank';
-               obj.castShadow = true;
-               obj.receiveShadow = true;
+               obj.castShadow = false;
+               obj.receiveShadow = false;
 
                obj.geometry?.computeBoundingBox();
                const bb = obj.geometry?.boundingBox;
@@ -397,10 +397,10 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
    const knitTex = createFabricTexture('knit');
 
    const steelHookMat = new THREE.MeshStandardMaterial({
-      color: 0xbec2ca,
-      metalness: 0.92,
-      roughness: 0.22,
-      envMapIntensity: 1.15
+      color: 0x181a1f,
+      metalness: 0.70,
+      roughness: 0.36,
+      envMapIntensity: 0.8
    });
 
    const steelZipMat = new THREE.MeshStandardMaterial({
@@ -819,8 +819,8 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
       root.traverse((obj) => {
          if (obj.isMesh) {
             obj.userData.garmentId = spec.id;
-            obj.castShadow = true;
-            obj.receiveShadow = true;
+            obj.castShadow = false;
+            obj.receiveShadow = false;
          }
       });
 

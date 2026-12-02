@@ -273,8 +273,8 @@ export function ShowroomSection({ products = [] }) {
                         <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#D71920]">
                            Physical Experience
                         </p>
-                        <h2 className="text-3xl sm:text-6xl font-bold tracking-tight text-white leading-[1.04]">
-                           Step Inside <span className="text-[#D71920]">L</span>atest Smart.
+                        <h2 className="text-3xl sm:text-6xl font-semibold tracking-tight text-white leading-[1.04]">
+                           Step Inside <span style={{ fontFamily: "'Space Grotesk', sans-serif" }} className="tracking-[-0.03em]"><span className="text-[#E53935]">L</span>ATEST SMART</span>.
                         </h2>
                         <p className="text-sm sm:text-base text-white/70 max-w-lg leading-relaxed">
                            Walk through our actual showroom floors, inspect racks via interactive hotspots, quick-add featured pieces to your bag, and visit us in person.
@@ -575,8 +575,8 @@ export function ShowroomSection({ products = [] }) {
                               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D71920]">
                                  Visit Us
                               </p>
-                              <h3 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
-                                 <span className="text-[#D71920]">L</span>atest Smart Flagship
+                              <h3 className="text-2xl sm:text-3xl font-semibold text-white tracking-[-0.025em] uppercase mt-1" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                                 <span className="text-[#E53935]">L</span>ATEST SMART Flagship
                               </h3>
                            </div>
 
