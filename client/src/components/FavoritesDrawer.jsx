@@ -1,11 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { X, Heart, Trash2, ArrowRight, MapPin } from 'lucide-react';
+import { X, Heart, Trash2, ArrowRight, MapPin, ShoppingBag } from 'lucide-react';
 import { useFavorites } from '../context/FavoritesContext';
+import { useCart } from '../context/CartContext';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 
 export function FavoritesDrawer() {
    const { favorites, isDrawerOpen, closeDrawer, removeFavorite, clearFavorites } = useFavorites();
+   const { addToCart } = useCart();
    const dialogRef = useRef(null);
    const navigate = useNavigate();
 
@@ -157,22 +159,41 @@ export function FavoritesDrawer() {
                               )}
                            </div>
 
-                           <div className="flex items-center justify-between pt-3">
-                              <Link
-                                 to={`/products/${item.product._id}`}
-                                 onClick={closeDrawer}
-                                 className="text-[11px] font-semibold uppercase tracking-wider text-white/80 hover:text-white inline-flex items-center gap-1"
-                              >
-                                 View Piece <ArrowRight size={12} />
-                              </Link>
+                           <div className="flex items-center justify-between pt-3 gap-2">
                               <button
                                  type="button"
-                                 onClick={() => removeFavorite(item.product._id)}
-                                 aria-label={`Remove ${item.product.name} from favourites`}
-                                 className="p-1.5 text-white/40 hover:text-[#D71920] transition-colors"
+                                 onClick={async () => {
+                                    await addToCart(
+                                       item.product,
+                                       1,
+                                       item.size || item.product.sizes?.[0] || 'M',
+                                       item.color || item.product.colors?.[0] || 'Charcoal',
+                                       { openDrawer: true }
+                                    );
+                                    closeDrawer();
+                                 }}
+                                 className="px-2.5 py-1 border border-white/20 hover:bg-white hover:text-[#1C1C1C] text-[10px] font-semibold uppercase tracking-wider text-white inline-flex items-center gap-1 transition-colors"
                               >
-                                 <Trash2 size={14} />
+                                 <ShoppingBag size={11} /> Add to Bag
                               </button>
+
+                              <div className="flex items-center gap-2">
+                                 <Link
+                                    to={`/products/${item.product._id}`}
+                                    onClick={closeDrawer}
+                                    className="text-[11px] font-semibold uppercase tracking-wider text-white/75 hover:text-white inline-flex items-center gap-1"
+                                 >
+                                    View <ArrowRight size={11} />
+                                 </Link>
+                                 <button
+                                    type="button"
+                                    onClick={() => removeFavorite(item.product._id)}
+                                    aria-label={`Remove ${item.product.name} from favourites`}
+                                    className="p-1.5 text-white/40 hover:text-[#D71920] transition-colors"
+                                 >
+                                    <Trash2 size={14} />
+                                 </button>
+                              </div>
                            </div>
                         </div>
                      </div>

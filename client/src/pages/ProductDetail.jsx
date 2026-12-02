@@ -1,12 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import Meta from '../components/ui/Meta';
-import { X, ArrowLeft, Ruler, Heart, MapPin, MessageCircle } from 'lucide-react';
+import { Plus, Minus, X, ArrowLeft, Ruler, Check, ShoppingBag, Heart, ShieldCheck, Truck } from 'lucide-react';
 import { ProductCard } from '../components/ui/ProductCard';
 import api from '../services/api';
+import { useCart } from '../context/CartContext';
 import { useFavorites } from '../context/FavoritesContext';
 import { cn } from '../utils/cn';
 import { Reviews } from '../components/Reviews';
+import * as metaPixel from '../utils/metaPixel';
+import { KokoWidget } from '../components/ui/KokoWidget';
+import CountdownTimer from '../components/ui/CountdownTimer';
 import { getColorHex, getProductFallbackImage } from '../utils/colorSwatch';
 
 const DEFAULT_SIZE_CHART = [
@@ -18,13 +22,19 @@ const DEFAULT_SIZE_CHART = [
 
 export function ProductDetail() {
    const { id } = useParams();
+   const navigate = useNavigate();
+   const { addToCart } = useCart();
    const { isFavorite, toggleFavorite } = useFavorites();
 
    const [product, setProduct] = useState(null);
    const [loading, setLoading] = useState(true);
    const [selectedSize, setSelectedSize] = useState('');
    const [selectedColor, setSelectedColor] = useState('');
+   const [quantity, setQuantity] = useState(1);
+   const [adding, setAdding] = useState(false);
+   const [added, setAdded] = useState(false);
    const [showSizeGuide, setShowSizeGuide] = useState(false);
+   const [globalSettings, setGlobalSettings] = useState(null);
 
    const [activeImageIndex, setActiveImageIndex] = useState(0);
    const scrollContainerRef = useRef(null);
@@ -64,16 +74,23 @@ export function ProductDetail() {
             const prodData = res.data.data;
             setProduct(prodData);
             setActiveImageIndex(0);
+            setQuantity(1);
 
             if (prodData.colors?.length > 0) {
                setSelectedColor(prodData.colors[0]);
             }
 
             if (prodData.sizes?.length > 0) {
-               setSelectedSize(prodData.sizes[0]);
+               const firstInStock = prodData.sizes.find((size) => {
+                  const variant = prodData.variants?.find((v) => v.size === size);
+                  return variant ? variant.stock > 0 : true;
+               });
+               setSelectedSize(firstInStock || prodData.sizes[0]);
             } else {
                setSelectedSize('One Size');
             }
+
+            metaPixel.viewContent(prodData);
 
             const allRes = await api.get('/products?limit=100');
             const allProds = allRes.data.data || [];
@@ -85,6 +102,11 @@ export function ProductDetail() {
          }
       };
       fetchProduct();
+
+      api.get('/settings')
+         .then((res) => setGlobalSettings(res.data.data))
+         .catch(() => {});
+
       window.scrollTo(0, 0);
    }, [id]);
 
@@ -94,6 +116,7 @@ export function ProductDetail() {
             <div className="lg:col-span-7 aspect-[3/4] bg-[#161616] border border-white/10 animate-pulse" />
             <div className="lg:col-span-5 space-y-4">
                <div className="h-8 w-3/4 bg-[#161616] animate-pulse" />
+               <div className="h-6 w-1/3 bg-[#161616] animate-pulse" />
                <div className="h-32 w-full bg-[#161616] animate-pulse" />
             </div>
          </div>
@@ -103,29 +126,63 @@ export function ProductDetail() {
    if (!product) {
       return (
          <div className="min-h-screen bg-[#1C1C1C] text-white flex flex-col items-center justify-center px-6 text-center space-y-4">
-            <h1 className="text-2xl font-bold">Piece not found</h1>
-            <Link to="/products" className="btn-brand">Browse Collection</Link>
+            <h1 className="text-2xl font-bold">Product not found</h1>
+            <Link to="/products" className="btn-brand">Browse Catalog</Link>
          </div>
       );
    }
 
+   const activeVariant = product.variants?.find((v) => v.size === selectedSize);
+   const variantStock = activeVariant ? activeVariant.stock : (product.stock ?? 10);
+   const hasAvailableSize = product.sizes?.length > 0
+      ? product.sizes.some((size) => {
+         const v = product.variants?.find((item) => item.size === size);
+         return v ? v.stock > 0 : true;
+      })
+      : variantStock > 0;
+
+   const isOutOfStock = !hasAvailableSize || variantStock <= 0;
+   const hasSale = product.salePrice > 0 && product.salePrice < product.price;
+   const effectivePrice = hasSale ? product.salePrice : product.price;
+   const discountPct = hasSale ? Math.round(((product.price - product.salePrice) / product.price) * 100) : 0;
    const fallbackImg = getProductFallbackImage(product);
    const productImages = product.images?.length > 0 ? product.images : [fallbackImg];
+   const canPurchase = !isOutOfStock && (!product.sizes?.length || Boolean(selectedSize));
    const favorited = isFavorite(product._id);
-   const whatsappText = encodeURIComponent(
-      `Hi Latest Smart Showroom! I saved "${product.name}" (${selectedColor || 'Default'}, Size ${selectedSize || 'M'}) and would like to check availability in the physical showroom.`
-   );
+
+   const handleAddToCart = async () => {
+      if (!canPurchase) return;
+      setAdding(true);
+      try {
+         await addToCart(product, quantity, selectedSize, selectedColor || 'Obsidian', { openDrawer: true });
+         setAdded(true);
+         setTimeout(() => setAdded(false), 2400);
+      } finally {
+         setAdding(false);
+      }
+   };
+
+   const handleBuyNow = async () => {
+      if (!canPurchase) return;
+      setAdding(true);
+      try {
+         await addToCart(product, quantity, selectedSize, selectedColor || 'Obsidian', { openDrawer: false });
+         navigate('/checkout');
+      } finally {
+         setAdding(false);
+      }
+   };
 
    return (
-      <div className="min-h-screen bg-[#1C1C1C] text-white pb-24 lg:pb-12">
+      <div className="min-h-screen bg-[#1C1C1C] text-white pb-28 lg:pb-12">
          <Meta
             title={product.name}
-            description={product.description || `Explore ${product.name} at the Latest Smart showroom.`}
+            description={product.description || `Buy ${product.name} at Latest Smart.`}
          />
 
          <div className="px-3 sm:px-5 pt-5 pb-4">
-            <Link to="/products" className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-white/55 hover:text-white transition-colors">
-               <ArrowLeft size={14} /> Back to Collection
+            <Link to="/products" className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/55 hover:text-white transition-colors">
+               <ArrowLeft size={14} /> Back to Shop
             </Link>
          </div>
 
@@ -170,7 +227,7 @@ export function ProductDetail() {
                            aria-label={`View image ${idx + 1}`}
                            className={cn(
                               "w-16 aspect-[3/4] overflow-hidden border transition-all shrink-0",
-                              activeImageIndex === idx ? "border-white" : "border-white/12 opacity-60 hover:opacity-100"
+                              activeImageIndex === idx ? "border-[#D71920]" : "border-white/12 opacity-60 hover:opacity-100"
                            )}
                         >
                            <img
@@ -185,28 +242,73 @@ export function ProductDetail() {
                )}
             </div>
 
-            {/* RIGHT: SHOWROOM ACTIONS (ADD TO FAVOURITE + IN-STORE TRY-ON) */}
+            {/* RIGHT: PURCHASE WORKBENCH */}
             <div className="lg:col-span-5">
                <div className="lg:sticky lg:top-24 space-y-6">
-                  <div className="space-y-2.5">
-                     <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D71920]">
-                        {product.categories?.[0]?.name || product.category?.name || 'Latest Smart'}
-                     </span>
+                  <div className="space-y-3">
+                     <div className="flex items-center justify-between gap-3">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920]">
+                           {product.categories?.[0]?.name || product.category?.name || 'Latest Smart'}
+                        </span>
+                        <div className="flex items-center gap-2">
+                           <span
+                              className={cn(
+                                 "text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 border",
+                                 isOutOfStock
+                                    ? "bg-[#161616] text-white/45 border-white/15"
+                                    : variantStock <= 4
+                                       ? "bg-[#D71920]/15 text-[#D71920] border-[#D71920]"
+                                       : "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                              )}
+                           >
+                              {isOutOfStock ? 'Out of Stock' : variantStock <= 4 ? `Only ${variantStock} Left` : 'In Stock'}
+                           </span>
 
-                     <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight">
+                           <button
+                              type="button"
+                              onClick={() => toggleFavorite(product, selectedSize, selectedColor)}
+                              aria-label={favorited ? 'Remove from saved favourites' : 'Save to favourites'}
+                              className={cn(
+                                 "w-8 h-8 border flex items-center justify-center transition-colors",
+                                 favorited
+                                    ? "bg-[#D71920] border-[#D71920] text-white"
+                                    : "bg-[#161616] border-white/15 text-white/75 hover:border-white/40"
+                              )}
+                           >
+                              <Heart size={14} fill={favorited ? 'currentColor' : 'none'} />
+                           </button>
+                        </div>
+                     </div>
+
+                     <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight">
                         {product.name}
                      </h1>
 
-                     <p className="text-xs text-white/50">
-                        Available to view & try on at our Anuradhapura flagship showroom.
-                     </p>
+                     <div className="space-y-2.5 pt-1">
+                        <div className="flex items-baseline gap-3 flex-wrap">
+                           <span className="text-2xl sm:text-3xl font-black text-white tabular-nums">
+                              LKR {effectivePrice.toLocaleString()}
+                           </span>
+                           {hasSale && (
+                              <>
+                                 <span className="text-base text-white/40 line-through tabular-nums">
+                                    LKR {product.price.toLocaleString()}
+                                 </span>
+                                 <span className="px-2 py-0.5 bg-[#D71920] text-white text-[10px] font-bold uppercase tracking-wider">
+                                    Save {discountPct}%
+                                 </span>
+                              </>
+                           )}
+                        </div>
+                        <KokoWidget price={effectivePrice} />
+                     </div>
                   </div>
 
                   {product.colors?.length > 0 && (
-                     <div className="space-y-3 pt-5 border-t border-white/12">
+                     <div className="space-y-3 pt-5 border-t border-white/15">
                         <div className="flex justify-between items-center text-xs">
-                           <span className="font-semibold uppercase tracking-wider text-white">Colorway</span>
-                           <span className="text-white/55">{selectedColor}</span>
+                           <span className="font-bold uppercase tracking-wider text-white">Color</span>
+                           <span className="text-white/60">{selectedColor}</span>
                         </div>
                         <div className="flex flex-wrap gap-2">
                            {product.colors.map((color) => (
@@ -216,14 +318,14 @@ export function ProductDetail() {
                                  onClick={() => setSelectedColor(color)}
                                  aria-pressed={selectedColor === color}
                                  className={cn(
-                                    "flex items-center gap-2 px-3.5 min-h-[40px] border text-xs font-medium transition-colors",
+                                    "flex items-center gap-2 px-3.5 min-h-[42px] border text-xs font-semibold transition-colors",
                                     selectedColor === color
-                                       ? "border-white bg-[#181818] text-white"
-                                       : "border-white/12 bg-[#161616] text-white/65 hover:border-white/35"
+                                       ? "border-[#D71920] bg-[#161616] text-white"
+                                       : "border-white/15 bg-[#161616] text-white/70 hover:border-white/40"
                                  )}
                               >
                                  <span
-                                    className="w-3 h-3 border border-white/30"
+                                    className="w-3.5 h-3.5 border border-white/30"
                                     style={{ backgroundColor: getColorHex(color) }}
                                  />
                                  {color}
@@ -233,85 +335,140 @@ export function ProductDetail() {
                      </div>
                   )}
 
-                  <div className="space-y-3 pt-5 border-t border-white/12">
+                  <div className="space-y-3 pt-5 border-t border-white/15">
                      <div className="flex justify-between items-center">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-white">Preferred Size</span>
+                        <span className="text-xs font-bold uppercase tracking-wider text-white">Select Size</span>
                         <button
                            type="button"
                            onClick={() => setShowSizeGuide(true)}
-                           className="inline-flex items-center gap-1.5 text-xs font-medium text-white/60 hover:text-white underline underline-offset-4"
+                           className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/65 hover:text-white underline underline-offset-4"
                         >
                            <Ruler size={13} /> Size Guide
                         </button>
                      </div>
 
                      <div className="grid grid-cols-4 gap-2">
-                        {(product.sizes?.length > 0 ? product.sizes : ['One Size']).map((size) => (
+                        {(product.sizes?.length > 0 ? product.sizes : ['One Size']).map((size) => {
+                           const variant = product.variants?.find((v) => v.size === size);
+                           const sizeOOS = variant && variant.stock <= 0;
+                           return (
+                              <button
+                                 type="button"
+                                 key={size}
+                                 disabled={sizeOOS}
+                                 onClick={() => {
+                                    setSelectedSize(size);
+                                    setQuantity(1);
+                                 }}
+                                 className={cn(
+                                    "min-h-[46px] text-xs font-bold uppercase tracking-wider border transition-colors",
+                                    selectedSize === size
+                                       ? "bg-[#D71920] text-white border-[#D71920]"
+                                       : sizeOOS
+                                          ? "bg-white/5 text-white/25 border-white/10 line-through cursor-not-allowed"
+                                          : "bg-[#161616] text-white border-white/20 hover:border-white/50"
+                                 )}
+                              >
+                                 {size}
+                              </button>
+                           );
+                        })}
+                     </div>
+                  </div>
+
+                  <div className="space-y-4 pt-5 border-t border-white/15">
+                     <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-white">Quantity</span>
+                        <div className="inline-flex items-center border border-white/20 bg-[#161616]">
                            <button
                               type="button"
-                              key={size}
-                              onClick={() => setSelectedSize(size)}
-                              className={cn(
-                                 "min-h-[44px] text-xs font-semibold uppercase tracking-wider border transition-colors",
-                                 selectedSize === size
-                                    ? "bg-white text-[#1C1C1C] border-white"
-                                    : "bg-[#161616] text-white/75 border-white/12 hover:border-white/40"
-                              )}
+                              aria-label="Decrease quantity"
+                              disabled={isOutOfStock || quantity <= 1}
+                              onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                              className="w-11 h-11 flex items-center justify-center text-white/75 hover:text-white border-r border-white/15 disabled:opacity-30"
                            >
-                              {size}
+                              <Minus size={14} />
                            </button>
-                        ))}
+                           <span className="w-10 text-center text-sm font-bold tabular-nums">{quantity}</span>
+                           <button
+                              type="button"
+                              aria-label="Increase quantity"
+                              disabled={isOutOfStock || quantity >= variantStock}
+                              onClick={() => setQuantity(Math.min(variantStock, quantity + 1))}
+                              className="w-11 h-11 flex items-center justify-center text-white/75 hover:text-white border-l border-white/15 disabled:opacity-30"
+                           >
+                              <Plus size={14} />
+                           </button>
+                        </div>
                      </div>
-                  </div>
 
-                  <div className="space-y-3 pt-5 border-t border-white/12">
-                     <button
-                        type="button"
-                        onClick={() => toggleFavorite(product, selectedSize, selectedColor, { openOnAdd: false })}
-                        aria-pressed={favorited}
-                        className={cn(
-                           "w-full min-h-[50px] text-xs font-bold uppercase tracking-[0.16em] flex items-center justify-center gap-2 transition-colors border",
-                           favorited
-                              ? "bg-[#D71920] text-white border-[#D71920]"
-                              : "bg-white text-[#1C1C1C] hover:bg-white/90 border-white"
-                        )}
-                     >
-                        <Heart size={16} fill={favorited ? 'currentColor' : 'none'} />
-                        {favorited ? 'Added to Favourites' : 'Add to Favourite'}
-                     </button>
-
-                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <Link to="/#showroom" className="btn-brand-outline w-full px-4">
-                           <MapPin size={14} /> Try in Showroom
-                        </Link>
-                        <a
-                           href={`https://wa.me/94781423168?text=${whatsappText}`}
-                           target="_blank"
-                           rel="noopener noreferrer"
-                           className="btn-brand-outline w-full px-4"
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button
+                           type="button"
+                           disabled={!canPurchase}
+                           onClick={handleAddToCart}
+                           className={cn(
+                              "min-h-[52px] text-xs font-bold uppercase tracking-[0.16em] flex items-center justify-center gap-2 transition-colors border",
+                              !canPurchase
+                                 ? "bg-white/5 text-white/30 border-white/10 cursor-not-allowed"
+                                 : added
+                                    ? "bg-emerald-600 text-white border-emerald-600"
+                                    : "bg-[#D71920] hover:bg-[#B8141A] text-white border-[#D71920]"
+                           )}
                         >
-                           <MessageCircle size={14} /> Inquire Piece
-                        </a>
+                           {adding ? 'Adding...' : isOutOfStock ? 'Out of Stock' : added ? <><Check size={16} /> Added to Bag</> : <><ShoppingBag size={16} /> Add to Bag</>}
+                        </button>
+
+                        <button
+                           type="button"
+                           disabled={!canPurchase}
+                           onClick={handleBuyNow}
+                           className={cn(
+                              "min-h-[52px] text-xs font-bold uppercase tracking-[0.16em] flex items-center justify-center transition-colors border",
+                              !canPurchase
+                                 ? "bg-white/5 text-white/30 border-white/10 cursor-not-allowed"
+                                 : "bg-white text-[#1C1C1C] hover:bg-white/90 border-white"
+                           )}
+                        >
+                           Buy Now
+                        </button>
                      </div>
+
+                     {globalSettings?.timerEnabled && (
+                        <CountdownTimer
+                           endTime={globalSettings.timerEndTime}
+                           message={globalSettings.timerMessage}
+                        />
+                     )}
                   </div>
 
-                  <div className="bg-[#181818] border border-white/12 p-5 space-y-3">
-                     <h2 className="text-xs font-semibold uppercase tracking-wider text-white">Details & Fabric</h2>
+                  <div className="bg-[#161616] border border-white/15 p-5 space-y-4">
+                     <h2 className="text-xs font-bold uppercase tracking-wider text-white">Details & Craft</h2>
                      <p className="text-sm text-white/75 leading-relaxed whitespace-pre-wrap">
                         {product.description}
                      </p>
                      {product.material && (
-                        <p className="text-xs text-white/55 pt-3 border-t border-white/10">
-                           <span className="font-semibold text-white">Material:</span> {product.material}
+                        <p className="text-xs text-white/60 pt-2 border-t border-white/10">
+                           <span className="font-bold text-white">Material:</span> {product.material}
                         </p>
                      )}
+                     <div className="pt-3 border-t border-white/10 grid grid-cols-2 gap-3 text-xs text-white/65">
+                        <div className="flex items-center gap-2">
+                           <Truck size={15} className="text-[#D71920] shrink-0" />
+                           <span>1–3 day delivery</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                           <ShieldCheck size={15} className="text-[#D71920] shrink-0" />
+                           <span>7-day size exchange</span>
+                        </div>
+                     </div>
                   </div>
                </div>
             </div>
          </div>
 
          {/* Reviews */}
-         <section className="max-w-7xl mx-auto px-3 sm:px-5 py-16 mt-12 border-t border-white/12">
+         <section className="max-w-7xl mx-auto px-3 sm:px-5 py-16 mt-12 border-t border-white/15">
             <Reviews
                productId={product._id}
                reviews={product.reviews || []}
@@ -338,7 +495,7 @@ export function ProductDetail() {
          {recommendedProducts.length > 0 && (
             <section className="w-full border-t border-white/12">
                <div className="px-3 sm:px-5 py-3 border-b border-white/12">
-                  <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">More From Showroom</h2>
+                  <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">Complete the Look</h2>
                </div>
                <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
                   {recommendedProducts.map((p) => (
@@ -348,25 +505,38 @@ export function ProductDetail() {
             </section>
          )}
 
-         {/* Sticky Mobile Favourite Bar */}
-         <div className="lg:hidden fixed bottom-0 inset-x-0 z-[85] bg-[#161616]/95 backdrop-blur-md border-t border-white/12 px-4 py-3 flex items-center justify-between gap-3">
+         {/* Sticky Mobile Buy CTA Bar */}
+         <div className="lg:hidden fixed bottom-0 inset-x-0 z-[85] bg-[#161616]/95 backdrop-blur-md border-t border-white/15 px-4 py-3 flex items-center justify-between gap-2.5">
             <div className="min-w-0">
-               <p className="text-xs font-semibold text-white truncate">{product.name}</p>
-               <p className="text-[11px] text-white/50">{selectedColor || 'Showroom'} · {selectedSize}</p>
+               <p className="text-xs font-bold text-white truncate">{product.name}</p>
+               <p className="text-sm font-extrabold text-white">LKR {effectivePrice.toLocaleString()}</p>
             </div>
-            <button
-               type="button"
-               onClick={() => toggleFavorite(product, selectedSize, selectedColor)}
-               className={cn(
-                  "px-4 min-h-[42px] text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 shrink-0 border",
-                  favorited
-                     ? "bg-[#D71920] border-[#D71920] text-white"
-                     : "bg-white border-white text-[#1C1C1C]"
-               )}
-            >
-               <Heart size={14} fill={favorited ? 'currentColor' : 'none'} />
-               {favorited ? 'Favourited' : 'Add to Fav'}
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+               <button
+                  type="button"
+                  disabled={!canPurchase}
+                  onClick={handleAddToCart}
+                  className={cn(
+                     "px-3.5 min-h-[42px] border text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5",
+                     !canPurchase
+                        ? "bg-white/5 text-white/30 border-white/10"
+                        : added
+                           ? "bg-emerald-600 border-emerald-600 text-white"
+                           : "bg-[#1C1C1C] border-white/25 text-white"
+                  )}
+               >
+                  <ShoppingBag size={13} />
+                  {added ? 'Added' : 'Bag'}
+               </button>
+               <button
+                  type="button"
+                  disabled={!canPurchase}
+                  onClick={handleBuyNow}
+                  className="px-4 min-h-[42px] bg-[#D71920] text-white text-[11px] font-bold uppercase tracking-wider"
+               >
+                  {isOutOfStock ? 'Sold Out' : 'Buy Now'}
+               </button>
+            </div>
          </div>
 
          {/* Native <dialog> Size Guide Modal */}

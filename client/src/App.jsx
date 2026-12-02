@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { Layout } from './components/layout/Layout';
 import ScrollToTop from './components/ScrollToTop';
@@ -10,11 +10,14 @@ import { useAuth } from './context/AuthContext';
 const Home = lazy(() => import('./pages/Home').then(module => ({ default: module.Home })));
 const ProductList = lazy(() => import('./pages/ProductList').then(module => ({ default: module.ProductList })));
 const ProductDetail = lazy(() => import('./pages/ProductDetail').then(module => ({ default: module.ProductDetail })));
+const Cart = lazy(() => import('./pages/Cart').then(module => ({ default: module.Cart })));
+const Checkout = lazy(() => import('./pages/Checkout').then(module => ({ default: module.Checkout })));
 const Login = lazy(() => import('./pages/Login').then(module => ({ default: module.Login })));
 const Register = lazy(() => import('./pages/Register').then(module => ({ default: module.Register })));
 const Profile = lazy(() => import('./pages/Profile').then(module => ({ default: module.Profile })));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const PaymentSuccess = lazy(() => import('./pages/PaymentSuccess').then(module => ({ default: module.PaymentSuccess })));
 
 // Policy Pages
 const ExchangePolicy = lazy(() => import('./pages/ExchangePolicy').then(module => ({ default: module.ExchangePolicy })));
@@ -86,13 +89,13 @@ function App() {
         <ScrollToTop />
         <Suspense fallback={<Loading />}>
           <Routes>
-            {/* Storefront Showroom Routes */}
+            {/* Storefront E-Commerce Routes */}
             <Route path="/" element={<Layout><Home /></Layout>} />
             <Route path="/products" element={<Layout><ProductList /></Layout>} />
             <Route path="/products/:id" element={<Layout><ProductDetail /></Layout>} />
-            <Route path="/cart" element={<Navigate to="/products" replace />} />
-            <Route path="/checkout" element={<Navigate to="/products" replace />} />
-            <Route path="/payment-success" element={<Navigate to="/products" replace />} />
+            <Route path="/cart" element={<Layout><Cart /></Layout>} />
+            <Route path="/checkout" element={<Layout><Checkout /></Layout>} />
+            <Route path="/payment-success" element={<Layout><PaymentSuccess /></Layout>} />
             <Route path="/login" element={<Layout><Login /></Layout>} />
             <Route path="/register" element={<Layout><Register /></Layout>} />
             <Route path="/profile" element={<Layout><Profile /></Layout>} />

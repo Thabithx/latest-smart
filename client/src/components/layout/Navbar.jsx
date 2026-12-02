@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Heart, Search, Menu, X, ArrowRight } from 'lucide-react';
+import { Heart, ShoppingBag, User, Search, Menu, X, ArrowRight } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useFavorites } from '../../context/FavoritesContext';
+import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
 import { BrandMark } from '../ui/BrandMark';
 import { getProductFallbackImage } from '../../utils/colorSwatch';
 import api from '../../services/api';
@@ -14,6 +16,8 @@ export function Navbar() {
    const [loadingRecs, setLoadingRecs] = useState(false);
 
    const { favorites, openDrawer: openFavorites, lastFavorited } = useFavorites();
+   const { cart, openCart, lastAddedItem } = useCart();
+   const { user } = useAuth();
    const navigate = useNavigate();
    const location = useLocation();
 
@@ -25,8 +29,18 @@ export function Navbar() {
    const searchInputRef = useRef(null);
    const [drawerOpen, setDrawerOpen] = useState(false);
    const [favBump, setFavBump] = useState(false);
+   const [bagBump, setBagBump] = useState(false);
 
    const favCount = favorites.filter((item) => item && item.product).length;
+   const cartCount = cart.filter((item) => item && item.product).reduce((acc, item) => acc + (item.quantity || 1), 0);
+
+   useEffect(() => {
+      if (lastAddedItem) {
+         setBagBump(true);
+         const t = setTimeout(() => setBagBump(false), 450);
+         return () => clearTimeout(t);
+      }
+   }, [lastAddedItem]);
 
    useEffect(() => {
       if (lastFavorited) {
@@ -218,26 +232,34 @@ export function Navbar() {
                   </Link>
                </div>
 
-               {/* Right: Utility Tools (Search + Saved Favourites Heart with Centered Count) */}
-               <div className="flex items-center justify-end gap-1 sm:gap-2 min-w-0">
+               {/* Right: Utility Tools (Search + Account + Heart + Shopping Bag) */}
+               <div className="flex items-center justify-end gap-0.5 sm:gap-1.5 min-w-0">
                   <button
                      type="button"
                      onClick={() => setIsSearchOpen(true)}
                      aria-label="Search pieces"
-                     className="w-11 h-11 flex items-center justify-center text-white/80 hover:text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-colors shrink-0"
+                     className="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center text-white/80 hover:text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-colors shrink-0"
                   >
-                     <Search size={19} strokeWidth={1.8} />
+                     <Search size={18} strokeWidth={1.8} />
                   </button>
+
+                  <Link
+                     to={user?.role === 'admin' ? '/admin' : '/profile'}
+                     aria-label={user ? 'Account profile' : 'Sign in'}
+                     className="hidden sm:flex w-11 h-11 items-center justify-center text-white/80 hover:text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-colors shrink-0"
+                  >
+                     <User size={18} strokeWidth={1.8} />
+                  </Link>
 
                   <button
                      type="button"
                      onClick={openFavorites}
                      aria-label={`Open saved favourites${favCount > 0 ? `, ${favCount} pieces` : ''}`}
-                     className={`w-11 h-11 flex items-center justify-center text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-transform shrink-0 ${favBump ? 'scale-110' : 'scale-100'}`}
+                     className={`w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-transform shrink-0 ${favBump ? 'scale-110' : 'scale-100'}`}
                   >
                      <span className="relative inline-flex items-center justify-center w-6 h-6">
                         <Heart
-                           size={23}
+                           size={22}
                            strokeWidth={1.7}
                            className={favCount > 0 ? 'text-[#D71920]' : 'text-white/85'}
                            fill={favCount > 0 ? 'currentColor' : 'none'}
@@ -248,6 +270,20 @@ export function Navbar() {
                            </span>
                         )}
                      </span>
+                  </button>
+
+                  <button
+                     type="button"
+                     onClick={openCart}
+                     aria-label={`Open shopping bag${cartCount > 0 ? `, ${cartCount} items` : ''}`}
+                     className={`w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-transform relative shrink-0 ${bagBump ? 'scale-110' : 'scale-100'}`}
+                  >
+                     <ShoppingBag size={18} strokeWidth={1.8} />
+                     {cartCount > 0 && (
+                        <span className="absolute top-1.5 right-1 min-w-[16px] h-[16px] px-1 text-[9px] font-extrabold flex items-center justify-center bg-[#D71920] text-white tabular-nums">
+                           {cartCount > 99 ? '99+' : cartCount}
+                        </span>
+                     )}
                   </button>
                </div>
             </div>

@@ -1,6 +1,7 @@
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { FavoritesDrawer } from '../FavoritesDrawer';
+import { CartDrawer } from '../CartDrawer';
 import { MobileBottomNav } from './MobileBottomNav';
 
 export function Layout({ children }) {
@@ -15,6 +16,7 @@ export function Layout({ children }) {
          </main>
          <Footer />
          <MobileBottomNav />
+         <CartDrawer />
          <FavoritesDrawer />
       </div>
    );

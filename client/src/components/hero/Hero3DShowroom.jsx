@@ -6,11 +6,14 @@ import {
    ChevronLeft,
    ChevronRight,
    ArrowUpRight,
-   Heart
+   Heart,
+   ShoppingBag,
+   Check
 } from 'lucide-react';
 import { buildShowroomGarments } from './HeroGarmentModels';
 import { HeroFallbackShowroom } from './HeroFallbackShowroom';
 import { useFavorites } from '../../context/FavoritesContext';
+import { useCart } from '../../context/CartContext';
 import { cn } from '../../utils/cn';
 
 const GARMENT_SPACES = 2.65;
@@ -28,6 +31,8 @@ function canUseWebGL() {
 export default function Hero3DShowroom({ products = [] }) {
    const navigate = useNavigate();
    const { isFavorite, toggleFavorite } = useFavorites();
+   const { addToCart } = useCart();
+   const [quickAddedId, setQuickAddedId] = useState('');
    const mountRef = useRef(null);
    const containerRef = useRef(null);
 
@@ -136,6 +141,15 @@ export default function Hero3DShowroom({ products = [] }) {
          sizes: ['M', 'L', 'XL']
       };
       toggleFavorite(favTarget, favTarget.sizes?.[0] || 'M', favTarget.colors?.[0] || 'Charcoal');
+   };
+
+   const handleHeroQuickBuy = (item) => {
+      if (!item?.product) return;
+      const defaultSize = item.product.sizes?.[0] || 'M';
+      const defaultColor = item.product.colors?.[0] || 'Obsidian';
+      addToCart(item.product, 1, defaultSize, defaultColor, { openDrawer: true });
+      setQuickAddedId(item.id);
+      setTimeout(() => setQuickAddedId((curr) => (curr === item.id ? '' : curr)), 1800);
    };
 
    useEffect(() => {
@@ -561,15 +575,28 @@ export default function Hero3DShowroom({ products = [] }) {
                      aria-pressed={activeIsFav}
                      aria-label={activeIsFav ? `Remove ${activeItem.title} from favourites` : `Add ${activeItem.title} to favourites`}
                      className={cn(
-                        "px-3 sm:px-4 text-[11px] font-medium uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition-colors",
+                        "w-10 sm:w-11 flex items-center justify-center shrink-0 transition-colors",
                         activeIsFav
                            ? "bg-[#D71920] text-white"
                            : "bg-[#161616] text-white/80 hover:text-white hover:bg-[#222222]"
                      )}
                   >
-                     <Heart size={14} fill={activeIsFav ? 'currentColor' : 'none'} />
-                     <span className="hidden xs:inline">{activeIsFav ? 'Saved' : 'Add to Fav'}</span>
+                     <Heart size={15} fill={activeIsFav ? 'currentColor' : 'none'} />
                   </button>
+
+                  {activeItem.product && (
+                     <button
+                        type="button"
+                        onClick={() => handleHeroQuickBuy(activeItem)}
+                        className="px-3 sm:px-4 bg-[#161616] hover:bg-white hover:text-[#1C1C1C] text-white text-[11px] font-semibold uppercase tracking-[0.12em] flex items-center gap-1.5 shrink-0 transition-colors"
+                     >
+                        {quickAddedId === activeItem.id ? (
+                           <><Check size={13} className="text-[#D71920]" /> Added</>
+                        ) : (
+                           <><ShoppingBag size={13} /> Buy</>
+                        )}
+                     </button>
+                  )}
 
                   <button
                      type="button"
