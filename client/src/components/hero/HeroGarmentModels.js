@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
  * so 3D garments catch studio lights like real textiles with zero network fetch.
  */
 function createFabricTexture(type = 'cotton') {
-   const size = 128;
+   const size = 256;
    const canvas = document.createElement('canvas');
    canvas.width = size;
    canvas.height = size;
@@ -23,16 +23,22 @@ function createFabricTexture(type = 'cotton') {
          const idx = (y * size + x) * 4;
          let val = 128;
          if (type === 'twill') {
-            const diag = (x + y) % 6 < 3 ? 18 : -18;
-            val += diag + (Math.random() - 0.5) * 14;
+            const diag = (x + y) % 8 < 4 ? 22 : -18;
+            const rib = (x % 4 === 0) ? 8 : -4;
+            val += diag + rib + (Math.random() - 0.5) * 12;
          } else if (type === 'fleece') {
-            val += (Math.random() - 0.5) * 34;
+            const slub = Math.sin(x * 0.25) * 10 + Math.cos(y * 0.35) * 10;
+            val += slub + (Math.random() - 0.5) * 32;
          } else if (type === 'nylon') {
-            const grid = (x % 8 === 0 || y % 8 === 0) ? 14 : -4;
-            val += grid + (Math.random() - 0.5) * 8;
+            const grid = (x % 10 === 0 || y % 10 === 0) ? 18 : -5;
+            val += grid + (Math.random() - 0.5) * 6;
+         } else if (type === 'knit') {
+            const ribX = Math.sin((x / size) * Math.PI * 64) * 20;
+            const purlY = Math.cos((y / size) * Math.PI * 48) * 14;
+            val += ribX + purlY + (Math.random() - 0.5) * 10;
          } else {
-            const weave = ((x % 4 < 2) ^ (y % 4 < 2)) ? 10 : -10;
-            val += weave + (Math.random() - 0.5) * 12;
+            const weave = ((x % 4 < 2) ^ (y % 4 < 2)) ? 14 : -14;
+            val += weave + (Math.random() - 0.5) * 14;
          }
          val = Math.max(0, Math.min(255, val));
          data[idx] = val;
@@ -46,7 +52,7 @@ function createFabricTexture(type = 'cotton') {
    const tex = new THREE.CanvasTexture(canvas);
    tex.wrapS = THREE.RepeatWrapping;
    tex.wrapT = THREE.RepeatWrapping;
-   tex.repeat.set(6, 6);
+   tex.repeat.set(8, 8);
    return tex;
 }
 
@@ -273,15 +279,22 @@ function createRealisticHanger(steelMat, bodyMat, { shoulderSpan = 0.68 } = {}) 
 
 /**
  * Loads the uploaded 3D cloth tank model (/models/tank_top_3d_cloth.glb),
- * calibrates its charcoal matte cloth shading so it doesn't glow under studio lights,
+ * calibrates its charcoal matte cotton shading + micro-weave bump so folds catch natural studio light without glowing,
  * and attaches GPU cloth wave deformation for realistic drape when rotated.
  */
-function attachGlbTankTop(garmentBody, clothUniform, onLoaded) {
+function attachGlbTankTop(garmentBody, clothUniform, cottonTex, onLoaded) {
    const fallbackGroup = new THREE.Group();
-   const fallbackMat = new THREE.MeshStandardMaterial({
-      color: 0x24262b,
+   const fallbackMat = new THREE.MeshPhysicalMaterial({
+      color: 0x3a3d45,
       roughness: 0.94,
-      metalness: 0.0
+      metalness: 0.0,
+      bumpMap: cottonTex,
+      bumpScale: 0.016,
+      sheen: 0.18,
+      sheenRoughness: 0.88,
+      sheenColor: new THREE.Color(0x6e737f),
+      specularIntensity: 0.04,
+      envMapIntensity: 0.35
    });
    attachClothWaveShader(fallbackMat, clothUniform, -0.74, 0.74);
 
@@ -294,7 +307,7 @@ function attachGlbTankTop(garmentBody, clothUniform, onLoaded) {
          height: 1.48,
          depthTop: 0.15,
          depthBottom: 0.18,
-         foldAmplitude: 0.022,
+         foldAmplitude: 0.024,
          neckDrop: 0.16
       }),
       fallbackMat
@@ -341,13 +354,19 @@ function attachGlbTankTop(garmentBody, clothUniform, onLoaded) {
                   const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
                   mats.forEach((m) => {
                      if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-                     // Kill synthetic Blender satin/sheen glow and deepen overly light washed albedo
-                     if ('sheen' in m) m.sheen = 0.06;
-                     if ('specularIntensity' in m) m.specularIntensity = 0.04;
-                     m.roughness = 0.94;
+                     m.bumpMap = m.bumpMap || cottonTex;
+                     m.bumpScale = 0.014;
+                     m.roughnessMap = m.roughnessMap || cottonTex;
+                     if ('sheen' in m) {
+                        m.sheen = 0.16;
+                        m.sheenRoughness = 0.9;
+                        m.sheenColor?.setHex?.(0x707582);
+                     }
+                     if ('specularIntensity' in m) m.specularIntensity = 0.05;
+                     m.roughness = 0.95;
                      m.metalness = 0.0;
-                     m.envMapIntensity = 0.35;
-                     m.color.setHex(0x888b92);
+                     m.envMapIntensity = 0.34;
+                     m.color.setHex(0x636770);
                      attachClothWaveShader(m, clothUniform, localMinY, localMaxY);
                   });
                }
@@ -368,36 +387,42 @@ function attachGlbTankTop(garmentBody, clothUniform, onLoaded) {
 }
 
 /**
- * Builds the 6 curated hanging garments cleanly with cloth physics and calibrated matte textiles.
+ * Builds the 6 curated hanging garments cleanly with cloth physics and realistic matte studio textiles.
  */
 export function buildShowroomGarments({ onModelUpdate } = {}) {
    const cottonTex = createFabricTexture('cotton');
    const twillTex = createFabricTexture('twill');
    const fleeceTex = createFabricTexture('fleece');
    const nylonTex = createFabricTexture('nylon');
+   const knitTex = createFabricTexture('knit');
 
    const steelHookMat = new THREE.MeshStandardMaterial({
-      color: 0x3b3d42,
-      metalness: 0.82,
-      roughness: 0.3
+      color: 0xbec2ca,
+      metalness: 0.92,
+      roughness: 0.22,
+      envMapIntensity: 1.15
    });
 
    const steelZipMat = new THREE.MeshStandardMaterial({
-      color: 0xbcbec4,
-      metalness: 0.85,
-      roughness: 0.28
+      color: 0xd0d4dc,
+      metalness: 0.92,
+      roughness: 0.24,
+      envMapIntensity: 1.1
    });
 
-   const contouredPolymerMat = new THREE.MeshStandardMaterial({
-      color: 0x121316,
-      metalness: 0.08,
-      roughness: 0.55
+   const contouredPolymerMat = new THREE.MeshPhysicalMaterial({
+      color: 0x16171b,
+      metalness: 0.06,
+      roughness: 0.42,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.55
    });
 
-   const buttonMat = new THREE.MeshStandardMaterial({
-      color: 0x111113,
-      roughness: 0.35,
-      metalness: 0.2
+   const buttonMat = new THREE.MeshPhysicalMaterial({
+      color: 0x141518,
+      roughness: 0.28,
+      metalness: 0.18,
+      clearcoat: 0.35
    });
 
    const specs = [
@@ -408,12 +433,17 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
          tag: 'Essential Drop',
          shoulderSpan: 0.68,
          build: (group, clothUniform) => {
-            const mat = new THREE.MeshStandardMaterial({
-               color: 0x16171a,
+            const mat = new THREE.MeshPhysicalMaterial({
+               color: 0x1e2024,
                roughness: 0.92,
-               metalness: 0.02,
+               metalness: 0.0,
                bumpMap: cottonTex,
-               bumpScale: 0.015
+               bumpScale: 0.018,
+               sheen: 0.22,
+               sheenRoughness: 0.86,
+               sheenColor: new THREE.Color(0x4a4f5a),
+               specularIntensity: 0.05,
+               envMapIntensity: 0.38
             });
             attachClothWaveShader(mat, clothUniform, -0.71, 0.71);
 
@@ -429,8 +459,15 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
             group.add(torso);
 
             const collar = new THREE.Mesh(
-               new THREE.TorusGeometry(0.22, 0.042, 14, 32),
-               new THREE.MeshStandardMaterial({ color: 0x121316, roughness: 0.94, bumpMap: cottonTex, bumpScale: 0.015 })
+               new THREE.TorusGeometry(0.22, 0.042, 16, 36),
+               new THREE.MeshPhysicalMaterial({
+                  color: 0x18191d,
+                  roughness: 0.95,
+                  bumpMap: knitTex,
+                  bumpScale: 0.02,
+                  sheen: 0.2,
+                  sheenColor: new THREE.Color(0x454952)
+               })
             );
             collar.rotation.x = Math.PI / 2 + 0.16;
             collar.position.set(0, -0.35, 0.02);
@@ -455,12 +492,17 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
          tag: 'Tailored Layer',
          shoulderSpan: 0.70,
          build: (group, clothUniform) => {
-            const mat = new THREE.MeshStandardMaterial({
-               color: 0xc2bcb0,
-               roughness: 0.85,
-               metalness: 0.02,
+            const mat = new THREE.MeshPhysicalMaterial({
+               color: 0xc5bfb3,
+               roughness: 0.86,
+               metalness: 0.0,
                bumpMap: twillTex,
-               bumpScale: 0.016
+               bumpScale: 0.018,
+               sheen: 0.24,
+               sheenRoughness: 0.82,
+               sheenColor: new THREE.Color(0xede7dc),
+               specularIntensity: 0.06,
+               envMapIntensity: 0.42
             });
             attachClothWaveShader(mat, clothUniform, -0.75, 0.75);
 
@@ -470,7 +512,7 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
                waistWidth: 0.60,
                hemWidth: 0.63,
                height: 1.50,
-               foldAmplitude: 0.018
+               foldAmplitude: 0.020
             }), mat);
             torso.position.y = -1.08;
             group.add(torso);
@@ -488,7 +530,7 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
             group.add(placket);
 
             for (let b = 0; b < 5; b++) {
-               const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.015, 14), buttonMat);
+               const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.015, 16), buttonMat);
                btn.rotation.x = Math.PI / 2;
                btn.position.set(0, -0.60 - b * 0.24, 0.225);
                group.add(btn);
@@ -520,7 +562,7 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
          tag: 'Signature Piece',
          shoulderSpan: 0.52,
          build: (group, clothUniform) => {
-            attachGlbTankTop(group, clothUniform, onModelUpdate);
+            attachGlbTankTop(group, clothUniform, cottonTex, onModelUpdate);
          }
       },
       {
@@ -530,21 +572,30 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
          tag: 'Best Seller',
          shoulderSpan: 0.72,
          build: (group, clothUniform) => {
-            const mat = new THREE.MeshStandardMaterial({
-               color: 0x8a1016,
+            const mat = new THREE.MeshPhysicalMaterial({
+               color: 0x8f1219,
                roughness: 0.92,
-               metalness: 0.02,
+               metalness: 0.0,
                bumpMap: fleeceTex,
-               bumpScale: 0.022
+               bumpScale: 0.024,
+               sheen: 0.30,
+               sheenRoughness: 0.85,
+               sheenColor: new THREE.Color(0xc93b42),
+               specularIntensity: 0.04,
+               envMapIntensity: 0.36
             });
             attachClothWaveShader(mat, clothUniform, -0.71, 0.71);
 
-            const ribMat = new THREE.MeshStandardMaterial({
-               color: 0x18181b,
-               roughness: 0.92,
-               bumpMap: cottonTex,
-               bumpScale: 0.018
+            const ribMat = new THREE.MeshPhysicalMaterial({
+               color: 0x1b1c20,
+               roughness: 0.94,
+               bumpMap: knitTex,
+               bumpScale: 0.022,
+               sheen: 0.18,
+               sheenColor: new THREE.Color(0x454852),
+               specularIntensity: 0.04
             });
+            attachClothWaveShader(ribMat, clothUniform, -0.71, 0.71);
 
             const torso = new THREE.Mesh(createSculptedTorso({
                shoulderWidth: 0.76,
@@ -567,6 +618,16 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
             hood.position.set(0, -0.29, -0.05);
             hood.rotation.x = -0.32;
             group.add(hood);
+
+            // Brushed drawcord aglets
+            [-1, 1].forEach((side) => {
+               const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.32, 10), ribMat);
+               cord.position.set(side * 0.075, -0.58, 0.21);
+               group.add(cord);
+               const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.045, 10), steelZipMat);
+               tip.position.set(side * 0.075, -0.74, 0.21);
+               group.add(tip);
+            });
 
             const ribHem = new THREE.Mesh(
                new THREE.CylinderGeometry(0.625, 0.59, 0.15, 28),
@@ -607,19 +668,26 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
          tag: 'New Drop',
          shoulderSpan: 0.74,
          build: (group, clothUniform) => {
-            const mat = new THREE.MeshStandardMaterial({
-               color: 0x15161a,
-               roughness: 0.52,
-               metalness: 0.12,
+            const mat = new THREE.MeshPhysicalMaterial({
+               color: 0x1a1c21,
+               roughness: 0.54,
+               metalness: 0.08,
                bumpMap: nylonTex,
-               bumpScale: 0.012
+               bumpScale: 0.014,
+               sheen: 0.25,
+               sheenRoughness: 0.65,
+               sheenColor: new THREE.Color(0x525763),
+               envMapIntensity: 0.62
             });
             attachClothWaveShader(mat, clothUniform, -0.66, 0.66);
 
-            const ribMat = new THREE.MeshStandardMaterial({
-               color: 0x0f1012,
-               roughness: 0.88
+            const ribMat = new THREE.MeshPhysicalMaterial({
+               color: 0x111216,
+               roughness: 0.90,
+               bumpMap: knitTex,
+               bumpScale: 0.02
             });
+            attachClothWaveShader(ribMat, clothUniform, -0.66, 0.66);
 
             const torso = new THREE.Mesh(createSculptedTorso({
                shoulderWidth: 0.78,
@@ -660,6 +728,10 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
                   cuffRadius: 0.105,
                   side
                });
+               const welt = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.24, 0.03), ribMat);
+               welt.position.set(side * 0.33, -1.32, 0.21);
+               welt.rotation.z = side * 0.18;
+               group.add(welt);
             });
 
             const utilityPocket = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.05), mat);
@@ -675,12 +747,17 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
          tag: 'Fine Knit',
          shoulderSpan: 0.66,
          build: (group, clothUniform) => {
-            const mat = new THREE.MeshStandardMaterial({
-               color: 0x26282e,
+            const mat = new THREE.MeshPhysicalMaterial({
+               color: 0x2c2f36,
                roughness: 0.88,
-               metalness: 0.03,
-               bumpMap: cottonTex,
-               bumpScale: 0.018
+               metalness: 0.0,
+               bumpMap: knitTex,
+               bumpScale: 0.022,
+               sheen: 0.24,
+               sheenRoughness: 0.82,
+               sheenColor: new THREE.Color(0x696e7a),
+               specularIntensity: 0.05,
+               envMapIntensity: 0.38
             });
             attachClothWaveShader(mat, clothUniform, -0.72, 0.72);
 
@@ -705,6 +782,13 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
             const placket = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.36, 0.03), mat);
             placket.position.set(0, -0.58, 0.21);
             group.add(placket);
+
+            for (let b = 0; b < 3; b++) {
+               const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.014, 14), buttonMat);
+               btn.rotation.x = Math.PI / 2;
+               btn.position.set(0, -0.45 - b * 0.105, 0.228);
+               group.add(btn);
+            }
 
             [-1, 1].forEach((side) => {
                addSleeveWithShoulderCap(group, mat, {

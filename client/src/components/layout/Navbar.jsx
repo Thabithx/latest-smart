@@ -247,7 +247,7 @@ export function Navbar() {
                   >
                      <ShoppingBag size={18} strokeWidth={1.8} />
                      {cartCount > 0 && (
-                        <span className="absolute top-1.5 right-1 min-w-[16px] h-[16px] px-1 text-[9px] font-extrabold flex items-center justify-center bg-[#D71920] text-white tabular-nums">
+                        <span className="absolute top-1.5 right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-[#D71920] text-white tabular-nums leading-none shadow-sm">
                            {cartCount > 99 ? '99+' : cartCount}
                         </span>
                      )}

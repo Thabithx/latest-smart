@@ -13,10 +13,10 @@ const FALLBACK_ITEMS = [
    },
    {
       id: 'shirt',
-      title: 'Atelier Camp Overshirt',
+      title: 'Grey Pinstripe Tailored Shirt',
       category: 'Shirts',
-      tag: 'Tailored Layer',
-      image: '/images/products/shirt-bone.svg',
+      tag: 'Tailored Poplin',
+      image: '/images/products/shirt-pinstripe-front.jpg',
    },
    {
       id: 'tank',
@@ -34,17 +34,17 @@ const FALLBACK_ITEMS = [
    },
    {
       id: 'jacket',
-      title: 'Stealth Bomber Jacket',
+      title: 'LA Varsity Contrast Bomber Jacket',
       category: 'Jackets',
       tag: 'New Drop',
-      image: '/images/products/jacket-black.svg',
+      image: '/images/products/jacket-la-front.jpg',
    },
    {
       id: 'polo',
-      title: 'Merino Knit Polo',
+      title: 'Espresso Vertical-Stripe Knit Polo',
       category: 'Polos',
       tag: 'Fine Knit',
-      image: '/images/products/polo-charcoal.svg',
+      image: '/images/products/polo-espresso-front.jpg',
    }
 ];
 

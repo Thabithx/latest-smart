@@ -54,7 +54,7 @@ export function MobileBottomNav() {
                <span className="relative inline-flex items-center justify-center">
                   <ShoppingBag size={17} className={cartCount > 0 ? "text-white" : ""} />
                   {cartCount > 0 && (
-                     <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 bg-[#D71920] text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+                     <span className="absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#D71920] text-white text-[9px] font-bold flex items-center justify-center tabular-nums leading-none">
                         {cartCount > 99 ? '99+' : cartCount}
                      </span>
                   )}

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { useNavigate } from 'react-router-dom';
 import { motion as Motion } from 'framer-motion';
 import {
@@ -64,11 +65,11 @@ export default function Hero3DShowroom({ products = [] }) {
 
       return [
          { id: 'tee', defaultTitle: 'Obsidian 320GSM Boxy Tee', category: 'T-Shirts', tag: '320GSM Cotton', fallbackImg: '/images/products/tee-black.jpg', ...findMatch('T-Shirts', ['boxy tee', 'obsidian 320gsm']) },
-         { id: 'shirt', defaultTitle: 'Atelier Camp-Collar Overshirt', category: 'Shirts', tag: 'Japanese Twill', fallbackImg: '/images/products/shirt-bone.svg', ...findMatch('Shirts', ['overshirt', 'camp-collar']) },
+         { id: 'shirt', defaultTitle: 'Grey Pinstripe Tailored Shirt', category: 'Shirts', tag: 'Tailored Poplin', fallbackImg: '/images/products/shirt-pinstripe-front.jpg', ...findMatch('Shirts', ['pinstripe', 'overshirt', 'camp-collar']) },
          { id: 'tank', defaultTitle: 'Let With The Flow Acid-Wash Tank', category: 'Tanks', tag: 'Signature Piece', fallbackImg: '/images/products/flow-tank-front.svg', ...findMatch('T-Shirts', ['flow', 'tank', 'sleeveless']) },
          { id: 'hoodie', defaultTitle: 'Crimson Signature Fleece Hoodie', category: 'Hoodies', tag: '480GSM Fleece', fallbackImg: '/images/products/hoodie-crimson.jpg', ...findMatch('Hoodies', ['hoodie', 'fleece']) },
-         { id: 'jacket', defaultTitle: 'Stealth Technical Bomber Jacket', category: 'Jackets', tag: 'Outerwear', fallbackImg: '/images/products/jacket-black.svg', ...findMatch('Jackets', ['jacket', 'bomber']) },
-         { id: 'polo', defaultTitle: 'Merino Blend Knit Polo', category: 'Polos', tag: 'Fine Knit', fallbackImg: '/images/products/polo-charcoal.svg', ...findMatch('Premium Polos', ['polo', 'knit']) }
+         { id: 'jacket', defaultTitle: 'LA Varsity Contrast Bomber Jacket', category: 'Jackets', tag: 'Outerwear', fallbackImg: '/images/products/jacket-la-front.jpg', ...findMatch('Jackets', ['varsity', 'jacket', 'bomber']) },
+         { id: 'polo', defaultTitle: 'Espresso Vertical-Stripe Knit Polo', category: 'Polos', tag: 'Fine Knit', fallbackImg: '/images/products/polo-espresso-front.jpg', ...findMatch('Premium Polos', ['espresso', 'ivory', 'polo', 'knit']) }
       ].map((item) => ({
          ...item,
          title: item.title || item.defaultTitle,
@@ -146,54 +147,102 @@ export default function Hero3DShowroom({ products = [] }) {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(mount.clientWidth, mount.clientHeight);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.88;
+      renderer.toneMappingExposure = 0.94;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       mount.innerHTML = '';
       mount.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
 
+      // Studio PMREM reflection rig for realistic metal hangers, hardware & textile sheen
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      const studioEnv = new RoomEnvironment();
+      const envRenderTarget = pmremGenerator.fromScene(studioEnv, 0.045);
+      scene.environment = envRenderTarget.texture;
+      scene.environmentIntensity = 0.55;
+      studioEnv.dispose();
+      pmremGenerator.dispose();
+
+      let baseCamZ = 4.85;
       const camera = new THREE.PerspectiveCamera(36, mount.clientWidth / mount.clientHeight, 0.1, 45);
       const updateCameraForViewport = () => {
          const w = mount.clientWidth || window.innerWidth;
          const h = mount.clientHeight || window.innerHeight;
          camera.aspect = w / h;
-         camera.position.set(0, 0.22, w < 640 ? 5.95 : w < 1024 ? 5.35 : 4.85);
+         baseCamZ = w < 640 ? 5.95 : w < 1024 ? 5.35 : 4.85;
+         camera.position.set(0, 0.22, baseCamZ);
          camera.updateProjectionMatrix();
          renderer.setSize(w, h);
       };
       updateCameraForViewport();
 
-      // Balanced studio lighting: preserves deep charcoal tones and natural cloth fold shadows
-      const ambient = new THREE.AmbientLight(0xffffff, 0.30);
-      scene.add(ambient);
+      // Studio softbox lighting with real directional soft shadow
+      const hemi = new THREE.HemisphereLight(0xf6f7fb, 0x161618, 0.42);
+      scene.add(hemi);
 
-      const keyLight = new THREE.DirectionalLight(0xfff6ed, 1.28);
-      keyLight.position.set(3.2, 4.2, 3.8);
+      const keyLight = new THREE.DirectionalLight(0xfff5e8, 1.45);
+      keyLight.position.set(3.4, 4.6, 3.8);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.camera.near = 1.0;
+      keyLight.shadow.camera.far = 16;
+      keyLight.shadow.camera.left = -4.5;
+      keyLight.shadow.camera.right = 4.5;
+      keyLight.shadow.camera.top = 3.5;
+      keyLight.shadow.camera.bottom = -2.5;
+      keyLight.shadow.bias = -0.0005;
+      keyLight.shadow.normalBias = 0.02;
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xc2cad8, 0.38);
-      fillLight.position.set(-3.8, 1.4, 2.8);
+      const fillLight = new THREE.DirectionalLight(0xbcc6d6, 0.44);
+      fillLight.position.set(-4.2, 1.4, 2.8);
       scene.add(fillLight);
 
-      const rimLight = new THREE.SpotLight(0xdbe4f0, 0.95, 16, Math.PI / 3.2, 0.75, 1.1);
-      rimLight.position.set(0, 2.8, -3.2);
+      const rimLight = new THREE.SpotLight(0xdce5f5, 1.25, 16, Math.PI / 3.0, 0.8, 1.1);
+      rimLight.position.set(0, 2.8, -3.4);
       scene.add(rimLight);
 
-      const focusSpot = new THREE.SpotLight(0xffffff, 1.85, 14, Math.PI / 4.2, 0.85, 1.0);
-      focusSpot.position.set(0, 3.8, 2.4);
+      const focusSpot = new THREE.SpotLight(0xffffff, 2.1, 14, Math.PI / 4.2, 0.85, 1.0);
+      focusSpot.position.set(0, 3.8, 2.5);
       scene.add(focusSpot);
 
-      // Endless horizontal brushed-steel hanging rail spanning edge-to-edge
+      // Subtle architectural floor shadow receiver below the rail
+      const floorShadowPlane = new THREE.Mesh(
+         new THREE.PlaneGeometry(36, 12),
+         new THREE.ShadowMaterial({ opacity: 0.34 })
+      );
+      floorShadowPlane.rotation.x = -Math.PI / 2;
+      floorShadowPlane.position.set(0, -1.05, 0);
+      floorShadowPlane.receiveShadow = true;
+      scene.add(floorShadowPlane);
+
+      // Endless horizontal brushed-steel hanging rail with architectural ceiling drop rods
       const railGroup = new THREE.Group();
-      const steelMat = new THREE.MeshStandardMaterial({ color: 0xb4b6be, metalness: 0.9, roughness: 0.22 });
+      const steelMat = new THREE.MeshStandardMaterial({
+         color: 0xc8cbd4,
+         metalness: 0.92,
+         roughness: 0.18,
+         envMapIntensity: 1.2
+      });
 
       const railBar = new THREE.Mesh(
-         new THREE.CylinderGeometry(0.024, 0.024, 180, 24),
+         new THREE.CylinderGeometry(0.025, 0.025, 180, 24),
          steelMat
       );
       railBar.rotation.z = Math.PI / 2;
       railBar.position.set(0, 1.48, 0);
       scene.add(railBar);
+
+      [-7.95, 0, 7.95].forEach((rx) => {
+         const dropRod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 2.2, 14), steelMat);
+         dropRod.position.set(rx, 2.58, 0);
+         scene.add(dropRod);
+         const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.075, 18), steelMat);
+         sleeve.rotation.z = Math.PI / 2;
+         sleeve.position.set(rx, 1.48, 0);
+         scene.add(sleeve);
+      });
 
       const garments = buildShowroomGarments();
       garments.forEach((g, idx) => {
@@ -400,6 +449,16 @@ export default function Hero3DShowroom({ products = [] }) {
             }
          });
 
+         if (!st.reducedMotion) {
+            const targetCamX = !st.isDragging ? st.hoverX * 0.14 : 0;
+            const targetCamY = 0.22 + (!st.isDragging ? st.hoverY * 0.08 : 0);
+            const targetCamZ = baseCamZ - (st.isDragging && st.dragType === 'spin' ? 0.18 : 0);
+            camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.06);
+            camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, 0.06);
+            camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.08);
+            camera.lookAt(0, 0.15, 0);
+         }
+
          renderer.render(scene, camera);
       };
 
@@ -413,6 +472,7 @@ export default function Hero3DShowroom({ products = [] }) {
          window.removeEventListener('pointerup', onPointerUp);
          window.removeEventListener('pointercancel', onPointerUp);
          window.removeEventListener('resize', updateCameraForViewport);
+         envRenderTarget.dispose();
          renderer.dispose();
       };
    }, [webglOk, navigate, selectIndex, showroomCatalog]);
@@ -441,7 +501,7 @@ export default function Hero3DShowroom({ products = [] }) {
             className="absolute inset-0 flex items-center justify-center pointer-events-none px-2 sm:px-6 text-center z-0 overflow-hidden"
          >
             <h1 className="font-black tracking-tighter leading-[0.83] text-white/[0.11] uppercase text-[clamp(3.8rem,15.5vw,14.5rem)] max-w-[11ch]">
-               Wear your confidence<span className="text-[#D71920]/70">.</span>
+               Own your moment<span className="text-[#D71920]/70">.</span>
             </h1>
          </div>
 
@@ -480,7 +540,12 @@ export default function Hero3DShowroom({ products = [] }) {
 
          {/* Minimal Boxed Bottom Controls */}
          {webglOk && (
-            <div className="relative z-20 w-full px-3 sm:px-5 pb-4 sm:pb-6 flex flex-col items-center gap-3">
+            <Motion.div
+               initial={{ opacity: 0, y: 18 }}
+               animate={{ opacity: 1, y: 0 }}
+               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+               className="relative z-20 w-full px-3 sm:px-5 pb-4 sm:pb-6 flex flex-col items-center gap-3"
+            >
                <div className="flex items-center gap-1 overflow-x-auto max-w-full no-scrollbar border-b border-white/10">
                   {showroomCatalog.map((item, idx) => {
                      const isCurrent = idx === activeIndex;
@@ -566,7 +631,7 @@ export default function Hero3DShowroom({ products = [] }) {
                      <ChevronRight size={16} />
                   </button>
                </div>
-            </div>
+            </Motion.div>
          )}
       </section>
    );

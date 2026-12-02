@@ -1144,6 +1144,125 @@ function getDashboardStats(range = 'all') {
    };
 }
 
+const devNewsletter = [];
+const devContactMessages = [
+   {
+      _id: 'dev-msg-1',
+      user: { _id: 'dev-cust-1', name: 'Kaveesha Perera', email: 'kaveesha@example.com' },
+      subject: 'Showroom Fitting Request',
+      message: 'Hi Latest Smart team, do you have the LA Varsity Jacket in size M at Anuradhapura flagship today?',
+      status: 'replied',
+      adminReply: 'Yes! All sizes S through XL are on the ground floor rack near the entrance.',
+      createdAt: daysAgo(2)
+   }
+];
+
+function subscribeNewsletter(email) {
+   const normalized = String(email || '').trim().toLowerCase();
+   const existing = devNewsletter.find((s) => s.email === normalized);
+   if (existing) {
+      if (existing.isActive) return { alreadyActive: true, subscriber: existing };
+      existing.isActive = true;
+      existing.subscribedAt = new Date().toISOString();
+      return { reactivated: true, subscriber: existing };
+   }
+   const created = {
+      _id: `dev-sub-${Date.now()}`,
+      email: normalized,
+      isActive: true,
+      subscribedAt: new Date().toISOString()
+   };
+   devNewsletter.unshift(created);
+   return { subscriber: created };
+}
+
+function unsubscribeNewsletter(email) {
+   const normalized = String(email || '').trim().toLowerCase();
+   const existing = devNewsletter.find((s) => s.email === normalized);
+   if (!existing) return false;
+   existing.isActive = false;
+   return true;
+}
+
+function getSubscribers() {
+   return devNewsletter.filter((s) => s.isActive);
+}
+
+function addContactMessage(userId, subject, message) {
+   const created = {
+      _id: `dev-msg-${Date.now()}`,
+      user: { _id: userId || 'dev-guest', name: 'Showroom Visitor', email: 'guest@latestsmart.lk' },
+      subject,
+      message,
+      status: 'pending',
+      createdAt: new Date().toISOString()
+   };
+   devContactMessages.unshift(created);
+   return created;
+}
+
+function getContactMessages(userId = null) {
+   if (userId) return devContactMessages.filter((m) => m.user?._id === userId);
+   return [...devContactMessages];
+}
+
+function replyContactMessage(id, replyText) {
+   const msg = devContactMessages.find((m) => m._id === id);
+   if (!msg) return null;
+   msg.adminReply = replyText;
+   msg.status = 'replied';
+   msg.repliedAt = new Date().toISOString();
+   return msg;
+}
+
+function updateContactStatus(id, status) {
+   const msg = devContactMessages.find((m) => m._id === id);
+   if (!msg) return null;
+   msg.status = status;
+   return msg;
+}
+
+function deleteContactMessage(id) {
+   const idx = devContactMessages.findIndex((m) => m._id === id);
+   if (idx === -1) return false;
+   devContactMessages.splice(idx, 1);
+   return true;
+}
+
+function addProductReview(productId, reviewPayload) {
+   const prod = getProduct(productId);
+   if (!prod) return null;
+   const review = {
+      _id: `dev-rev-${Date.now()}`,
+      name: reviewPayload.name || 'Customer',
+      email: reviewPayload.email || '',
+      rating: Number(reviewPayload.rating || 5),
+      comment: reviewPayload.comment || '',
+      images: Array.isArray(reviewPayload.images) ? reviewPayload.images : [],
+      isVerified: Boolean(reviewPayload.isVerified),
+      createdAt: new Date().toISOString()
+   };
+   prod.reviews = Array.isArray(prod.reviews) ? [...prod.reviews, review] : [review];
+   prod.numReviews = prod.reviews.length;
+   prod.rating = Number(
+      (prod.reviews.reduce((sum, r) => sum + Number(r.rating || 5), 0) / prod.reviews.length).toFixed(2)
+   );
+   return review;
+}
+
+function deleteProductReview(productId, reviewId) {
+   const prod = getProduct(productId);
+   if (!prod || !Array.isArray(prod.reviews)) return null;
+   const idx = prod.reviews.findIndex((r) => String(r._id) === String(reviewId));
+   if (idx === -1) return false;
+   prod.reviews.splice(idx, 1);
+   prod.numReviews = prod.reviews.length;
+   prod.rating = prod.numReviews > 0
+      ? Number((prod.reviews.reduce((sum, r) => sum + Number(r.rating || 5), 0) / prod.numReviews).toFixed(2))
+      : 0;
+   return prod.reviews;
+}
+
 module.exports = {
    getCategories,
    createCategory,
@@ -1176,5 +1295,15 @@ module.exports = {
    deleteCustomer,
    getSettings,
    updateSettings,
-   getDashboardStats
+   getDashboardStats,
+   subscribeNewsletter,
+   unsubscribeNewsletter,
+   getSubscribers,
+   addContactMessage,
+   getContactMessages,
+   replyContactMessage,
+   updateContactStatus,
+   deleteContactMessage,
+   addProductReview,
+   deleteProductReview
 };

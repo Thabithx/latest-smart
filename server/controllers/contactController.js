@@ -1,4 +1,6 @@
 const ContactMessage = require('../models/ContactMessage');
+const { isDevStore } = require('../config/database');
+const devStore = require('../devStore');
 
 // @desc    Create new contact message
 // @route   POST /api/contact
@@ -12,6 +14,11 @@ exports.createMessage = async (req, res) => {
             success: false,
             message: 'Subject and message are required'
          });
+      }
+
+      if (isDevStore()) {
+         const data = devStore.addContactMessage(req.user?.id, subject, message);
+         return res.status(201).json({ success: true, message: 'Message sent successfully', data });
       }
 
       const contactMessage = new ContactMessage({
@@ -42,6 +49,11 @@ exports.createMessage = async (req, res) => {
 // @access  Private
 exports.getMyMessages = async (req, res) => {
    try {
+      if (isDevStore()) {
+         const messages = devStore.getContactMessages(req.user?.id);
+         return res.status(200).json({ success: true, count: messages.length, data: messages });
+      }
+
       const messages = await ContactMessage.find({ user: req.user.id })
          .sort({ createdAt: -1 });
 
@@ -65,6 +77,11 @@ exports.getMyMessages = async (req, res) => {
 // @access  Private/Admin
 exports.getAllMessages = async (req, res) => {
    try {
+      if (isDevStore()) {
+         const messages = devStore.getContactMessages();
+         return res.status(200).json({ success: true, count: messages.length, data: messages });
+      }
+
       const messages = await ContactMessage.find()
          .populate('user', 'name email')
          .populate('repliedBy', 'name')
@@ -97,6 +114,12 @@ exports.replyToMessage = async (req, res) => {
             success: false,
             message: 'Reply message is required'
          });
+      }
+
+      if (isDevStore()) {
+         const updated = devStore.replyContactMessage(req.params.id, adminReply);
+         if (!updated) return res.status(404).json({ success: false, message: 'Contact message not found' });
+         return res.status(200).json({ success: true, message: 'Reply sent successfully', data: updated });
       }
 
       const message = await ContactMessage.findById(req.params.id);
@@ -155,6 +178,12 @@ exports.updateMessageStatus = async (req, res) => {
          });
       }
 
+      if (isDevStore()) {
+         const updated = devStore.updateContactStatus(req.params.id, status);
+         if (!updated) return res.status(404).json({ success: false, message: 'Contact message not found' });
+         return res.status(200).json({ success: true, message: 'Status updated successfully', data: updated });
+      }
+
       const message = await ContactMessage.findById(req.params.id);
 
       if (!message) {
@@ -187,6 +216,12 @@ exports.updateMessageStatus = async (req, res) => {
 // @access  Private/Admin
 exports.deleteMessage = async (req, res) => {
    try {
+      if (isDevStore()) {
+         const ok = devStore.deleteContactMessage(req.params.id);
+         if (!ok) return res.status(404).json({ success: false, message: 'Contact message not found' });
+         return res.status(200).json({ success: true, message: 'Message deleted successfully' });
+      }
+
       const message = await ContactMessage.findById(req.params.id);
 
       if (!message) {

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion as Motion } from 'framer-motion';
 import { ChevronDown, ArrowRight, Check, MapPin, Phone, MessageCircle, Clock } from 'lucide-react';
 import { BrandMark } from '../ui/BrandMark';
 import api from '../../services/api';
@@ -60,7 +61,13 @@ export function Footer() {
    };
 
    return (
-      <footer className="bg-[#161616] text-white border-t border-white/10">
+      <Motion.footer
+         initial={{ opacity: 0, y: 12 }}
+         whileInView={{ opacity: 1, y: 0 }}
+         viewport={{ once: true, amount: 0.08 }}
+         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+         className="bg-[#161616] text-white border-t border-white/10"
+      >
          <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-5">
                <FooterSection
@@ -191,7 +198,7 @@ export function Footer() {
                   <BrandMark className="text-xs" />
                   <span>© {new Date().getFullYear()} All rights reserved.</span>
                </div>
-               <p className="font-semibold tracking-wider uppercase text-[10px]">Wear your confidence.</p>
+               <p className="font-semibold tracking-[0.2em] uppercase text-[10px] text-white/75">OWN YOUR MOMENT.</p>
             </div>
          </div>
 
@@ -235,6 +242,6 @@ export function Footer() {
                </div>
             </div>
          </div>
-      </footer>
+      </Motion.footer>
    );
 }
