@@ -2,7 +2,7 @@ const Category = require('../models/Category');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
 
-// @desc    Get all categories
+// @desc    Get all categories / collections
 // @route   GET /api/categories
 // @access  Public
 exports.getCategories = async (req, res) => {
@@ -33,8 +33,13 @@ exports.getCategories = async (req, res) => {
 // @access  Public
 exports.getCategory = async (req, res) => {
    try {
-      const category = await Category.findById(req.params.id);
+      if (isDevStore()) {
+         const cat = devStore.getCategories().find((c) => c._id === req.params.id);
+         if (!cat) return res.status(404).json({ success: false, message: 'Category not found' });
+         return res.status(200).json({ success: true, data: cat });
+      }
 
+      const category = await Category.findById(req.params.id);
       if (!category) {
          return res.status(404).json({ success: false, message: 'Category not found' });
       }
@@ -53,8 +58,12 @@ exports.getCategory = async (req, res) => {
 // @access  Private/Admin
 exports.createCategory = async (req, res) => {
    try {
-      const category = await Category.create(req.body);
+      if (isDevStore()) {
+         const data = devStore.createCategory(req.body);
+         return res.status(201).json({ success: true, data });
+      }
 
+      const category = await Category.create(req.body);
       res.status(201).json({
          success: true,
          data: category
@@ -69,8 +78,13 @@ exports.createCategory = async (req, res) => {
 // @access  Private/Admin
 exports.updateCategory = async (req, res) => {
    try {
-      let category = await Category.findById(req.params.id);
+      if (isDevStore()) {
+         const updated = devStore.updateCategory(req.params.id, req.body);
+         if (!updated) return res.status(404).json({ success: false, message: 'Category not found' });
+         return res.status(200).json({ success: true, data: updated });
+      }
 
+      let category = await Category.findById(req.params.id);
       if (!category) {
          return res.status(404).json({ success: false, message: 'Category not found' });
       }
@@ -94,14 +108,18 @@ exports.updateCategory = async (req, res) => {
 // @access  Private/Admin
 exports.deleteCategory = async (req, res) => {
    try {
-      const category = await Category.findById(req.params.id);
+      if (isDevStore()) {
+         const ok = devStore.deleteCategory(req.params.id);
+         if (!ok) return res.status(404).json({ success: false, message: 'Category not found' });
+         return res.status(200).json({ success: true, data: {} });
+      }
 
+      const category = await Category.findById(req.params.id);
       if (!category) {
          return res.status(404).json({ success: false, message: 'Category not found' });
       }
 
       await category.deleteOne();
-
       res.status(200).json({
          success: true,
          data: {}
@@ -116,10 +134,14 @@ exports.deleteCategory = async (req, res) => {
 // @access  Private/Admin
 exports.reorderCategories = async (req, res) => {
    try {
-      const { orders } = req.body; // Array of { id, sortOrder }
-
+      const { orders } = req.body;
       if (!orders || !Array.isArray(orders)) {
          return res.status(400).json({ success: false, message: 'Please provide valid order data' });
+      }
+
+      if (isDevStore()) {
+         devStore.reorderCategories(orders);
+         return res.status(200).json({ success: true, message: 'Collections reordered successfully' });
       }
 
       await Promise.all(orders.map(item =>

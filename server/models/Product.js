@@ -22,6 +22,61 @@ const productSchema = new mongoose.Schema({
       type: Number,
       default: 0
    },
+   compareAtPrice: {
+      type: Number,
+      default: 0
+   },
+   costPerItem: {
+      type: Number,
+      default: 0
+   },
+   status: {
+      type: String,
+      enum: ['active', 'draft', 'archived'],
+      default: 'active'
+   },
+   vendor: {
+      type: String,
+      trim: true,
+      default: 'Latest Smart'
+   },
+   productType: {
+      type: String,
+      trim: true,
+      default: 'Apparel'
+   },
+   tags: {
+      type: [String],
+      default: []
+   },
+   sku: {
+      type: String,
+      trim: true,
+      default: ''
+   },
+   barcode: {
+      type: String,
+      trim: true,
+      default: ''
+   },
+   trackQuantity: {
+      type: Boolean,
+      default: true
+   },
+   continueSellingOutOfStock: {
+      type: Boolean,
+      default: false
+   },
+   seoTitle: {
+      type: String,
+      trim: true,
+      default: ''
+   },
+   seoDescription: {
+      type: String,
+      trim: true,
+      default: ''
+   },
    categories: [{
       type: mongoose.Schema.ObjectId,
       ref: 'Category'

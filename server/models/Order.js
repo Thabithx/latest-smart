@@ -96,9 +96,75 @@ const orderSchema = new mongoose.Schema({
    trackingNumber: {
       type: String,
       default: ''
-   }
+   },
+   orderNumber: {
+      type: String,
+      default: ''
+   },
+   financialStatus: {
+      type: String,
+      enum: ['pending', 'paid', 'partially_refunded', 'refunded', 'voided'],
+      default: 'pending'
+   },
+   fulfillmentStatus: {
+      type: String,
+      enum: ['unfulfilled', 'in_progress', 'fulfilled', 'restocked'],
+      default: 'unfulfilled'
+   },
+   discountCode: {
+      type: String,
+      default: ''
+   },
+   discountAmount: {
+      type: Number,
+      default: 0
+   },
+   refundedAmount: {
+      type: Number,
+      default: 0
+   },
+   staffNote: {
+      type: String,
+      default: ''
+   },
+   channel: {
+      type: String,
+      default: 'Online Store'
+   },
+   tags: {
+      type: [String],
+      default: []
+   },
+   timeline: [
+      {
+         message: { type: String, required: true },
+         author: { type: String, default: 'System' },
+         type: { type: String, default: 'event' },
+         createdAt: { type: Date, default: Date.now }
+      }
+   ]
 }, {
    timestamps: true
+});
+
+orderSchema.pre('save', function (next) {
+   if (!this.orderNumber) {
+      this.orderNumber = `#LS-${this._id.toString().slice(-4).toUpperCase()}`;
+   }
+   if (this.isPaid && this.financialStatus === 'pending') {
+      this.financialStatus = 'paid';
+   }
+   if ((this.status === 'delivered' || this.status === 'completed') && this.fulfillmentStatus === 'unfulfilled') {
+      this.fulfillmentStatus = 'fulfilled';
+   }
+   if (this.timeline.length === 0) {
+      this.timeline.push({
+         message: `Order ${this.orderNumber} placed via ${this.channel || 'Online Store'}`,
+         author: 'System',
+         type: 'created'
+      });
+   }
+   next();
 });
 
 // Optimization: Indexing for common searches & filtered views

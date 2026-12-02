@@ -5,6 +5,8 @@ const {
    createProduct,
    updateProduct,
    deleteProduct,
+   adjustInventory,
+   bulkUpdateProducts,
    createProductReview,
    deleteProductReview
 } = require('../controllers/productController');
@@ -15,6 +17,9 @@ const router = express.Router();
 router.route('/')
    .get(getProducts)
    .post(protect, admin, createProduct);
+
+router.patch('/bulk', protect, admin, bulkUpdateProducts);
+router.patch('/:id/inventory', protect, admin, adjustInventory);
 
 router.route('/:id')
    .get(getProduct)

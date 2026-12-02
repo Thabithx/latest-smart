@@ -1,150 +1,235 @@
 import React, { useState, useEffect } from 'react';
-import { Save, Loader2, Timer, AlertCircle } from 'lucide-react';
-import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
+import { Save, Loader2, CheckCircle2, Store, Truck, CreditCard, Timer } from 'lucide-react';
 import api from '../../services/api';
 
 const AdminSettings = () => {
    const [settings, setSettings] = useState({
+      storeName: 'Latest Smart',
+      storeEmail: 'support@latestsmart.lk',
+      storePhone: '076 480 0541',
+      storeAddress: 'New Bus Stand, Near BOC Bank, Anuradhapura, 50000',
+      currency: 'LKR',
+      shippingRate: 450,
+      freeShippingThreshold: 10000,
+      taxRate: 0,
+      codEnabled: true,
+      kokoEnabled: true,
+      payhereEnabled: true,
+      showroomHours: 'Mon – Sat: 9:00 AM – 7:00 PM',
       timerEnabled: false,
       timerEndTime: '',
-      timerMessage: "Don't miss out on these great deals"
+      timerMessage: 'Limited Archive Drop'
    });
    const [loading, setLoading] = useState(true);
    const [saving, setSaving] = useState(false);
-   const [message, setMessage] = useState({ type: '', text: '' });
+   const [saved, setSaved] = useState(false);
 
    useEffect(() => {
-      const fetchSettings = async () => {
-         try {
-            const res = await api.get('/settings');
-            const data = res.data.data;
-            // Format date for datetime-local input
+      api.get('/settings')
+         .then((res) => {
+            const data = res.data?.data || {};
             if (data.timerEndTime) {
                data.timerEndTime = new Date(data.timerEndTime).toISOString().slice(0, 16);
             }
-            setSettings(data);
-         } catch (err) {
-            console.error('Failed to fetch settings:', err);
-         } finally {
-            setLoading(false);
-         }
-      };
-      fetchSettings();
+            setSettings((prev) => ({ ...prev, ...data }));
+         })
+         .catch(() => {})
+         .finally(() => setLoading(false));
    }, []);
 
    const handleSave = async (e) => {
       e.preventDefault();
       setSaving(true);
-      setMessage({ type: '', text: '' });
       try {
          await api.put('/settings', settings);
-         setMessage({ type: 'success', text: 'Settings synchronized successfully.' });
-         setTimeout(() => setMessage({ type: '', text: '' }), 3000);
+         setSaved(true);
+         setTimeout(() => setSaved(false), 2500);
       } catch (err) {
-         setMessage({ type: 'error', text: 'Synchronization failed: ' + (err.response?.data?.message || err.message) });
+         alert('Save failed: ' + (err.response?.data?.message || err.message));
       } finally {
          setSaving(false);
       }
    };
 
-   if (loading) return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4">
-         <Loader2 className="animate-spin text-black" size={32} />
-         <p className="text-[10px] font-black uppercase tracking-[0.4em]">Retrieving System Protocol...</p>
-      </div>
-   );
+   if (loading) {
+      return <div className="p-16 text-center text-xs text-[#6D7175]">Loading settings...</div>;
+   }
 
    return (
-      <div className="space-y-12 pb-40">
-         {/* HEADER */}
-         <div className="flex flex-col md:flex-row md:justify-between md:items-end border-b border-black pb-8 gap-6">
-            <div className="space-y-4">
-               <p className="text-small-brand text-gray-400">Global Configuration</p>
-               <h1 className="text-5xl font-black uppercase tracking-tighter leading-none">System Settings</h1>
+      <form onSubmit={handleSave} className="space-y-6 pb-16 max-w-3xl text-xs">
+         <div className="flex items-center justify-between">
+            <div>
+               <h1 className="text-xl font-semibold text-[#1A1A1A]">Settings</h1>
+               <p className="text-xs text-[#616161] mt-0.5">Configure Latest Smart store profile, delivery rates, payments, and promo timer.</p>
+            </div>
+            <button
+               type="submit"
+               disabled={saving}
+               className="px-4 py-2 rounded-lg bg-[#008060] hover:bg-[#006E52] text-white font-semibold inline-flex items-center gap-1.5"
+            >
+               {saving ? <Loader2 size={14} className="animate-spin" /> : saved ? <CheckCircle2 size={14} /> : <Save size={14} />}
+               <span>{saved ? 'Saved' : 'Save changes'}</span>
+            </button>
+         </div>
+
+         {/* Store Details */}
+         <div className="bg-white border border-[#E3E3E3] rounded-xl p-5 space-y-4">
+            <h2 className="text-sm font-semibold text-[#1A1A1A] flex items-center gap-2">
+               <Store size={15} /> Store details
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+               <div>
+                  <label className="block text-[#616161] mb-1">Store name</label>
+                  <input
+                     type="text"
+                     value={settings.storeName}
+                     onChange={(e) => setSettings({ ...settings, storeName: e.target.value })}
+                     className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                  />
+               </div>
+               <div>
+                  <label className="block text-[#616161] mb-1">Contact email</label>
+                  <input
+                     type="email"
+                     value={settings.storeEmail}
+                     onChange={(e) => setSettings({ ...settings, storeEmail: e.target.value })}
+                     className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                  />
+               </div>
+               <div>
+                  <label className="block text-[#616161] mb-1">Phone number</label>
+                  <input
+                     type="text"
+                     value={settings.storePhone}
+                     onChange={(e) => setSettings({ ...settings, storePhone: e.target.value })}
+                     className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                  />
+               </div>
+               <div>
+                  <label className="block text-[#616161] mb-1">Showroom hours</label>
+                  <input
+                     type="text"
+                     value={settings.showroomHours}
+                     onChange={(e) => setSettings({ ...settings, showroomHours: e.target.value })}
+                     className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                  />
+               </div>
+               <div className="sm:col-span-2">
+                  <label className="block text-[#616161] mb-1">Physical showroom address</label>
+                  <input
+                     type="text"
+                     value={settings.storeAddress}
+                     onChange={(e) => setSettings({ ...settings, storeAddress: e.target.value })}
+                     className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                  />
+               </div>
             </div>
          </div>
 
-         <form onSubmit={handleSave} className="max-w-2xl space-y-12">
-            {/* TIMER SECTION */}
-            <div className="bg-white border border-black p-10 space-y-8">
-               <div className="flex items-center gap-4 border-b border-black pb-6">
-                  <div className="p-3 bg-black text-white">
-                     <Timer size={20} />
-                  </div>
-                  <div>
-                     <h2 className="text-xl font-black uppercase tracking-tight">Global Checkout Timer</h2>
-                     <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest mt-1">Status: {settings.timerEnabled ? 'ACTIVE' : 'DEACTIVATED'}</p>
-                  </div>
+         {/* Shipping & Delivery */}
+         <div className="bg-white border border-[#E3E3E3] rounded-xl p-5 space-y-4">
+            <h2 className="text-sm font-semibold text-[#1A1A1A] flex items-center gap-2">
+               <Truck size={15} /> Shipping & delivery
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+               <div>
+                  <label className="block text-[#616161] mb-1">Currency</label>
+                  <input
+                     type="text"
+                     value={settings.currency}
+                     onChange={(e) => setSettings({ ...settings, currency: e.target.value })}
+                     className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                  />
                </div>
-
-               <div className="space-y-8">
-                  {/* ENABLE TOGGLE */}
-                  <div className="flex items-center justify-between p-6 bg-brand-grey border border-black/5">
-                     <div className="space-y-1">
-                        <p className="text-[10px] font-black uppercase tracking-widest">Enable Timer Protocol</p>
-                        <p className="text-[9px] text-gray-400 font-medium uppercase tracking-widest">Displays a countdown on all product pages</p>
-                     </div>
-                     <button
-                        type="button"
-                        onClick={() => setSettings({ ...settings, timerEnabled: !settings.timerEnabled })}
-                        className={`w-14 h-7 flex items-center transition-all duration-500 p-1 ${settings.timerEnabled ? 'bg-black' : 'bg-gray-200'}`}
-                     >
-                        <div className={`w-5 h-5 bg-white transition-all duration-500 shadow-sm ${settings.timerEnabled ? 'translate-x-7' : 'translate-x-0'}`} />
-                     </button>
-                  </div>
-
-                  <div className={`space-y-6 transition-all duration-500 ${settings.timerEnabled ? 'opacity-100 pointer-events-auto' : 'opacity-40 pointer-events-none'}`}>
-                     {/* TIMER MESSAGE */}
-                     <div className="space-y-2">
-                        <label className="text-[9px] font-black uppercase tracking-widest text-gray-400">Timer Label / Message</label>
-                        <Input
-                           value={settings.timerMessage}
-                           onChange={(e) => setSettings({ ...settings, timerMessage: e.target.value })}
-                           placeholder="e.g. FLASH SALE ENDING SOON"
-                           className="rounded-none border-black focus:border-black text-[11px] font-bold uppercase tracking-widest h-12"
-                        />
-                     </div>
-
-                     {/* END TIME */}
-                     <div className="space-y-2">
-                        <label className="text-[9px] font-black uppercase tracking-widest text-gray-400">Termination Timestamp</label>
-                        <Input
-                           type="datetime-local"
-                           value={settings.timerEndTime}
-                           onChange={(e) => setSettings({ ...settings, timerEndTime: e.target.value })}
-                           className="rounded-none border-black focus:border-black text-[11px] font-bold h-12"
-                        />
-                     </div>
-                  </div>
+               <div>
+                  <label className="block text-[#616161] mb-1">Standard courier rate (LKR)</label>
+                  <input
+                     type="number"
+                     min="0"
+                     value={settings.shippingRate}
+                     onChange={(e) => setSettings({ ...settings, shippingRate: Number(e.target.value) })}
+                     className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                  />
+               </div>
+               <div>
+                  <label className="block text-[#616161] mb-1">Free shipping threshold (LKR)</label>
+                  <input
+                     type="number"
+                     min="0"
+                     value={settings.freeShippingThreshold}
+                     onChange={(e) => setSettings({ ...settings, freeShippingThreshold: Number(e.target.value) })}
+                     className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                  />
                </div>
             </div>
+         </div>
 
-            {/* MESSAGE FEEDBACK */}
-            {message.text && (
-               <div className={`p-6 border flex items-center gap-4 animate-in fade-in slide-in-from-top-2 ${message.type === 'success' ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
-                  <AlertCircle size={16} />
-                  <p className="text-[10px] font-black uppercase tracking-widest">{message.text}</p>
-               </div>
-            )}
-
-            {/* SAVE BUTTON */}
-            <div className="flex justify-start">
-               <button
-                  type="submit"
-                  disabled={saving}
-                  className="btn-brand px-12 py-5 font-black uppercase tracking-[0.2em] flex items-center gap-3"
-               >
-                  {saving ? (
-                     <Loader2 className="animate-spin" size={16} />
-                  ) : (
-                     <Save size={16} />
-                  )}
-                  Save Protocol
-               </button>
+         {/* Payments */}
+         <div className="bg-white border border-[#E3E3E3] rounded-xl p-5 space-y-3">
+            <h2 className="text-sm font-semibold text-[#1A1A1A] flex items-center gap-2">
+               <CreditCard size={15} /> Payment providers
+            </h2>
+            <div className="divide-y divide-[#F1F1F1]">
+               {[
+                  { key: 'codEnabled', title: 'Cash on Delivery (COD)', sub: 'Islandwide doorstep collection via Fadar Express' },
+                  { key: 'kokoEnabled', title: 'Koko Pay (Buy Now, Pay in 3)', sub: 'Zero-interest installment option' },
+                  { key: 'payhereEnabled', title: 'PayHere Visa / Mastercard', sub: 'Instant card checkout gateway' }
+               ].map((p) => (
+                  <label key={p.key} className="py-3 flex items-center justify-between cursor-pointer">
+                     <div>
+                        <p className="font-medium text-[#1A1A1A]">{p.title}</p>
+                        <p className="text-[11px] text-[#6D7175]">{p.sub}</p>
+                     </div>
+                     <input
+                        type="checkbox"
+                        checked={Boolean(settings[p.key])}
+                        onChange={(e) => setSettings({ ...settings, [p.key]: e.target.checked })}
+                        className="w-4 h-4 accent-[#008060]"
+                     />
+                  </label>
+               ))}
             </div>
-         </form>
-      </div>
+         </div>
+
+         {/* Promotional Countdown Timer */}
+         <div className="bg-white border border-[#E3E3E3] rounded-xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+               <h2 className="text-sm font-semibold text-[#1A1A1A] flex items-center gap-2">
+                  <Timer size={15} /> Promotional drop timer
+               </h2>
+               <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                     type="checkbox"
+                     checked={Boolean(settings.timerEnabled)}
+                     onChange={(e) => setSettings({ ...settings, timerEnabled: e.target.checked })}
+                     className="w-4 h-4 accent-[#008060]"
+                  />
+                  <span className="font-medium">Enabled</span>
+               </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+               <div>
+                  <label className="block text-[#616161] mb-1">Banner message</label>
+                  <input
+                     type="text"
+                     value={settings.timerMessage}
+                     onChange={(e) => setSettings({ ...settings, timerMessage: e.target.value })}
+                     className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                  />
+               </div>
+               <div>
+                  <label className="block text-[#616161] mb-1">End timestamp</label>
+                  <input
+                     type="datetime-local"
+                     value={settings.timerEndTime}
+                     onChange={(e) => setSettings({ ...settings, timerEndTime: e.target.value })}
+                     className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                  />
+               </div>
+            </div>
+         </div>
+      </form>
    );
 };
 

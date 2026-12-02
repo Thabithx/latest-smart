@@ -20,7 +20,9 @@ const clearCache = () => {
 exports.getProducts = async (req, res) => {
    try {
       if (isDevStore()) {
-         const data = devStore.getProducts(req.query);
+         const devQuery = { ...req.query };
+         if (!devQuery.status) devQuery.status = 'active';
+         const data = devStore.getProducts(devQuery);
          return res.status(200).json({
             success: true,
             count: data.length,
@@ -47,7 +49,7 @@ exports.getProducts = async (req, res) => {
       const reqQuery = { ...req.query };
 
       // Fields to exclude
-      const removeFields = ['select', 'sort', 'page', 'limit'];
+      const removeFields = ['select', 'sort', 'page', 'limit', 'status'];
 
       // Loop over removeFields and delete them from reqQuery
       removeFields.forEach(param => delete reqQuery[param]);
@@ -57,9 +59,17 @@ exports.getProducts = async (req, res) => {
 
       // Create operators ($gt, $gte, etc)
       queryStr = queryStr.replace(/\b(gt|gte|lt|lte|in)\b/g, match => `$${match}`);
+      const filterObj = JSON.parse(queryStr);
+
+      // Hide draft/archived products on public storefront unless status=all or status specified
+      if (req.query.status && req.query.status !== 'all') {
+         filterObj.status = req.query.status;
+      } else if (req.query.status !== 'all') {
+         filterObj.status = { $nin: ['draft', 'archived'] };
+      }
 
       // Finding resource
-      query = Product.find(JSON.parse(queryStr)).populate('categories').populate('category');
+      query = Product.find(filterObj).populate('categories').populate('category');
 
       // Select Fields
       if (req.query.select) {
@@ -135,6 +145,10 @@ exports.getProduct = async (req, res) => {
 // @access  Private/Admin
 exports.createProduct = async (req, res) => {
    try {
+      if (isDevStore()) {
+         const data = devStore.createProduct(req.body);
+         return res.status(201).json({ success: true, data });
+      }
       const product = await Product.create(req.body);
       clearCache();
 
@@ -152,13 +166,24 @@ exports.createProduct = async (req, res) => {
 // @access  Private/Admin
 exports.updateProduct = async (req, res) => {
    try {
+      if (isDevStore()) {
+         const updated = devStore.updateProduct(req.params.id, req.body);
+         if (!updated) return res.status(404).json({ success: false, message: 'Product not found' });
+         return res.status(200).json({ success: true, data: updated });
+      }
+
       let product = await Product.findById(req.params.id);
 
       if (!product) {
          return res.status(404).json({ success: false, message: 'Product not found' });
       }
 
-      product = await Product.findByIdAndUpdate(req.params.id, req.body, {
+      const payload = { ...req.body };
+      if (Array.isArray(payload.variants) && payload.variants.length > 0) {
+         payload.stock = payload.variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0);
+      }
+
+      product = await Product.findByIdAndUpdate(req.params.id, payload, {
          new: true,
          runValidators: true
       });
@@ -174,11 +199,80 @@ exports.updateProduct = async (req, res) => {
    }
 };
 
+// @desc    Quick adjust product or variant inventory (Shopify Inventory inline editor)
+// @route   PATCH /api/products/:id/inventory
+// @access  Private/Admin
+exports.adjustInventory = async (req, res) => {
+   try {
+      if (isDevStore()) {
+         const updated = devStore.adjustInventory(req.params.id, req.body);
+         if (!updated) return res.status(404).json({ success: false, message: 'Product not found' });
+         return res.status(200).json({ success: true, data: updated });
+      }
+
+      const product = await Product.findById(req.params.id);
+      if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
+
+      if (Array.isArray(req.body.variants)) {
+         product.variants = req.body.variants;
+         product.stock = product.variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0);
+      } else if (typeof req.body.stock === 'number') {
+         product.stock = Math.max(0, req.body.stock);
+      }
+
+      await product.save();
+      clearCache();
+
+      res.status(200).json({ success: true, data: product });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Bulk update or delete products (Shopify Bulk Actions)
+// @route   PATCH /api/products/bulk
+// @access  Private/Admin
+exports.bulkUpdateProducts = async (req, res) => {
+   try {
+      const { ids = [], action, status } = req.body;
+      if (!Array.isArray(ids) || ids.length === 0) {
+         return res.status(400).json({ success: false, message: 'No product IDs selected' });
+      }
+
+      if (isDevStore()) {
+         const result = devStore.bulkUpdateProducts({ ids, action, status });
+         return res.status(200).json({ success: true, ...result });
+      }
+
+      if (action === 'delete') {
+         const resDel = await Product.deleteMany({ _id: { $in: ids } });
+         clearCache();
+         return res.status(200).json({ success: true, modifiedCount: resDel.deletedCount });
+      }
+
+      if (action === 'status' && ['active', 'draft', 'archived'].includes(status)) {
+         const resUpd = await Product.updateMany({ _id: { $in: ids } }, { $set: { status } });
+         clearCache();
+         return res.status(200).json({ success: true, modifiedCount: resUpd.modifiedCount });
+      }
+
+      res.status(400).json({ success: false, message: 'Invalid bulk action' });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
 // @desc    Delete product
 // @route   DELETE /api/products/:id
 // @access  Private/Admin
 exports.deleteProduct = async (req, res) => {
    try {
+      if (isDevStore()) {
+         const ok = devStore.deleteProduct(req.params.id);
+         if (!ok) return res.status(404).json({ success: false, message: 'Product not found' });
+         return res.status(200).json({ success: true, data: {} });
+      }
+
       const product = await Product.findById(req.params.id);
 
       if (!product) {

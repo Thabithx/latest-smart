@@ -1,262 +1,185 @@
 import React, { useState, useEffect } from 'react';
-import { MessageSquare, Send, Trash2, X, Check } from 'lucide-react';
+import { Send, Trash2, MessageSquare, CheckCircle2 } from 'lucide-react';
 import api from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
+import { cn } from '../../utils/cn';
 
 export default function AdminContact() {
-   const { token } = useAuth();
    const [messages, setMessages] = useState([]);
    const [loading, setLoading] = useState(true);
-   const [selectedMessage, setSelectedMessage] = useState(null);
+   const [selected, setSelected] = useState(null);
    const [replyText, setReplyText] = useState('');
    const [sending, setSending] = useState(false);
-   const [filter, setFilter] = useState('all'); // all, pending, replied, closed
-
-   useEffect(() => {
-      fetchMessages();
-   }, []);
+   const [filter, setFilter] = useState('all');
 
    const fetchMessages = async () => {
       setLoading(true);
       try {
          const res = await api.get('/contact');
-         if (res.data.success) {
-            setMessages(res.data.data);
-         }
-      } catch (error) {
-         console.error('Error fetching messages:', error);
+         if (res.data?.success) setMessages(res.data.data || []);
+      } catch (err) {
+         console.error('Error fetching inbox:', err);
       } finally {
          setLoading(false);
       }
    };
 
-   const handleReply = async (messageId) => {
-      if (!replyText.trim()) return;
+   useEffect(() => {
+      fetchMessages();
+   }, []);
 
+   const handleReply = async (e) => {
+      e.preventDefault();
+      if (!selected || !replyText.trim()) return;
       setSending(true);
       try {
-         const res = await api.put(`/contact/${messageId}/reply`, { adminReply: replyText });
-         if (res.data.success) {
-            setMessages(messages.map(msg =>
-               msg._id === messageId ? res.data.data : msg
-            ));
+         const res = await api.put(`/contact/${selected._id}/reply`, { adminReply: replyText });
+         if (res.data?.success) {
+            setMessages((prev) => prev.map((m) => (m._id === selected._id ? res.data.data : m)));
+            setSelected(res.data.data);
             setReplyText('');
-            setSelectedMessage(null);
-            alert('Reply sent successfully!');
          }
-      } catch (error) {
-         console.error('Error sending reply:', error);
-         alert('Failed to send reply');
+      } catch (err) {
+         alert('Failed to send reply: ' + (err.response?.data?.message || err.message));
       } finally {
          setSending(false);
       }
    };
 
-   const handleUpdateStatus = async (messageId, newStatus) => {
-      try {
-         const res = await api.put(`/contact/${messageId}/status`, { status: newStatus });
-         if (res.data.success) {
-            setMessages(messages.map(msg =>
-               msg._id === messageId ? res.data.data : msg
-            ));
-         }
-      } catch (error) {
-         console.error('Error updating status:', error);
-         alert('Failed to update status');
-      }
-   };
-
-   const handleDelete = async (messageId) => {
-      if (!confirm('Are you sure you want to delete this message?')) return;
-
-      try {
-         await api.delete(`/contact/${messageId}`);
-         setMessages(messages.filter(msg => msg._id !== messageId));
-         if (selectedMessage?._id === messageId) {
-            setSelectedMessage(null);
-         }
-      } catch (error) {
-         console.error('Error deleting message:', error);
-         alert('Failed to delete message');
-      }
-   };
-
-   const filteredMessages = messages.filter(msg => {
-      if (filter === 'all') return true;
-      return msg.status === filter;
-   });
-
-   const getStatusColor = (status) => {
-      switch (status) {
-         case 'pending': return 'bg-yellow-100 text-yellow-800 border-yellow-800';
-         case 'replied': return 'bg-green-100 text-green-800 border-green-800';
-         case 'closed': return 'bg-gray-100 text-gray-800 border-gray-800';
-         default: return 'bg-gray-100 text-gray-800 border-gray-800';
-      }
-   };
+   const filtered = messages.filter((m) => (filter === 'all' ? true : m.status === filter));
 
    return (
-      <div className="p-8">
-         <div className="flex justify-between items-center mb-8">
-            <h1 className="text-2xl font-black uppercase tracking-tight">Contact Messages</h1>
-            <div className="flex gap-2">
-               {['all', 'pending', 'replied', 'closed'].map(status => (
+      <div className="space-y-5 pb-16">
+         <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+               <h1 className="text-xl font-semibold text-[#1A1A1A]">Customer Inbox</h1>
+               <p className="text-xs text-[#616161] mt-0.5">Respond to client questions and support tickets submitted from your storefront.</p>
+            </div>
+            <div className="flex items-center gap-1 bg-white border border-[#DCDCDC] rounded-lg p-0.5">
+               {['all', 'pending', 'replied', 'closed'].map((f) => (
                   <button
-                     key={status}
-                     onClick={() => setFilter(status)}
-                     className={`px-4 py-2 text-[10px] font-black uppercase tracking-widest border border-black transition-colors ${filter === status ? 'bg-black text-white' : 'bg-white hover:bg-brand-grey'
-                        }`}
+                     key={f}
+                     type="button"
+                     onClick={() => setFilter(f)}
+                     className={cn(
+                        "px-2.5 py-1 rounded-md text-xs font-medium capitalize",
+                        filter === f ? "bg-[#1A1A1A] text-white" : "text-[#616161]"
+                     )}
                   >
-                     {status}
+                     {f}
                   </button>
                ))}
             </div>
          </div>
 
-         {loading ? (
-            <div className="text-center py-20">
-               <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Loading messages...</p>
-            </div>
-         ) : filteredMessages.length === 0 ? (
-            <div className="border border-black p-12 text-center">
-               <MessageSquare size={48} className="mx-auto mb-4 text-gray-400" />
-               <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
-                  No {filter !== 'all' ? filter : ''} messages found
-               </p>
-            </div>
-         ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-               {/* Messages List */}
-               <div className="space-y-4 max-h-[calc(100vh-200px)] overflow-y-auto pr-4">
-                  {filteredMessages.map((msg) => (
-                     <div
-                        key={msg._id}
-                        onClick={() => setSelectedMessage(msg)}
-                        className={`border-2 p-6 cursor-pointer transition-all ${selectedMessage?._id === msg._id
-                           ? 'border-black bg-brand-grey'
-                           : 'border-gray-300 hover:border-black'
-                           }`}
-                     >
-                        <div className="flex justify-between items-start mb-3">
-                           <div>
-                              <h3 className="text-[11px] font-black uppercase tracking-tight mb-1">
-                                 {msg.subject}
-                              </h3>
-                              <p className="text-[9px] font-medium text-gray-600">
-                                 From: {msg.user?.name} ({msg.user?.email})
-                              </p>
-                           </div>
-                           <span className={`text-[8px] font-black uppercase tracking-widest px-2 py-1 border ${getStatusColor(msg.status)}`}>
-                              {msg.status}
-                           </span>
-                        </div>
-                        <p className="text-[10px] font-medium leading-relaxed text-gray-700 line-clamp-2">
-                           {msg.message}
-                        </p>
-                        <p className="text-[8px] text-gray-500 mt-2 uppercase tracking-widest">
-                           {new Date(msg.createdAt).toLocaleString()}
-                        </p>
-                     </div>
-                  ))}
-               </div>
-
-               {/* Message Detail & Reply */}
-               <div className="border border-black p-6 sticky top-0">
-                  {selectedMessage ? (
-                     <div className="space-y-6">
-                        <div className="flex justify-between items-start">
-                           <h2 className="text-[14px] font-black uppercase tracking-widest">Message Details</h2>
-                           <button
-                              onClick={() => setSelectedMessage(null)}
-                              className="p-1 hover:opacity-50"
-                           >
-                              <X size={20} />
-                           </button>
-                        </div>
-
-                        <div className="space-y-4">
-                           <div>
-                              <p className="text-[9px] font-black uppercase tracking-widest text-gray-500 mb-1">Subject</p>
-                              <p className="text-[11px] font-black uppercase tracking-tight">{selectedMessage.subject}</p>
-                           </div>
-
-                           <div>
-                              <p className="text-[9px] font-black uppercase tracking-widest text-gray-500 mb-1">From</p>
-                              <p className="text-[10px] font-medium">{selectedMessage.user?.name}</p>
-                              <p className="text-[9px] text-gray-600">{selectedMessage.user?.email}</p>
-                           </div>
-
-                           <div>
-                              <p className="text-[9px] font-black uppercase tracking-widest text-gray-500 mb-1">Message</p>
-                              <p className="text-[10px] font-medium leading-relaxed">{selectedMessage.message}</p>
-                           </div>
-
-                           <div>
-                              <p className="text-[9px] font-black uppercase tracking-widest text-gray-500 mb-1">Status</p>
-                              <select
-                                 value={selectedMessage.status}
-                                 onChange={(e) => handleUpdateStatus(selectedMessage._id, e.target.value)}
-                                 className="border border-black px-4 py-2 text-[10px] font-medium uppercase tracking-widest"
-                              >
-                                 <option value="pending">Pending</option>
-                                 <option value="replied">Replied</option>
-                                 <option value="closed">Closed</option>
-                              </select>
-                           </div>
-
-                           {selectedMessage.adminReply && (
-                              <div className="bg-brand-grey border-l-4 border-black p-4">
-                                 <p className="text-[9px] font-black uppercase tracking-widest mb-2">Your Reply</p>
-                                 <p className="text-[10px] font-medium leading-relaxed mb-2">
-                                    {selectedMessage.adminReply}
-                                 </p>
-                                 <p className="text-[8px] text-gray-500 uppercase tracking-widest">
-                                    Replied on {new Date(selectedMessage.repliedAt).toLocaleDateString()}
-                                 </p>
-                              </div>
+         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {/* Thread List */}
+            <div className="bg-white border border-[#E3E3E3] rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+               {loading ? (
+                  <div className="p-10 text-center text-xs text-[#6D7175]">Loading messages...</div>
+               ) : filtered.length === 0 ? (
+                  <div className="p-10 text-center text-xs text-[#6D7175]">No customer inquiries in this view.</div>
+               ) : (
+                  <div className="divide-y divide-[#F1F1F1] max-h-[600px] overflow-y-auto">
+                     {filtered.map((msg) => (
+                        <button
+                           key={msg._id}
+                           type="button"
+                           onClick={() => setSelected(msg)}
+                           className={cn(
+                              "w-full p-4 text-left hover:bg-[#FAFAFA] transition-colors space-y-1",
+                              selected?._id === msg._id && "bg-[#F6F6F7]"
                            )}
-
-                           <div>
-                              <p className="text-[9px] font-black uppercase tracking-widest text-gray-500 mb-2">
-                                 {selectedMessage.adminReply ? 'Update Reply' : 'Send Reply'}
-                              </p>
-                              <textarea
-                                 value={replyText}
-                                 onChange={(e) => setReplyText(e.target.value)}
-                                 placeholder="Type your reply here..."
-                                 rows={6}
-                                 className="w-full border border-black px-4 py-3 text-[11px] font-medium tracking-wide resize-none"
-                              />
-                              <button
-                                 onClick={() => handleReply(selectedMessage._id)}
-                                 disabled={sending || !replyText.trim()}
-                                 className="btn-brand w-full mt-3 py-3 flex items-center justify-center gap-2"
-                              >
-                                 <Send size={14} />
-                                 {sending ? 'Sending...' : 'Send Reply'}
-                              </button>
+                        >
+                           <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-semibold text-[#1A1A1A] truncate">
+                                 {msg.user?.name || msg.name || 'Customer'}
+                              </span>
+                              <span className={cn(
+                                 "px-2 py-0.5 rounded-full text-[10px] font-medium capitalize",
+                                 msg.status === 'pending'
+                                    ? 'bg-amber-50 text-amber-800'
+                                    : msg.status === 'replied'
+                                       ? 'bg-emerald-50 text-emerald-700'
+                                       : 'bg-slate-100 text-slate-600'
+                              )}>
+                                 {msg.status || 'pending'}
+                              </span>
                            </div>
+                           <p className="text-xs font-medium text-[#303030] truncate">{msg.subject}</p>
+                           <p className="text-[11px] text-[#6D7175] truncate">{msg.message}</p>
+                        </button>
+                     ))}
+                  </div>
+               )}
+            </div>
 
+            {/* Active Conversation */}
+            <div className="lg:col-span-2 bg-white border border-[#E3E3E3] rounded-xl p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col justify-between min-h-[380px]">
+               {!selected ? (
+                  <div className="flex-1 flex flex-col items-center justify-center text-[#8C9196] gap-2">
+                     <MessageSquare size={28} strokeWidth={1.5} />
+                     <p className="text-xs">Select a customer thread to view details and reply.</p>
+                  </div>
+               ) : (
+                  <div className="space-y-5 flex-1 flex flex-col justify-between text-xs">
+                     <div className="space-y-4">
+                        <div className="flex items-start justify-between gap-3 border-b border-[#EFEFEF] pb-4">
+                           <div>
+                              <h2 className="text-base font-semibold text-[#1A1A1A]">{selected.subject}</h2>
+                              <p className="text-[#616161] mt-0.5">
+                                 From: {selected.user?.name || 'Client'} ({selected.user?.email || selected.email || ''})
+                              </p>
+                           </div>
                            <button
-                              onClick={() => handleDelete(selectedMessage._id)}
-                              className="w-full border border-red-600 text-red-600 px-6 py-3 hover:bg-red-600 hover:text-white transition-colors flex items-center justify-center gap-2"
+                              type="button"
+                              onClick={async () => {
+                                 if (!window.confirm('Delete message?')) return;
+                                 await api.delete(`/contact/${selected._id}`);
+                                 setMessages((prev) => prev.filter((m) => m._id !== selected._id));
+                                 setSelected(null);
+                              }}
+                              className="p-1.5 rounded hover:bg-rose-50 text-rose-600"
                            >
-                              <Trash2 size={14} />
-                              Delete Message
+                              <Trash2 size={15} />
                            </button>
                         </div>
+
+                        <div className="p-4 rounded-xl bg-[#FAFAFA] border border-[#EFEFEF] text-[#303030] leading-relaxed">
+                           {selected.message}
+                        </div>
+
+                        {selected.adminReply && (
+                           <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1">
+                              <p className="text-[11px] font-semibold text-emerald-800 flex items-center gap-1">
+                                 <CheckCircle2 size={12} /> Admin Reply
+                              </p>
+                              <p className="text-[#1A1A1A]">{selected.adminReply}</p>
+                           </div>
+                        )}
                      </div>
-                  ) : (
-                     <div className="text-center py-20">
-                        <MessageSquare size={48} className="mx-auto mb-4 text-gray-400" />
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
-                           Select a message to view details
-                        </p>
-                     </div>
-                  )}
-               </div>
+
+                     <form onSubmit={handleReply} className="space-y-3 pt-4 border-t border-[#EFEFEF]">
+                        <textarea
+                           rows={3}
+                           placeholder="Write your reply to the customer..."
+                           value={replyText}
+                           onChange={(e) => setReplyText(e.target.value)}
+                           className="w-full p-3 rounded-xl border border-[#DCDCDC] focus:outline-none focus:border-[#008060]"
+                        />
+                        <div className="flex justify-end">
+                           <button
+                              type="submit"
+                              disabled={sending || !replyText.trim()}
+                              className="px-4 py-2 rounded-lg bg-[#008060] hover:bg-[#006E52] text-white font-semibold inline-flex items-center gap-1.5 disabled:opacity-40"
+                           >
+                              <Send size={13} /> {sending ? 'Sending...' : 'Send reply'}
+                           </button>
+                        </div>
+                     </form>
+                  </div>
+               )}
             </div>
-         )}
+         </div>
       </div>
    );
 }

@@ -14,6 +14,18 @@ const categorySchema = new mongoose.Schema({
       type: String,
       maxlength: [500, 'Description can not be more than 500 characters']
    },
+   image: {
+      type: String,
+      default: ''
+   },
+   seoTitle: {
+      type: String,
+      default: ''
+   },
+   seoDescription: {
+      type: String,
+      default: ''
+   },
    sortOrder: {
       type: Number,
       default: 0

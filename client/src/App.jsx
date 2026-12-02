@@ -32,9 +32,12 @@ const FAQ = lazy(() => import('./pages/FAQ').then(module => ({ default: module.F
 const AdminLayout = lazy(() => import('./layouts/AdminLayout'));
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
 const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'));
+const AdminInventory = lazy(() => import('./pages/admin/AdminInventory'));
 const AdminCategories = lazy(() => import('./pages/admin/AdminCategories'));
 const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
+const AdminDiscounts = lazy(() => import('./pages/admin/AdminDiscounts'));
+const AdminAnalytics = lazy(() => import('./pages/admin/AdminAnalytics'));
 const AdminFAQ = lazy(() => import('./pages/admin/AdminFAQ'));
 const AdminContact = lazy(() => import('./pages/admin/AdminContact'));
 const AdminDraftOrders = lazy(() => import('./pages/admin/AdminDraftOrders'));
@@ -108,13 +111,17 @@ function App() {
             <Route path="/contact" element={<Layout><Contact /></Layout>} />
             <Route path="/faq" element={<Layout><FAQ /></Layout>} />
 
-            {/* Admin Routes */}
+            {/* Admin Routes (Shopify-Style Backend) */}
             <Route path="/admin" element={<AdminLayout><Dashboard /></AdminLayout>} />
             <Route path="/admin/products" element={<AdminLayout><AdminProducts /></AdminLayout>} />
+            <Route path="/admin/inventory" element={<AdminLayout><AdminInventory /></AdminLayout>} />
             <Route path="/admin/categories" element={<AdminLayout><AdminCategories /></AdminLayout>} />
             <Route path="/admin/orders" element={<AdminLayout><AdminOrders /></AdminLayout>} />
             <Route path="/admin/orders/drafts" element={<AdminLayout><AdminDraftOrders /></AdminLayout>} />
             <Route path="/admin/users" element={<AdminLayout><AdminUsers /></AdminLayout>} />
+            <Route path="/admin/customers" element={<AdminLayout><AdminUsers /></AdminLayout>} />
+            <Route path="/admin/discounts" element={<AdminLayout><AdminDiscounts /></AdminLayout>} />
+            <Route path="/admin/analytics" element={<AdminLayout><AdminAnalytics /></AdminLayout>} />
             <Route path="/admin/faq" element={<AdminLayout><AdminFAQ /></AdminLayout>} />
             <Route path="/admin/contact" element={<AdminLayout><AdminContact /></AdminLayout>} />
             <Route path="/admin/settings" element={<AdminLayout><AdminSettings /></AdminLayout>} />

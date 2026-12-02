@@ -358,11 +358,14 @@ const products = [
 ];
 
 function getCategories() {
-   return categories;
+   return [...categories].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
 }
 
 function getProducts(query = {}) {
    let list = [...products];
+   if (query.status && query.status !== 'all') {
+      list = list.filter((p) => (p.status || 'active') === query.status);
+   }
    const limit = parseInt(query.limit, 10);
    if (limit) list = list.slice(0, limit);
    return list;
@@ -372,4 +375,702 @@ function getProduct(id) {
    return products.find((p) => p._id === id || p.slug === id) || null;
 }
 
-module.exports = { getCategories, getProducts, getProduct };
+// ==========================================
+// STATEFUL SHOPIFY DEV STORE EXTENSIONS
+// ==========================================
+
+const discounts = [
+   {
+      _id: 'dev-disc-welcome10',
+      code: 'WELCOME10',
+      title: '10% Off First Showroom Order',
+      type: 'percentage',
+      value: 10,
+      minOrderAmount: 3000,
+      usageLimit: 500,
+      usageCount: 42,
+      appliesTo: 'All products',
+      status: 'active',
+      startsAt: daysAgo(30),
+      endsAt: null,
+      createdAt: daysAgo(30)
+   },
+   {
+      _id: 'dev-disc-showroom500',
+      code: 'SHOWROOM500',
+      title: 'LKR 500 Off Anuradhapura Pickup',
+      type: 'fixed_amount',
+      value: 500,
+      minOrderAmount: 4500,
+      usageLimit: 200,
+      usageCount: 19,
+      appliesTo: 'All products',
+      status: 'active',
+      startsAt: daysAgo(15),
+      endsAt: null,
+      createdAt: daysAgo(15)
+   },
+   {
+      _id: 'dev-disc-freeship',
+      code: 'FREESHIP',
+      title: 'Complimentary Express Courier',
+      type: 'free_shipping',
+      value: 0,
+      minOrderAmount: 8000,
+      usageLimit: 0,
+      usageCount: 68,
+      appliesTo: 'All orders over LKR 8,000',
+      status: 'active',
+      startsAt: daysAgo(20),
+      endsAt: null,
+      createdAt: daysAgo(20)
+   }
+];
+
+const devOrders = [
+   {
+      _id: '6751a0000000000000001005',
+      orderNumber: '#LS-1005',
+      email: 'kaveesha.p@gmail.com',
+      orderItems: [
+         { name: 'Let With The Flow Acid-Wash Tank', qty: 1, image: '/images/products/flow-tank-front.svg', price: 4900, product: 'dev-prod-tank-flow', size: 'L', color: 'Charcoal', trackingNumber: '' },
+         { name: 'Obsidian 320GSM Boxy Tee', qty: 1, image: '/images/products/tee-black.jpg', price: 5800, product: 'dev-prod-tee-obsidian', size: 'M', color: 'Obsidian', trackingNumber: '' }
+      ],
+      shippingAddress: { firstName: 'Kaveesha', lastName: 'Perera', address: '42 Galle Road', city: 'Colombo', postalCode: '00300', phone: '0771234567' },
+      paymentMethod: 'Koko',
+      itemsPrice: 10700,
+      shippingPrice: 0,
+      totalPrice: 10700,
+      isPaid: true,
+      paidAt: daysAgo(0),
+      isDelivered: false,
+      status: 'paid',
+      financialStatus: 'paid',
+      fulfillmentStatus: 'unfulfilled',
+      channel: 'Online Store',
+      trackingNumber: '',
+      staffNote: 'VIP repeat client — pack with care.',
+      timeline: [
+         { message: 'Order #LS-1005 placed via Online Store', author: 'System', type: 'created', createdAt: daysAgo(0) },
+         { message: 'Payment of LKR 10,700 verified via Koko Pay', author: 'Payment Gateway', type: 'payment', createdAt: daysAgo(0) }
+      ],
+      createdAt: daysAgo(0)
+   },
+   {
+      _id: '6751a0000000000000001004',
+      orderNumber: '#LS-1004',
+      email: 'aryan.f@yahoo.com',
+      orderItems: [
+         { name: 'Crimson Signature Fleece Hoodie', qty: 1, image: '/images/products/hoodie-crimson.jpg', price: 10900, product: 'dev-prod-hoodie-crimson', size: 'L', color: 'Crimson', trackingNumber: 'FD-893210' }
+      ],
+      shippingAddress: { firstName: 'Aryan', lastName: 'Fernando', address: '18 Peradeniya Rd', city: 'Kandy', postalCode: '20000', phone: '0769876543' },
+      paymentMethod: 'PayHere',
+      itemsPrice: 10900,
+      shippingPrice: 0,
+      totalPrice: 10900,
+      isPaid: true,
+      paidAt: daysAgo(1),
+      isDelivered: false,
+      status: 'out for delivery',
+      financialStatus: 'paid',
+      fulfillmentStatus: 'fulfilled',
+      channel: 'Online Store',
+      trackingNumber: 'FD-893210',
+      staffNote: '',
+      timeline: [
+         { message: 'Order #LS-1004 placed via Online Store', author: 'System', type: 'created', createdAt: daysAgo(1) },
+         { message: 'Fulfilled with Fadar Express tracking FD-893210', author: 'Admin', type: 'fulfillment', createdAt: daysAgo(1) }
+      ],
+      createdAt: daysAgo(1)
+   },
+   {
+      _id: '6751a0000000000000001003',
+      orderNumber: '#LS-1003',
+      email: 'dilantha.s@gmail.com',
+      orderItems: [
+         { name: 'Atelier Camp-Collar Overshirt', qty: 1, image: '/images/products/shirt-bone.svg', price: 8400, product: 'dev-prod-shirt-bone', size: 'M', color: 'Bone', trackingNumber: 'FD-892104' }
+      ],
+      shippingAddress: { firstName: 'Dilantha', lastName: 'Silva', address: 'New Bus Stand Rd', city: 'Anuradhapura', postalCode: '50000', phone: '0781423168' },
+      paymentMethod: 'COD',
+      itemsPrice: 8400,
+      shippingPrice: 450,
+      totalPrice: 8850,
+      isPaid: true,
+      paidAt: daysAgo(2),
+      isDelivered: true,
+      deliveredAt: daysAgo(1),
+      status: 'delivered',
+      financialStatus: 'paid',
+      fulfillmentStatus: 'fulfilled',
+      channel: 'Physical Showroom',
+      trackingNumber: 'PICKUP-ANR',
+      staffNote: 'Showroom walk-in pickup completed.',
+      timeline: [
+         { message: 'Order #LS-1003 created at Anuradhapura Showroom', author: 'Admin', type: 'created', createdAt: daysAgo(2) },
+         { message: 'Delivered / Collected in person', author: 'Admin', type: 'fulfillment', createdAt: daysAgo(1) }
+      ],
+      createdAt: daysAgo(2)
+   },
+   {
+      _id: '6751a0000000000000001002',
+      orderNumber: '#LS-1002',
+      email: 'shehan.j@outlook.com',
+      orderItems: [
+         { name: 'Stealth Technical Bomber Jacket', qty: 1, image: '/images/products/jacket-black.svg', price: 18500, product: 'dev-prod-jacket-bomber', size: 'XL', color: 'Obsidian', trackingNumber: '' }
+      ],
+      shippingAddress: { firstName: 'Shehan', lastName: 'Jayawardena', address: '91 Ward Place', city: 'Colombo', postalCode: '00700', phone: '0712233445' },
+      paymentMethod: 'COD',
+      itemsPrice: 18500,
+      shippingPrice: 0,
+      totalPrice: 18500,
+      isPaid: false,
+      isDelivered: false,
+      status: 'processing',
+      financialStatus: 'pending',
+      fulfillmentStatus: 'unfulfilled',
+      channel: 'Online Store',
+      trackingNumber: '',
+      staffNote: 'Confirm size XL chest fit via WhatsApp before courier.',
+      timeline: [
+         { message: 'Order #LS-1002 placed (Cash on Delivery)', author: 'System', type: 'created', createdAt: daysAgo(3) }
+      ],
+      createdAt: daysAgo(3)
+   },
+   {
+      _id: '6751a0000000000000001001',
+      orderNumber: '#LS-1001',
+      email: 'nadeesha.k@gmail.com',
+      orderItems: [
+         { name: 'Emerald Fine Piqué Polo', qty: 2, image: '/images/products/polo-emerald.svg', price: 7800, product: 'dev-prod-polo-emerald', size: 'M', color: 'Green', trackingNumber: '' }
+      ],
+      shippingAddress: { firstName: 'Nadeesha', lastName: 'Kumara', address: '12 Main St', city: 'Kurunegala', postalCode: '60000', phone: '0775544332' },
+      paymentMethod: 'COD',
+      itemsPrice: 15600,
+      shippingPrice: 0,
+      totalPrice: 15600,
+      isPaid: false,
+      isDelivered: false,
+      status: 'draft',
+      financialStatus: 'pending',
+      fulfillmentStatus: 'unfulfilled',
+      channel: 'Draft Order',
+      trackingNumber: '',
+      staffNote: 'Instagram DM inquiry — awaiting customer confirmation.',
+      timeline: [
+         { message: 'Draft order #LS-1001 created', author: 'Admin', type: 'created', createdAt: daysAgo(4) }
+      ],
+      createdAt: daysAgo(4)
+   }
+];
+
+const devCustomers = [
+   { _id: 'dev-user-1', name: 'Kaveesha Perera', email: 'kaveesha.p@gmail.com', role: 'user', city: 'Colombo', createdAt: daysAgo(45) },
+   { _id: 'dev-user-2', name: 'Aryan Fernando', email: 'aryan.f@yahoo.com', role: 'user', city: 'Kandy', createdAt: daysAgo(32) },
+   { _id: 'dev-user-3', name: 'Dilantha Silva', email: 'dilantha.s@gmail.com', role: 'user', city: 'Anuradhapura', createdAt: daysAgo(28) },
+   { _id: 'dev-user-4', name: 'Shehan Jayawardena', email: 'shehan.j@outlook.com', role: 'user', city: 'Colombo', createdAt: daysAgo(15) },
+   { _id: 'dev-user-5', name: 'Nadeesha Kumara', email: 'nadeesha.k@gmail.com', role: 'user', city: 'Kurunegala', createdAt: daysAgo(9) }
+];
+
+let devStoreSettings = {
+   storeName: 'Latest Smart',
+   storeEmail: 'support@latestsmart.lk',
+   storePhone: '076 480 0541',
+   storeAddress: 'New Bus Stand, Near BOC Bank, Anuradhapura, 50000',
+   currency: 'LKR',
+   shippingRate: 450,
+   freeShippingThreshold: 10000,
+   taxRate: 0,
+   codEnabled: true,
+   kokoEnabled: true,
+   payhereEnabled: true,
+   showroomHours: 'Mon – Sat: 9:00 AM – 7:00 PM',
+   timerEnabled: false,
+   timerEndTime: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+   timerMessage: 'Limited Archive Drop',
+   siteMaintenance: false
+};
+
+function createProduct(payload) {
+   const id = `dev-prod-${Date.now().toString(36)}`;
+   const resolvedCats = (payload.categories || []).map((cid) => categories.find((c) => c._id === cid) || cid).filter(Boolean);
+   const variants = payload.variants || [];
+   const totalStock = variants.length > 0
+      ? variants.reduce((s, v) => s + Number(v.stock || 0), 0)
+      : Number(payload.stock || 0);
+
+   const newProd = {
+      _id: id,
+      name: payload.name || 'Untitled Product',
+      slug: (payload.name || id).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      description: payload.description || '',
+      material: payload.material || '',
+      price: Number(payload.price || 0),
+      salePrice: Number(payload.salePrice || 0),
+      compareAtPrice: Number(payload.compareAtPrice || 0),
+      costPerItem: Number(payload.costPerItem || 0),
+      status: payload.status || 'active',
+      vendor: payload.vendor || 'Latest Smart',
+      productType: payload.productType || 'Apparel',
+      tags: payload.tags || [],
+      sku: payload.sku || '',
+      barcode: payload.barcode || '',
+      trackQuantity: payload.trackQuantity !== false,
+      stock: totalStock,
+      categories: resolvedCats,
+      category: resolvedCats[0] || categories[0],
+      images: payload.images?.length ? payload.images : ['/images/products/tee-black.jpg'],
+      colors: payload.colors || ['Obsidian'],
+      sizes: payload.sizes || ['S', 'M', 'L', 'XL'],
+      variants,
+      sizeChart: payload.sizeChart || '',
+      rating: 5,
+      numReviews: 0,
+      reviews: [],
+      createdAt: new Date().toISOString()
+   };
+   products.unshift(newProd);
+   return newProd;
+}
+
+function updateProduct(id, payload) {
+   const idx = products.findIndex((p) => p._id === id);
+   if (idx === -1) return null;
+   const existing = products[idx];
+   const resolvedCats = payload.categories
+      ? payload.categories.map((cid) => categories.find((c) => c._id === cid) || cid).filter(Boolean)
+      : existing.categories;
+   const variants = payload.variants ?? existing.variants;
+   const totalStock = variants?.length > 0
+      ? variants.reduce((s, v) => s + Number(v.stock || 0), 0)
+      : Number(payload.stock ?? existing.stock ?? 0);
+
+   products[idx] = {
+      ...existing,
+      ...payload,
+      categories: resolvedCats,
+      category: resolvedCats[0] || existing.category,
+      variants,
+      stock: totalStock
+   };
+   return products[idx];
+}
+
+function deleteProduct(id) {
+   const idx = products.findIndex((p) => p._id === id);
+   if (idx === -1) return false;
+   products.splice(idx, 1);
+   return true;
+}
+
+function adjustInventory(id, { stock, variants }) {
+   const idx = products.findIndex((p) => p._id === id);
+   if (idx === -1) return null;
+   if (Array.isArray(variants)) {
+      products[idx].variants = variants;
+      products[idx].stock = variants.reduce((s, v) => s + Number(v.stock || 0), 0);
+   } else if (typeof stock === 'number') {
+      products[idx].stock = Math.max(0, stock);
+   }
+   return products[idx];
+}
+
+function bulkUpdateProducts({ ids = [], action, status }) {
+   let modifiedCount = 0;
+   if (action === 'delete') {
+      for (let i = products.length - 1; i >= 0; i--) {
+         if (ids.includes(products[i]._id)) {
+            products.splice(i, 1);
+            modifiedCount++;
+         }
+      }
+   } else if (action === 'status' && status) {
+      products.forEach((p) => {
+         if (ids.includes(p._id)) {
+            p.status = status;
+            modifiedCount++;
+         }
+      });
+   }
+   return { modifiedCount };
+}
+
+function createCategory(payload) {
+   const cat = {
+      _id: `dev-cat-${Date.now().toString(36)}`,
+      name: payload.name,
+      slug: (payload.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      description: payload.description || '',
+      image: payload.image || '',
+      sortOrder: categories.length + 1
+   };
+   categories.push(cat);
+   return cat;
+}
+
+function updateCategory(id, payload) {
+   const idx = categories.findIndex((c) => c._id === id);
+   if (idx === -1) return null;
+   categories[idx] = { ...categories[idx], ...payload };
+   return categories[idx];
+}
+
+function deleteCategory(id) {
+   const idx = categories.findIndex((c) => c._id === id);
+   if (idx === -1) return false;
+   categories.splice(idx, 1);
+   return true;
+}
+
+function reorderCategories(orders = []) {
+   orders.forEach(({ id, sortOrder }) => {
+      const cat = categories.find((c) => c._id === id);
+      if (cat) cat.sortOrder = sortOrder;
+   });
+   return getCategories();
+}
+
+function getOrders(query = {}) {
+   let list = [...devOrders];
+   if (query.status && query.status !== 'all') {
+      list = list.filter((o) => o.status === query.status);
+   }
+   return list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+}
+
+function createAdminOrder(payload) {
+   const num = 1006 + devOrders.length;
+   const order = {
+      _id: `6751a000000000000000${num}`,
+      orderNumber: `#LS-${num}`,
+      email: payload.email || 'guest@latestsmart.lk',
+      orderItems: payload.orderItems || [],
+      shippingAddress: payload.shippingAddress || { firstName: 'Walk-in', lastName: 'Client', address: 'Showroom Counter', city: 'Anuradhapura', phone: '0764800541' },
+      paymentMethod: payload.paymentMethod || 'COD',
+      itemsPrice: Number(payload.itemsPrice || 0),
+      shippingPrice: Number(payload.shippingPrice || 0),
+      discountCode: payload.discountCode || '',
+      discountAmount: Number(payload.discountAmount || 0),
+      totalPrice: Number(payload.totalPrice || 0),
+      isPaid: Boolean(payload.isPaid),
+      paidAt: payload.isPaid ? new Date().toISOString() : undefined,
+      isDelivered: false,
+      status: payload.isDraft ? 'draft' : (payload.isPaid ? 'paid' : 'pending'),
+      financialStatus: payload.isPaid ? 'paid' : 'pending',
+      fulfillmentStatus: 'unfulfilled',
+      channel: payload.channel || (payload.isDraft ? 'Draft Order' : 'Admin POS'),
+      trackingNumber: '',
+      staffNote: payload.staffNote || '',
+      timeline: [
+         {
+            message: `${payload.isDraft ? 'Draft order' : 'Order'} #LS-${num} created by staff`,
+            author: 'Admin',
+            type: 'created',
+            createdAt: new Date().toISOString()
+         }
+      ],
+      createdAt: new Date().toISOString()
+   };
+   devOrders.unshift(order);
+   return order;
+}
+
+function findDevOrder(id) {
+   return devOrders.find((o) => o._id === id) || null;
+}
+
+function updateOrderStatus(id, status) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   order.status = status;
+   if (status === 'paid') {
+      order.isPaid = true;
+      order.financialStatus = 'paid';
+      order.paidAt = order.paidAt || new Date().toISOString();
+   }
+   if (status === 'delivered' || status === 'completed') {
+      order.isDelivered = true;
+      order.fulfillmentStatus = 'fulfilled';
+      order.deliveredAt = new Date().toISOString();
+   }
+   order.timeline.unshift({
+      message: `Order status changed to ${status}`,
+      author: 'Admin',
+      type: 'status',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function batchUpdateOrderStatus(orderIds = [], status) {
+   let modifiedCount = 0;
+   orderIds.forEach((id) => {
+      if (updateOrderStatus(id, status)) modifiedCount++;
+   });
+   return { modifiedCount };
+}
+
+function markOrderPaid(id) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   order.isPaid = true;
+   order.financialStatus = 'paid';
+   order.paidAt = new Date().toISOString();
+   if (order.status === 'draft' || order.status === 'pending') {
+      order.status = 'paid';
+   }
+   order.timeline.unshift({
+      message: `Payment of LKR ${Number(order.totalPrice).toLocaleString()} marked as paid`,
+      author: 'Admin',
+      type: 'payment',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function fulfillOrder(id, { trackingNumber = '', carrier = 'Fadar Express' } = {}) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   order.fulfillmentStatus = 'fulfilled';
+   order.trackingNumber = trackingNumber || order.trackingNumber || `FD-${Math.floor(100000 + Math.random() * 900000)}`;
+   if (order.status === 'draft' || order.status === 'pending' || order.status === 'paid' || order.status === 'processing') {
+      order.status = 'out for delivery';
+   }
+   order.timeline.unshift({
+      message: `Fulfilled via ${carrier} (Tracking: ${order.trackingNumber})`,
+      author: 'Admin',
+      type: 'fulfillment',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function refundOrder(id, { amount, reason = 'Customer request' } = {}) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   const refundAmt = Math.min(order.totalPrice, Number(amount || order.totalPrice));
+   order.refundedAmount = refundAmt;
+   order.financialStatus = refundAmt >= order.totalPrice ? 'refunded' : 'partially_refunded';
+   order.isPaid = refundAmt < order.totalPrice;
+   if (refundAmt >= order.totalPrice) order.status = 'returned';
+   order.timeline.unshift({
+      message: `Refunded LKR ${refundAmt.toLocaleString()} — ${reason}`,
+      author: 'Admin',
+      type: 'refund',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function addOrderNote(id, message) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   order.timeline.unshift({
+      message,
+      author: 'Admin',
+      type: 'note',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function updateOrderTracking(id, trackingNumber) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   order.trackingNumber = trackingNumber;
+   order.timeline.unshift({
+      message: `Tracking number updated to ${trackingNumber}`,
+      author: 'Admin',
+      type: 'fulfillment',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function updateOrderAddress(id, addressPayload) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   order.shippingAddress = { ...order.shippingAddress, ...addressPayload };
+   order.timeline.unshift({
+      message: `Shipping address updated (${order.shippingAddress.city})`,
+      author: 'Admin',
+      type: 'address',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function getDiscounts() {
+   return [...discounts].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+}
+
+function createDiscount(payload) {
+   const code = String(payload.code || '').trim().toUpperCase();
+   const created = {
+      _id: `dev-disc-${Date.now().toString(36)}`,
+      code,
+      title: payload.title || code,
+      type: payload.type || 'percentage',
+      value: Number(payload.value || 0),
+      minOrderAmount: Number(payload.minOrderAmount || 0),
+      usageLimit: Number(payload.usageLimit || 0),
+      usageCount: 0,
+      appliesTo: payload.appliesTo || 'All products',
+      status: payload.status || 'active',
+      startsAt: payload.startsAt || new Date().toISOString(),
+      endsAt: payload.endsAt || null,
+      createdAt: new Date().toISOString()
+   };
+   discounts.unshift(created);
+   return created;
+}
+
+function updateDiscount(id, payload) {
+   const idx = discounts.findIndex((d) => d._id === id);
+   if (idx === -1) return null;
+   discounts[idx] = { ...discounts[idx], ...payload };
+   return discounts[idx];
+}
+
+function deleteDiscount(id) {
+   const idx = discounts.findIndex((d) => d._id === id);
+   if (idx === -1) return false;
+   discounts.splice(idx, 1);
+   return true;
+}
+
+function validateDiscount(code, subtotal = 0) {
+   const normalized = String(code || '').trim().toUpperCase();
+   const found = discounts.find((d) => d.code === normalized && d.status === 'active');
+   if (!found) return { valid: false, message: 'Invalid or inactive discount code' };
+   if (found.usageLimit > 0 && found.usageCount >= found.usageLimit) {
+      return { valid: false, message: 'Discount usage limit reached' };
+   }
+   if (subtotal < found.minOrderAmount) {
+      return { valid: false, message: `Minimum order LKR ${found.minOrderAmount.toLocaleString()} required` };
+   }
+   let discountAmount = 0;
+   if (found.type === 'percentage') {
+      discountAmount = Math.round((subtotal * found.value) / 100);
+   } else if (found.type === 'fixed_amount') {
+      discountAmount = Math.min(subtotal, found.value);
+   }
+   return { valid: true, discount: found, discountAmount };
+}
+
+function getCustomers() {
+   return devCustomers.map((u) => {
+      const userOrders = devOrders.filter((o) => o.email.toLowerCase() === u.email.toLowerCase() && o.status !== 'draft');
+      const totalSpent = userOrders.reduce((s, o) => s + Number(o.totalPrice || 0), 0);
+      return {
+         ...u,
+         ordersCount: userOrders.length,
+         totalSpent,
+         orders: userOrders
+      };
+   });
+}
+
+function deleteCustomer(id) {
+   const idx = devCustomers.findIndex((u) => u._id === id);
+   if (idx === -1) return false;
+   devCustomers.splice(idx, 1);
+   return true;
+}
+
+function getSettings() {
+   return devStoreSettings;
+}
+
+function updateSettings(payload) {
+   devStoreSettings = { ...devStoreSettings, ...payload };
+   return devStoreSettings;
+}
+
+function getDashboardStats(range = 'all') {
+   const validOrders = devOrders.filter((o) => o.status !== 'draft' && o.status !== 'cancelled' && o.status !== 'returned');
+   const paidOrders = validOrders.filter((o) => o.isPaid);
+   const grossRevenue = paidOrders.reduce((acc, o) => acc + Number(o.totalPrice || 0), 0);
+   const totalOrders = validOrders.length;
+   const averageOrderValue = paidOrders.length > 0 ? Math.round(grossRevenue / paidOrders.length) : 0;
+   const inventoryOutflow = validOrders.reduce((acc, o) => acc + o.orderItems.reduce((s, i) => s + i.qty, 0), 0);
+   const fulfillmentNeededCount = validOrders.filter((o) => o.fulfillmentStatus !== 'fulfilled').length;
+   const draftOrdersCount = devOrders.filter((o) => o.status === 'draft').length;
+   const lowStockProducts = products.filter((p) => Number(p.stock || 0) <= 15).slice(0, 6);
+
+   const salesOverTime = [
+      { label: 'Mon', revenue: 14200, orders: 2 },
+      { label: 'Tue', revenue: 19800, orders: 3 },
+      { label: 'Wed', revenue: 12400, orders: 2 },
+      { label: 'Thu', revenue: 28900, orders: 4 },
+      { label: 'Fri', revenue: 24500, orders: 3 },
+      { label: 'Sat', revenue: 36400, orders: 5 },
+      { label: 'Sun', revenue: Math.max(21600, Math.round(grossRevenue * 0.45)), orders: Math.max(3, paidOrders.length) }
+   ];
+
+   const topProducts = products.slice(0, 5).map((p, idx) => ({
+      _id: p._id,
+      name: p.name,
+      image: p.images?.[0],
+      unitsSold: Math.max(4, 18 - idx * 3),
+      revenue: (p.salePrice > 0 ? p.salePrice : p.price) * Math.max(4, 18 - idx * 3),
+      stock: p.stock
+   }));
+
+   return {
+      range,
+      grossRevenue,
+      netSales: Math.round(grossRevenue * 0.94),
+      inventoryOutflow,
+      clientRegistry: devCustomers.length,
+      archiveMomentum: totalOrders,
+      averageOrderValue,
+      visitorCount: 1248,
+      conversionRate: 3.4,
+      fulfillmentNeededCount,
+      draftOrdersCount,
+      lowStockCount: lowStockProducts.length,
+      lowStockProducts,
+      salesOverTime,
+      topProducts,
+      channelBreakdown: [
+         { channel: 'Online Store', amount: Math.round(grossRevenue * 0.72), percent: 72 },
+         { channel: 'Physical Showroom', amount: Math.round(grossRevenue * 0.28), percent: 28 }
+      ],
+      recentOrders: getOrders().slice(0, 6)
+   };
+}
+
+module.exports = {
+   getCategories,
+   createCategory,
+   updateCategory,
+   deleteCategory,
+   reorderCategories,
+   getProducts,
+   getProduct,
+   createProduct,
+   updateProduct,
+   deleteProduct,
+   adjustInventory,
+   bulkUpdateProducts,
+   getOrders,
+   createAdminOrder,
+   updateOrderStatus,
+   batchUpdateOrderStatus,
+   markOrderPaid,
+   fulfillOrder,
+   refundOrder,
+   addOrderNote,
+   updateOrderTracking,
+   updateOrderAddress,
+   getDiscounts,
+   createDiscount,
+   updateDiscount,
+   deleteDiscount,
+   validateDiscount,
+   getCustomers,
+   deleteCustomer,
+   getSettings,
+   updateSettings,
+   getDashboardStats
+};

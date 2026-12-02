@@ -1,139 +1,214 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, Mail, Calendar, UserMinus, Search } from 'lucide-react';
-import { cn } from '../../utils/cn';
-import { Input } from '../../components/ui/Input';
+import { Search, Mail, MapPin, Shield, X, UserMinus } from 'lucide-react';
 import api from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
+import { cn } from '../../utils/cn';
 
 const AdminUsers = () => {
-   const [users, setUsers] = useState([]);
+   const [customers, setCustomers] = useState([]);
    const [loading, setLoading] = useState(true);
    const [searchTerm, setSearchTerm] = useState('');
-   const { token } = useAuth();
+   const [selectedCustomer, setSelectedCustomer] = useState(null);
 
-   const fetchUsers = async () => {
+   const fetchCustomers = async () => {
+      setLoading(true);
       try {
          const res = await api.get('/users');
-         setUsers(res.data.data);
+         setCustomers(res.data?.data || []);
       } catch (err) {
-         console.error('Error fetching users:', err);
+         console.error('Error fetching customers:', err);
       } finally {
          setLoading(false);
       }
    };
 
    useEffect(() => {
-      fetchUsers();
+      fetchCustomers();
    }, []);
 
-   const handleDelete = async (id) => {
-      if (window.confirm('PROTOCOL: REVOKING CLIENT ACCESS IS PERMANENT. PROCEED?')) {
-         try {
-            await api.delete(`/users/${id}`);
-            setUsers(users.filter(u => u._id !== id));
-         } catch (err) {
-            console.error('Error deleting user:', err);
-         }
+   const handleDelete = async (e, id) => {
+      e.stopPropagation();
+      if (!window.confirm('Remove this customer account?')) return;
+      try {
+         await api.delete(`/users/${id}`);
+         setCustomers((prev) => prev.filter((c) => c._id !== id));
+         if (selectedCustomer?._id === id) setSelectedCustomer(null);
+      } catch (err) {
+         alert('Delete failed: ' + (err.response?.data?.message || err.message));
       }
    };
 
-   const filteredUsers = users.filter(u =>
-      u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      u._id.includes(searchTerm)
-   );
-
-   if (loading) return <div className="p-40 text-center text-small-brand animate-pulse">Syncing Client Registry...</div>;
+   const filtered = customers.filter((c) => {
+      const q = searchTerm.toLowerCase();
+      return (
+         (c.name || '').toLowerCase().includes(q) ||
+         (c.email || '').toLowerCase().includes(q) ||
+         (c.city || '').toLowerCase().includes(q)
+      );
+   });
 
    return (
-      <div className="space-y-12 pb-40">
-         {/* HEADER SECTION */}
-         <div className="flex justify-between items-end border-b border-black pb-8">
-            <div className="space-y-4">
-               <p className="text-small-brand text-gray-400">Security Protocol</p>
-               <h1 className="text-5xl font-black uppercase tracking-tighter leading-none">Client Registry</h1>
+      <div className="space-y-5 pb-16">
+         <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+               <h1 className="text-xl font-semibold text-[#1A1A1A]">Customers</h1>
+               <p className="text-xs text-[#616161] mt-0.5">
+                  View registered client profiles, locations, order frequency, and lifetime spend.
+               </p>
             </div>
-            <div className="text-right space-y-1">
-               <p className="text-[10px] font-black uppercase tracking-widest text-black">{users.length} Active Profiles</p>
-               <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Encrypted Database Access</p>
-            </div>
+            <span className="px-3 py-1.5 rounded-lg bg-white border border-[#DCDCDC] text-xs font-medium text-[#303030]">
+               {customers.length} customers
+            </span>
          </div>
 
-         {/* Search bar */}
-         <div className="w-full max-w-xl relative">
-            <Input
-               placeholder="Identify profile (search)..."
-               className="pl-14 py-6 border-black focus:border-black rounded-none text-small-brand bg-brand-grey/50"
-               value={searchTerm}
-               onChange={(e) => setSearchTerm(e.target.value)}
-            />
-            <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-black/20" size={18} />
-         </div>
+         <div className="bg-white border border-[#E3E3E3] rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            <div className="px-4 py-3 border-b border-[#EFEFEF] flex items-center justify-between">
+               <span className="text-xs text-[#616161]">Showing {filtered.length} profiles</span>
+               <div className="relative w-64">
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8C9196]" />
+                  <input
+                     type="search"
+                     placeholder="Search name, email, city..."
+                     value={searchTerm}
+                     onChange={(e) => setSearchTerm(e.target.value)}
+                     className="w-full h-8 pl-8 pr-3 rounded-lg border border-[#DCDCDC] text-xs"
+                  />
+               </div>
+            </div>
 
-         {/* Table Section */}
-         <div className="bg-white border border-black overflow-x-auto w-full max-w-full">
-            <table className="w-full text-left min-w-[1000px]">
-               <thead>
-                  <tr className="bg-brand-grey border-b border-black">
-                     <th className="px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-black">Identity</th>
-                     <th className="px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-black">Digital Coordinates</th>
-                     <th className="px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-black">Authorization</th>
-                     <th className="px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-black">Initiation Date</th>
-                     <th className="px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-black text-right">Access Control</th>
-                  </tr>
-               </thead>
-               <tbody className="divide-y divide-black">
-                  {filteredUsers.map((user) => (
-                     <tr key={user._id} className="hover:bg-brand-grey transition-all group">
-                        <td className="px-8 py-8">
-                           <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 bg-black text-white flex items-center justify-center text-[10px] font-black tracking-tighter shrink-0 border border-black shadow-sm">
-                                 {user.name.split(' ').map(n => n[0]).join('')}
-                              </div>
-                              <div className="min-w-0">
-                                 <div className="text-[11px] font-black uppercase tracking-tight text-black truncate">{user.name}</div>
-                                 <div className="text-[9px] text-gray-400 uppercase tracking-widest mt-1 font-bold">UID: {user._id.slice(-8).toUpperCase()}</div>
-                              </div>
-                           </div>
-                        </td>
-                        <td className="px-8 py-8">
-                           <div className="flex items-center gap-2 text-[11px] text-gray-500 font-black uppercase tracking-[0.1em]">
-                              <Mail size={12} strokeWidth={2.5} className="text-black/20" />
-                              {user.email}
-                           </div>
-                        </td>
-                        <td className="px-8 py-8">
-                           <div className="flex items-center gap-2">
-                              {user.role === 'admin' && <Shield size={12} strokeWidth={2.5} className="text-black" />}
-                              <span className={cn(
-                                 "text-[9px] font-black uppercase tracking-[0.2em] px-3 py-1 border border-black",
-                                 user.role === 'admin' ? "bg-black text-white px-3" : "bg-white text-black/40 px-3"
-                              )}>
-                                 {user.role}
-                              </span>
-                           </div>
-                        </td>
-                        <td className="px-8 py-8">
-                           <div className="flex items-center gap-2 text-[11px] text-gray-500 font-black uppercase tracking-[0.1em]">
-                              <Calendar size={12} strokeWidth={2.5} className="text-black/20" />
-                              {new Date(user.createdAt).toLocaleDateString()}
-                           </div>
-                        </td>
-                        <td className="px-8 py-8 text-right">
-                           <div className="flex justify-end gap-1">
-                              <button
-                                 className="p-3 text-black/30 hover:text-red-600 hover:bg-white border border-transparent hover:border-black transition-all"
-                                 onClick={() => handleDelete(user._id)}
-                              >
-                                 <UserMinus size={16} strokeWidth={1.5} />
-                              </button>
-                           </div>
-                        </td>
+            <div className="overflow-x-auto">
+               <table className="w-full text-left text-xs min-w-[700px]">
+                  <thead className="bg-[#FAFAFA] text-[#616161] border-b border-[#EFEFEF]">
+                     <tr>
+                        <th className="px-4 py-3 font-medium">Customer name</th>
+                        <th className="px-3 py-3 font-medium">Email</th>
+                        <th className="px-3 py-3 font-medium">Location</th>
+                        <th className="px-3 py-3 font-medium">Orders</th>
+                        <th className="px-3 py-3 font-medium text-right">Amount spent</th>
+                        <th className="px-4 py-3 font-medium text-right">Role</th>
                      </tr>
-                  ))}
-               </tbody>
-            </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F1F1]">
+                     {loading ? (
+                        <tr><td colSpan="6" className="py-12 text-center text-[#6D7175]">Loading customers...</td></tr>
+                     ) : filtered.length === 0 ? (
+                        <tr><td colSpan="6" className="py-12 text-center text-[#6D7175]">No customers found.</td></tr>
+                     ) : (
+                        filtered.map((c) => (
+                           <tr
+                              key={c._id}
+                              onClick={() => setSelectedCustomer(c)}
+                              className="hover:bg-[#FAFAFA] cursor-pointer"
+                           >
+                              <td className="px-4 py-3">
+                                 <div className="flex items-center gap-2.5">
+                                    <div className="w-7 h-7 rounded-full bg-[#1A1A1A] text-white text-[10px] font-semibold flex items-center justify-center shrink-0">
+                                       {(c.name || 'U').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
+                                    </div>
+                                    <span className="font-medium text-[#1A1A1A]">{c.name}</span>
+                                 </div>
+                              </td>
+                              <td className="px-3 py-3 text-[#616161]">{c.email}</td>
+                              <td className="px-3 py-3 text-[#616161]">{c.city || 'Sri Lanka'}</td>
+                              <td className="px-3 py-3 text-[#303030]">{c.ordersCount || 0} orders</td>
+                              <td className="px-3 py-3 text-right font-semibold text-[#1A1A1A] tabular-nums">
+                                 LKR {Number(c.totalSpent || 0).toLocaleString()}
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                 <div className="inline-flex items-center gap-2">
+                                    <span className={cn(
+                                       "px-2 py-0.5 rounded-full text-[11px] font-medium capitalize",
+                                       c.role === 'admin' ? 'bg-slate-900 text-white' : 'bg-[#EBEBEB] text-[#303030]'
+                                    )}>
+                                       {c.role || 'user'}
+                                    </span>
+                                    {c.role !== 'admin' && (
+                                       <button
+                                          type="button"
+                                          onClick={(e) => handleDelete(e, c._id)}
+                                          className="p-1 rounded hover:bg-rose-50 text-[#8C9196] hover:text-rose-600"
+                                          title="Remove customer"
+                                       >
+                                          <UserMinus size={13} />
+                                       </button>
+                                    )}
+                                 </div>
+                              </td>
+                           </tr>
+                        ))
+                     )}
+                  </tbody>
+               </table>
+            </div>
          </div>
+
+         {/* Customer Detail Slide-Over */}
+         {selectedCustomer && (
+            <div className="fixed inset-0 z-[105] bg-black/50 flex justify-end" onClick={() => setSelectedCustomer(null)}>
+               <div
+                  className="w-full max-w-md h-full bg-white border-l border-[#DCDCDC] shadow-2xl overflow-y-auto p-6 space-y-6"
+                  onClick={(e) => e.stopPropagation()}
+               >
+                  <div className="flex items-start justify-between">
+                     <div>
+                        <h2 className="text-lg font-semibold text-[#1A1A1A]">{selectedCustomer.name}</h2>
+                        <p className="text-xs text-[#616161] flex items-center gap-1 mt-1">
+                           <Mail size={12} /> {selectedCustomer.email}
+                        </p>
+                        {selectedCustomer.city && (
+                           <p className="text-xs text-[#616161] flex items-center gap-1 mt-0.5">
+                              <MapPin size={12} /> {selectedCustomer.city}
+                           </p>
+                        )}
+                     </div>
+                     <button type="button" onClick={() => setSelectedCustomer(null)} className="p-1 rounded hover:bg-[#F6F6F7]">
+                        <X size={18} />
+                     </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                     <div className="p-4 rounded-xl bg-[#FAFAFA] border border-[#E3E3E3]">
+                        <p className="text-[11px] text-[#616161]">Amount spent</p>
+                        <p className="text-base font-semibold text-[#1A1A1A] mt-1 tabular-nums">
+                           LKR {Number(selectedCustomer.totalSpent || 0).toLocaleString()}
+                        </p>
+                     </div>
+                     <div className="p-4 rounded-xl bg-[#FAFAFA] border border-[#E3E3E3]">
+                        <p className="text-[11px] text-[#616161]">Orders</p>
+                        <p className="text-base font-semibold text-[#1A1A1A] mt-1">
+                           {selectedCustomer.ordersCount || 0}
+                        </p>
+                     </div>
+                  </div>
+
+                  <div className="space-y-3">
+                     <h3 className="text-xs font-semibold text-[#1A1A1A] flex items-center gap-1.5">
+                        <Shield size={13} /> Order History
+                     </h3>
+                     {(selectedCustomer.orders || []).length === 0 ? (
+                        <p className="text-xs text-[#6D7175]">No completed orders recorded yet.</p>
+                     ) : (
+                        <div className="border border-[#E3E3E3] rounded-xl divide-y divide-[#F1F1F1]">
+                           {selectedCustomer.orders.map((ord) => (
+                              <div key={ord._id} className="p-3.5 flex items-center justify-between text-xs">
+                                 <div>
+                                    <p className="font-semibold text-[#1A1A1A]">
+                                       {ord.orderNumber || `#LS-${ord._id.slice(-4).toUpperCase()}`}
+                                    </p>
+                                    <p className="text-[11px] text-[#6D7175]">
+                                       {new Date(ord.createdAt).toLocaleDateString()} · {ord.status}
+                                    </p>
+                                 </div>
+                                 <span className="font-semibold text-[#1A1A1A] tabular-nums">
+                                    LKR {Number(ord.totalPrice || 0).toLocaleString()}
+                                 </span>
+                              </div>
+                           ))}
+                        </div>
+                     )}
+                  </div>
+               </div>
+            </div>
+         )}
       </div>
    );
 };
