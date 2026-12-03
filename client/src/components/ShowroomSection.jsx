@@ -16,6 +16,7 @@ import {
    ArrowUpRight
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { BrandMark } from './ui/BrandMark';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import { cn } from '../utils/cn';
 
@@ -233,7 +234,7 @@ export function ShowroomSection({ products = [] }) {
          {/* Main Interactive Viewport */}
          <div
             onMouseMove={handleMouseMove}
-            className="relative w-full min-h-[74dvh] md:min-h-[82dvh] flex flex-col justify-between bg-[#141414]"
+            className="relative w-full min-h-[60dvh] md:min-h-[82dvh] flex flex-col justify-between bg-[#141414]"
          >
             <AnimatePresence mode="wait">
                {/* 1. THE ENTRANCE */}
@@ -244,7 +245,7 @@ export function ShowroomSection({ products = [] }) {
                      animate={{ opacity: 1 }}
                      exit={{ opacity: 0, scale: 1.03 }}
                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                     className="relative w-full min-h-[74dvh] md:min-h-[82dvh] flex flex-col justify-between overflow-hidden"
+                     className="relative w-full min-h-[60dvh] md:min-h-[82dvh] flex flex-col justify-between overflow-hidden"
                   >
                      <img
                         src="/images/showroom/floor-2.jpg"
@@ -273,8 +274,8 @@ export function ShowroomSection({ products = [] }) {
                         <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#D71920]">
                            Physical Experience
                         </p>
-                        <h2 className="text-3xl sm:text-6xl font-semibold tracking-tight text-white leading-[1.04]">
-                           Step Inside <span style={{ fontFamily: "'Space Grotesk', sans-serif" }} className="tracking-[-0.03em]"><span className="text-[#E53935]">L</span>ATEST SMART</span>.
+                        <h2 className="text-2xl sm:text-5xl md:text-6xl font-semibold tracking-tight text-white leading-[1.06]">
+                           Step Inside <BrandMark className="inline-flex" />.
                         </h2>
                         <p className="text-sm sm:text-base text-white/70 max-w-lg leading-relaxed">
                            Walk through our actual showroom floors, inspect racks via interactive hotspots, quick-add featured pieces to your bag, and visit us in person.
@@ -309,7 +310,7 @@ export function ShowroomSection({ products = [] }) {
                      animate={{ opacity: 1, scale: 1 }}
                      exit={{ opacity: 0 }}
                      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                     className="relative w-full min-h-[74dvh] md:min-h-[82dvh] flex flex-col"
+                     className="relative w-full min-h-[60dvh] md:min-h-[82dvh] flex flex-col"
                   >
                      {/* Horizontal Scrollable Floor Rooms */}
                      <div
@@ -320,7 +321,7 @@ export function ShowroomSection({ products = [] }) {
                         {SHOWROOM_FLOORS.map((floor) => (
                            <div
                               key={floor.id}
-                              className="relative w-full min-h-[74dvh] md:min-h-[82dvh] shrink-0 snap-center overflow-hidden bg-[#141414]"
+                              className="relative w-full min-h-[60dvh] md:min-h-[82dvh] shrink-0 snap-center overflow-hidden bg-[#141414]"
                            >
                               <img
                                  src={floor.image}
@@ -536,9 +537,9 @@ export function ShowroomSection({ products = [] }) {
                      animate={{ opacity: 1, y: 0 }}
                      exit={{ opacity: 0 }}
                      transition={{ duration: 0.35, ease: 'easeOut' }}
-                     className="relative w-full min-h-[74dvh] md:min-h-[82dvh] bg-[#181818] grid grid-cols-1 lg:grid-cols-12"
+                     className="relative w-full min-h-[60dvh] md:min-h-[82dvh] bg-[#181818] grid grid-cols-1 lg:grid-cols-12"
                   >
-                     <div className="lg:col-span-7 relative min-h-[320px] border-b lg:border-b-0 lg:border-r border-white/12 overflow-hidden bg-[#141414]">
+                     <div className="lg:col-span-7 relative min-h-[250px] sm:min-h-[320px] border-b lg:border-b-0 lg:border-r border-white/12 overflow-hidden bg-[#141414]">
                         {showMap ? (
                            <iframe
                               title="Latest Smart Anuradhapura Flagship Map"
@@ -575,8 +576,8 @@ export function ShowroomSection({ products = [] }) {
                               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D71920]">
                                  Visit Us
                               </p>
-                              <h3 className="text-2xl sm:text-3xl font-semibold text-white tracking-[-0.025em] uppercase mt-1" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                                 <span className="text-[#E53935]">L</span>ATEST SMART Flagship
+                              <h3 className="text-xl sm:text-3xl font-semibold text-white tracking-[-0.025em] uppercase mt-1 flex flex-wrap items-baseline gap-2">
+                                 <BrandMark /> <span>Flagship</span>
                               </h3>
                            </div>
 

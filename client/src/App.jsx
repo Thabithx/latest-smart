@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-route
 import { MotionConfig } from 'framer-motion';
 import { Layout } from './components/layout/Layout';
 import ScrollToTop from './components/ScrollToTop';
+import { BrandMark } from './components/ui/BrandMark';
 import * as metaPixel from './utils/metaPixel';
 import { useAuth } from './context/AuthContext';
 
@@ -48,11 +49,8 @@ const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 
 const Loading = () => (
   <div className="min-h-screen flex items-center justify-center bg-[#1C1C1C] text-white">
-    <div
-      style={{ fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', 'Inter', sans-serif" }}
-      className="text-sm font-semibold uppercase tracking-[-0.025em] text-white/90 animate-pulse"
-    >
-      <span className="text-[#E53935]">L</span>ATEST SMART
+    <div className="animate-pulse">
+      <BrandMark className="text-base sm:text-lg" />
     </div>
   </div>
 );

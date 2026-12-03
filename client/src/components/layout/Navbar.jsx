@@ -215,8 +215,8 @@ export function Navbar() {
 
                {/* Center: Latest Smart BrandMark */}
                <div className="flex justify-center shrink-0">
-                  <Link to="/" aria-label="Latest Smart Home" className="whitespace-nowrap px-2">
-                     <BrandMark className="text-base sm:text-xl" />
+                  <Link to="/" aria-label="Latest Smart Home" className="whitespace-nowrap px-1.5 sm:px-2">
+                     <BrandMark className="text-[14px] sm:text-xl" />
                   </Link>
                </div>
 

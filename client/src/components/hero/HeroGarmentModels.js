@@ -87,10 +87,11 @@ function attachClothWaveShader(material, clothUniform, minY, maxY) {
             float rpz = transformed.x * sn + transformed.z * cs;
             transformed.x = rpx;
             transformed.z = rpz;
-            float amp = (0.003 + clamp(abs(uCloth.x) * 0.006 + abs(uCloth.y) * 0.015, 0.0, 0.036)) * drape;
-            float wPhase = uCloth.z * 3.6 + transformed.x * 8.0 + transformed.y * 5.0;
+            float breeze = 0.0085 + 0.003 * sin(uCloth.z * 0.95 + transformed.x * 2.8);
+            float amp = (breeze + clamp(abs(uCloth.x) * 0.006 + abs(uCloth.y) * 0.015, 0.0, 0.036)) * drape;
+            float wPhase = uCloth.z * 2.25 + transformed.x * 6.5 + transformed.y * 4.2;
             transformed.z += sin(wPhase) * amp;
-            transformed.x += cos(wPhase * 0.85) * amp * 0.55 - clamp(uCloth.y * 0.04, -0.14, 0.14) * drape;`
+            transformed.x += cos(wPhase * 0.8) * amp * 0.62 - clamp(uCloth.y * 0.04, -0.14, 0.14) * drape;`
          );
    };
    material.needsUpdate = true;

@@ -164,12 +164,14 @@ export default function Hero3DShowroom({ products = [] }) {
       pmremGenerator.dispose();
 
       let baseCamZ = 3.85;
+      let isMobileStage = false;
       const camera = new THREE.PerspectiveCamera(36, mount.clientWidth / mount.clientHeight, 0.1, 45);
       const updateCameraForViewport = () => {
          const w = mount.clientWidth || window.innerWidth;
          const h = mount.clientHeight || window.innerHeight;
+         isMobileStage = w < 640;
          camera.aspect = w / h;
-         baseCamZ = w < 640 ? 4.85 : w < 1024 ? 4.30 : 3.85;
+         baseCamZ = isMobileStage ? 5.65 : w < 1024 ? 4.30 : 3.85;
          camera.position.set(0, 0.44, baseCamZ);
          camera.updateProjectionMatrix();
          renderer.setSize(w, h);
@@ -372,6 +374,9 @@ export default function Hero3DShowroom({ products = [] }) {
          if (!st.isDragging && Math.abs(st.spinVelY) > 0.001) {
             st.targetSpinY += st.spinVelY * dt;
             st.spinVelY *= Math.exp(-3.4 * dt);
+         } else if (!st.isDragging && !st.reducedMotion) {
+            // Very slow continuous rotation & breeze poise when idle
+            st.targetSpinY += dt * 0.105;
          }
          st.spinY = THREE.MathUtils.lerp(st.spinY, st.targetSpinY, st.reducedMotion ? 0.4 : 0.14);
          st.tiltX = THREE.MathUtils.lerp(st.tiltX, st.targetTiltX, 0.12);
@@ -381,7 +386,11 @@ export default function Hero3DShowroom({ products = [] }) {
             const distFromCenter = Math.abs(worldX);
             const isActive = idx === st.activeIdx;
 
-            const targetScale = isActive ? 1.24 : THREE.MathUtils.clamp(1.0 - distFromCenter * 0.05, 0.82, 0.94);
+            const activeScale = isMobileStage ? 0.94 : 1.24;
+            const idleBase = isMobileStage ? 0.80 : 1.0;
+            const idleMin = isMobileStage ? 0.68 : 0.82;
+            const idleMax = isMobileStage ? 0.78 : 0.94;
+            const targetScale = isActive ? activeScale : THREE.MathUtils.clamp(idleBase - distFromCenter * 0.05, idleMin, idleMax);
             g.group.scale.setScalar(THREE.MathUtils.lerp(g.group.scale.x, targetScale, 0.12));
             g.group.position.z = 0;
 
@@ -390,7 +399,7 @@ export default function Hero3DShowroom({ products = [] }) {
                g.physics.swingVel += swingForce * dt;
                g.physics.swingAngle = THREE.MathUtils.clamp(g.physics.swingAngle + g.physics.swingVel * dt, -0.26, 0.26);
 
-               const idleSway = Math.sin(now * 0.0014 + idx * 1.4) * 0.012;
+               const idleSway = Math.sin(now * 0.0014 + idx * 1.4) * 0.018 + Math.sin(now * 0.0023 + idx * 0.8) * 0.006;
                g.group.rotation.z = g.physics.swingAngle + idleSway;
 
                if (isActive) {
@@ -398,7 +407,8 @@ export default function Hero3DShowroom({ products = [] }) {
                   g.group.rotation.y = st.spinY + hoverNudge;
                   g.group.rotation.x = st.tiltX;
                } else {
-                  g.group.rotation.y = THREE.MathUtils.lerp(g.group.rotation.y, 0, 0.1);
+                  const neighborTurn = Math.sin(now * 0.00045 + idx * 1.2) * 0.14;
+                  g.group.rotation.y = THREE.MathUtils.lerp(g.group.rotation.y, neighborTurn, 0.06);
                   g.group.rotation.x = THREE.MathUtils.lerp(g.group.rotation.x, 0, 0.1);
                }
 
@@ -452,7 +462,7 @@ export default function Hero3DShowroom({ products = [] }) {
       <section
          ref={containerRef}
          aria-label="Interactive 3D Clothing Showroom"
-         className="relative w-full min-h-[calc(100dvh-4.5rem)] md:min-h-[88dvh] bg-[#1C1C1C] overflow-hidden flex flex-col justify-between border-b border-white/12 select-none"
+         className="relative w-full min-h-[54dvh] sm:min-h-[68dvh] md:min-h-[88dvh] bg-[#1C1C1C] overflow-hidden flex flex-col justify-between border-b border-white/12 select-none"
       >
          {/* Soft Seamless Studio Stage Illumination Matching #1C1C1C */}
          <div
@@ -469,13 +479,13 @@ export default function Hero3DShowroom({ products = [] }) {
             aria-hidden="true"
             className="absolute inset-0 flex items-center justify-center pointer-events-none px-2 sm:px-6 text-center z-0 overflow-hidden"
          >
-            <h1 className="font-black tracking-tighter leading-[0.83] text-white/[0.11] uppercase text-[clamp(3.8rem,15.5vw,14.5rem)] max-w-[11ch]">
+            <h1 className="font-black tracking-tighter leading-[0.83] text-white/[0.11] uppercase text-[clamp(2.5rem,13vw,4.5rem)] sm:text-[clamp(3.8rem,15.5vw,14.5rem)] max-w-[11ch]">
                Own your moment<span className="text-[#D71920]/70">.</span>
             </h1>
          </div>
 
          {/* Main 3D Stage */}
-         <div className="relative z-10 flex-1 w-full min-h-[340px] sm:min-h-[480px] flex items-center justify-center pt-4">
+         <div className="relative z-10 flex-1 w-full min-h-[245px] sm:min-h-[380px] md:min-h-[480px] flex items-center justify-center pt-1.5 sm:pt-4">
             {webglOk ? (
                <div
                   ref={mountRef}
@@ -493,7 +503,7 @@ export default function Hero3DShowroom({ products = [] }) {
                      }
                   }}
                   className={cn(
-                     "w-full h-[46dvh] sm:h-[58dvh] md:h-[66dvh] touch-pan-y outline-none",
+                     "w-full h-[33dvh] min-h-[235px] sm:h-[52dvh] sm:min-h-[380px] md:h-[66dvh] md:min-h-[480px] touch-pan-y outline-none",
                      isDraggingUI
                         ? (dragKindUI === 'spin' ? "cursor-ew-resize" : "cursor-grabbing")
                         : "cursor-grab"
@@ -513,7 +523,7 @@ export default function Hero3DShowroom({ products = [] }) {
                initial={{ opacity: 0, y: 18 }}
                animate={{ opacity: 1, y: 0 }}
                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-               className="relative z-20 w-full px-3 sm:px-5 pb-4 sm:pb-6 flex flex-col items-center gap-3"
+               className="relative z-20 w-full px-3 sm:px-5 pb-3 sm:pb-6 flex flex-col items-center gap-2 sm:gap-3"
             >
                <div className="flex items-center gap-1 overflow-x-auto max-w-full no-scrollbar border-b border-white/10">
                   {showroomCatalog.map((item, idx) => {

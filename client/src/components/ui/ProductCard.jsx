@@ -160,13 +160,13 @@ export function ProductCard({ product }) {
          </div>
 
          {/* Minimal Flush Caption with Price & Quick Add */}
-         <div className="px-3 py-2.5 flex flex-col gap-2 border-t border-white/10 mt-auto">
+         <div className="px-2 sm:px-3 py-2 sm:py-2.5 flex flex-col gap-1.5 sm:gap-2 border-t border-white/10 mt-auto">
             <div className="flex items-start justify-between gap-2">
                <Link to={`/products/${product._id}`} className="min-w-0 flex-1">
-                  <p className="text-[11px] text-white/45 truncate leading-tight">
+                  <p className="text-[10px] sm:text-[11px] text-white/45 truncate leading-tight">
                      {categoryLabel}
                   </p>
-                  <h3 className="text-xs sm:text-[13px] font-medium text-white truncate mt-0.5 group-hover:text-white/75 transition-colors">
+                  <h3 className="text-[11px] sm:text-[13px] font-medium text-white truncate mt-0.5 group-hover:text-white/75 transition-colors">
                      {product.name}
                   </h3>
                </Link>
@@ -193,9 +193,9 @@ export function ProductCard({ product }) {
                )}
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/5">
-               <div className="flex items-baseline gap-1.5 min-w-0">
-                  <span className="text-xs font-bold text-white tabular-nums truncate">
+            <div className="flex items-center justify-between gap-1.5 sm:gap-2 pt-1 border-t border-white/5">
+               <div className="flex items-baseline gap-1 sm:gap-1.5 min-w-0">
+                  <span className="text-[11px] sm:text-xs font-bold text-white tabular-nums truncate">
                      LKR {Number(displayPrice || 0).toLocaleString()}
                   </span>
                   {hasSale && (
@@ -212,7 +212,7 @@ export function ProductCard({ product }) {
                      aria-label={`Quick add ${product.name}`}
                      aria-expanded={quickOpen}
                      className={cn(
-                        "h-7 px-2.5 border text-[10px] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-1 shrink-0 transition-colors",
+                        "h-6 sm:h-7 px-1.5 sm:px-2.5 border text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.12em] inline-flex items-center gap-1 shrink-0 transition-colors whitespace-nowrap",
                         addedSize
                            ? "bg-[#D71920] border-[#D71920] text-white"
                            : quickOpen
@@ -222,12 +222,12 @@ export function ProductCard({ product }) {
                   >
                      {addedSize ? (
                         <>
-                           <Check size={11} />
+                           <Check size={10} />
                            Added
                         </>
                      ) : (
                         <>
-                           <Plus size={11} />
+                           <Plus size={10} />
                            Quick Add
                         </>
                      )}
