@@ -367,7 +367,8 @@ const Dashboard = () => {
                            <th className="px-4 py-3 font-medium">Customer</th>
                            <th className="px-4 py-3 font-medium">Payment</th>
                            <th className="px-4 py-3 font-medium">Fulfillment</th>
-                           <th className="px-5 py-3 font-medium text-right">Total</th>
+                           <th className="px-4 py-3 font-medium text-right">Total</th>
+                           <th className="px-5 py-3 font-medium text-right">Action</th>
                         </tr>
                      </thead>
                      <tbody className="divide-y divide-[#F1F1F1]">
@@ -403,14 +404,33 @@ const Dashboard = () => {
                                     {order.fulfillmentStatus || (order.isDelivered ? 'Fulfilled' : 'Unfulfilled')}
                                  </span>
                               </td>
-                              <td className="px-5 py-3 text-right font-medium text-[#1A1A1A] tabular-nums">
+                              <td className="px-4 py-3 text-right font-medium text-[#1A1A1A] tabular-nums">
                                  LKR {Number(order.totalPrice || 0).toLocaleString()}
+                              </td>
+                              <td className="px-5 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                                 {order.fulfillmentStatus !== 'fulfilled' && !order.isDelivered && order.status !== 'cancelled' ? (
+                                    <button
+                                       type="button"
+                                       onClick={() => navigate(`/admin/orders?open=${order._id}&action=fulfill`)}
+                                       className="px-2.5 py-1 rounded-lg bg-[#008060] hover:bg-[#006E52] text-white text-[11px] font-semibold"
+                                    >
+                                       Fulfill
+                                    </button>
+                                 ) : (
+                                    <button
+                                       type="button"
+                                       onClick={() => navigate(`/admin/orders?open=${order._id}`)}
+                                       className="px-2.5 py-1 rounded-lg border border-[#DCDCDC] hover:bg-[#F6F6F7] text-[#303030] text-[11px] font-medium"
+                                    >
+                                       View
+                                    </button>
+                                 )}
                               </td>
                            </tr>
                         ))}
                         {(!stats?.recentOrders || stats.recentOrders.length === 0) && (
                            <tr>
-                              <td colSpan="5" className="px-5 py-10 text-center text-[#6D7175]">
+                              <td colSpan="6" className="px-5 py-10 text-center text-[#6D7175]">
                                  No recent orders found.
                               </td>
                            </tr>

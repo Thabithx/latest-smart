@@ -195,7 +195,7 @@ export function ProductCard({ product }) {
 
             <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-white/5">
                {colors.length > 0 ? (
-                  <div className="flex items-center gap-0.5 flex-wrap min-w-0" role="group" aria-label={`Available colors for ${product.name}`}>
+                  <div className="flex items-center gap-1 flex-wrap min-w-0" role="group" aria-label={`Available colors for ${product.name}`}>
                      {colors.slice(0, 4).map((color, idx) => {
                         const isSelected = selectedColorIdx === idx;
                         return (
@@ -206,14 +206,14 @@ export function ProductCard({ product }) {
                               aria-pressed={isSelected}
                               onClick={() => setSelectedColorIdx(idx)}
                               className={cn(
-                                 "w-7 h-7 sm:w-6 sm:h-6 rounded-full flex items-center justify-center border transition-all",
+                                 "w-7 h-7 sm:w-6 sm:h-6 rounded-none flex items-center justify-center border transition-all",
                                  isSelected
                                     ? (isWhiteMode ? "border-[#141414] bg-black/5 scale-105" : "border-white bg-white/10 scale-105")
                                     : "border-transparent hover:border-white/30"
                               )}
                            >
                               <span
-                                 className="w-4 h-4 rounded-full border border-black/20 shadow-inner"
+                                 className="w-4 h-4 rounded-none border border-black/25 shadow-inner"
                                  style={{ backgroundColor: getColorHex(color) }}
                               />
                            </button>

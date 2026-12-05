@@ -713,6 +713,16 @@ export const OrderDetailDrawer = ({ order, onClose, onOrderUpdated, onOpenNewOrd
 
                   {/* Shopify Top Right Controls */}
                   <div className="flex flex-wrap items-center gap-2 relative">
+                     {unfulfilledItems.length > 0 && order.status !== 'cancelled' && (
+                        <button
+                           type="button"
+                           onClick={() => setFulfillModal({ open: true, mode: 'fadar' })}
+                           className="px-3.5 py-1.5 rounded-lg bg-[#008060] hover:bg-[#006E52] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                        >
+                           <Truck size={13} /> Fulfill items
+                        </button>
+                     )}
+
                      {order.isPaid && order.financialStatus !== 'refunded' && (
                         <button
                            type="button"
@@ -1400,6 +1410,7 @@ const AdminOrders = () => {
    const [searchTerm, setSearchTerm] = useState('');
    const [tab, setTab] = useState('all'); // 'all' | 'unfulfilled' | 'unpaid' | 'open' | 'fulfilled' | 'archived' | 'cancelled'
    const [selectedOrder, setSelectedOrder] = useState(null);
+   const [quickFulfillOrder, setQuickFulfillOrder] = useState(null);
    const [selectedIds, setSelectedIds] = useState([]);
    const [createOpen, setCreateOpen] = useState(false);
    const [batchBusy, setBatchBusy] = useState(false);
@@ -1422,12 +1433,17 @@ const AdminOrders = () => {
       if (token) fetchOrders();
    }, [token]);
 
-   // Support deep-link ?open=<orderId> from Dashboard or Customers view
+   // Support deep-link ?open=<orderId> and optional &action=fulfill
    useEffect(() => {
       const openId = searchParams.get('open');
       if (openId && orders.length > 0) {
          const found = orders.find((o) => o._id === openId);
-         if (found) setSelectedOrder(found);
+         if (found) {
+            setSelectedOrder(found);
+            if (searchParams.get('action') === 'fulfill') {
+               setQuickFulfillOrder(found);
+            }
+         }
       }
    }, [searchParams, orders]);
 
@@ -1620,7 +1636,7 @@ const AdminOrders = () => {
                         onClick={handleBatchFadar}
                         className="px-2.5 py-1 rounded bg-[#008060] hover:bg-[#006E52] text-white font-semibold inline-flex items-center gap-1 disabled:opacity-50"
                      >
-                        <Truck size={12} /> Book Fadar Express
+                        <Truck size={12} /> Fulfill with Fadar Express
                      </button>
                      <button
                         type="button"
@@ -1653,7 +1669,7 @@ const AdminOrders = () => {
             )}
 
             <div className="overflow-x-auto">
-               <table className="w-full text-left text-xs min-w-[920px]">
+               <table className="w-full text-left text-xs min-w-[1000px]">
                   <thead className="bg-[#FAFAFA] text-[#616161] border-b border-[#EFEFEF]">
                      <tr>
                         <th className="pl-4 py-3 w-8">
@@ -1670,23 +1686,25 @@ const AdminOrders = () => {
                         <th className="px-3 py-3 font-medium">Fulfillment</th>
                         <th className="px-3 py-3 font-medium">Items</th>
                         <th className="px-3 py-3 font-medium">Delivery / Fadar</th>
-                        <th className="px-4 py-3 font-medium text-right">Total</th>
+                        <th className="px-3 py-3 font-medium text-right">Total</th>
+                        <th className="px-4 py-3 font-medium text-right">Action</th>
                      </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F1F1]">
                      {loading ? (
                         <tr>
-                           <td colSpan="9" className="py-12 text-center text-[#6D7175]">Loading orders...</td>
+                           <td colSpan="10" className="py-12 text-center text-[#6D7175]">Loading orders...</td>
                         </tr>
                      ) : filteredOrders.length === 0 ? (
                         <tr>
-                           <td colSpan="9" className="py-12 text-center text-[#6D7175]">No matching orders found.</td>
+                           <td colSpan="10" className="py-12 text-center text-[#6D7175]">No matching orders found.</td>
                         </tr>
                      ) : (
                         filteredOrders.map((order) => {
                            const isChecked = selectedIds.includes(order._id);
                            const totalUnits = (order.orderItems || []).reduce((s, it) => s + Number(it.qty || 1), 0);
                            const waybill = order.fadar_tracking_number || order.trackingNumber;
+                           const canFulfill = order.fulfillmentStatus !== 'fulfilled' && !order.isDelivered && order.status !== 'cancelled' && order.status !== 'returned';
                            return (
                               <tr
                                  key={order._id}
@@ -1753,8 +1771,29 @@ const AdminOrders = () => {
                                        </span>
                                     )}
                                  </td>
-                                 <td className="px-4 py-3 text-right font-semibold text-[#1A1A1A] tabular-nums whitespace-nowrap">
+                                 <td className="px-3 py-3 text-right font-semibold text-[#1A1A1A] tabular-nums whitespace-nowrap">
                                     LKR {Number(order.totalPrice || 0).toLocaleString()}
+                                 </td>
+                                 <td className="px-4 py-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                    <div className="inline-flex items-center gap-1.5">
+                                       {canFulfill && (
+                                          <button
+                                             type="button"
+                                             onClick={() => setQuickFulfillOrder(order)}
+                                             className="px-2.5 py-1 rounded-lg bg-[#008060] hover:bg-[#006E52] text-white text-[11px] font-semibold inline-flex items-center gap-1"
+                                          >
+                                             <Truck size={11} /> Fulfill
+                                          </button>
+                                       )}
+                                       <button
+                                          type="button"
+                                          onClick={() => setBatchPrint({ open: true, type: waybill ? 'fadar_label' : 'packing_slip', orders: [order] })}
+                                          className="px-2 py-1 rounded-lg border border-[#DCDCDC] bg-white hover:bg-[#F6F6F7] text-[#303030] text-[11px] font-medium inline-flex items-center gap-1"
+                                          title={waybill ? 'Print Fadar Label' : 'Print Packing Slip'}
+                                       >
+                                          <Printer size={11} /> Print
+                                       </button>
+                                    </div>
                                  </td>
                               </tr>
                            );
@@ -1785,6 +1824,18 @@ const AdminOrders = () => {
                setOrders((prev) => [created, ...prev]);
                setSelectedOrder(created);
             }}
+         />
+
+         <OrderFulfillModal
+            isOpen={Boolean(quickFulfillOrder)}
+            initialMode="fadar"
+            order={quickFulfillOrder}
+            onClose={() => setQuickFulfillOrder(null)}
+            onFulfilled={(updated) => {
+               setOrders((prev) => prev.map((o) => (o._id === updated._id ? updated : o)));
+               setSelectedOrder((cur) => (cur?._id === updated._id ? updated : cur));
+            }}
+            onOpenPrint={(ord, type) => setBatchPrint({ open: true, type, orders: [ord] })}
          />
 
          <OrderPrintModal

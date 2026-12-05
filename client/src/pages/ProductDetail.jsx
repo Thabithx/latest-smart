@@ -344,14 +344,14 @@ export function ProductDetail() {
                                     onClick={() => setSelectedColor(color)}
                                     aria-pressed={active}
                                     className={cn(
-                                       "flex items-center gap-2.5 px-4 min-h-[48px] border text-xs font-semibold transition-all rounded-sm",
+                                       "flex items-center gap-2.5 px-4 min-h-[48px] border text-xs font-semibold transition-all rounded-none",
                                        active
                                           ? "border-[#E53935] bg-[#161616] text-white ring-1 ring-[#E53935]"
                                           : "border-white/15 bg-[#161616] text-white/75 hover:border-white/40"
                                     )}
                                  >
                                     <span
-                                       className="w-4 h-4 rounded-full border border-black/25 shrink-0"
+                                       className="w-4 h-4 rounded-none border border-black/25 shrink-0"
                                        style={{ backgroundColor: getColorHex(color) }}
                                     />
                                     <span>{color}</span>

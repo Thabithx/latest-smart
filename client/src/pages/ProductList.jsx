@@ -305,7 +305,7 @@ export function ProductList() {
                                     key={c}
                                     onClick={() => setColorFilter(c)}
                                     className={cn(
-                                       "px-3.5 min-h-[40px] text-xs font-medium capitalize border transition-colors inline-flex items-center gap-2 rounded-sm",
+                                       "px-3.5 min-h-[40px] text-xs font-medium capitalize border transition-colors inline-flex items-center gap-2 rounded-none",
                                        colorFilter === c
                                           ? "bg-white text-[#1C1C1C] border-white"
                                           : "bg-[#1C1C1C] text-white/75 border-white/10 hover:border-white/30"
@@ -313,7 +313,7 @@ export function ProductList() {
                                  >
                                     {c !== 'all' && (
                                        <span
-                                          className="w-3.5 h-3.5 rounded-full border border-black/25 shrink-0"
+                                          className="w-3.5 h-3.5 rounded-none border border-black/25 shrink-0"
                                           style={{ backgroundColor: getColorHex(c) }}
                                        />
                                     )}
