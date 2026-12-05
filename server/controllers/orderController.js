@@ -7,7 +7,27 @@ const devStore = require('../devStore');
 const { createNotification } = require('./notificationController');
 const sendEmail = require('../utils/sendEmail');
 const { orderConfirmationTemplate, trackingUpdateTemplate, adminOrderNotificationTemplate } = require('../utils/emailTemplates');
+const { bookFadarParcelForOrder, syncMongoFulfillmentState } = require('./fadarController');
 const crypto = require('crypto');
+
+async function restockMongoItems(orderItems = []) {
+   for (const item of orderItems) {
+      if (!item.product) continue;
+      const product = await Product.findById(item.product).catch(() => null);
+      if (!product) continue;
+      const qty = Number(item.qty || 1);
+      if (product.variants && product.variants.length > 0 && item.size) {
+         const idx = product.variants.findIndex((v) => v.size === item.size);
+         if (idx !== -1) {
+            product.variants[idx].stock = Number(product.variants[idx].stock || 0) + qty;
+         }
+         product.stock = product.variants.reduce((s, v) => s + Number(v.stock || 0), 0);
+      } else {
+         product.stock = Number(product.stock || 0) + qty;
+      }
+      await product.save();
+   }
+}
 
 // @desc    Create new order
 // @route   POST /api/orders
@@ -17,6 +37,18 @@ exports.createOrder = async (req, res) => {
    console.log(`[ORDER PROTOCOL START] User: ${req.user ? req.user.id : 'Guest'}`);
 
    try {
+      if (isDevStore()) {
+         if (!req.body.orderItems || req.body.orderItems.length === 0) {
+            return res.status(400).json({ success: false, message: 'No order items' });
+         }
+         const createdDevOrder = devStore.createOrder(req.body, req.user);
+         return res.status(201).json({
+            success: true,
+            data: createdDevOrder,
+            payhereParams: null,
+            kokoParams: null
+         });
+      }
       const {
          orderItems,
          shippingAddress,
@@ -342,6 +374,12 @@ exports.updateOrderAddress = async (req, res) => {
 exports.getGuestOrders = async (req, res) => {
    try {
       const email = (req.params.email || '').trim().toLowerCase();
+      if (isDevStore()) {
+         return res.status(200).json({
+            success: true,
+            data: devStore.getGuestOrders(email)
+         });
+      }
       const orders = await Order.find({ email: email, user: null }).sort('-createdAt');
       res.status(200).json({
          success: true,
@@ -360,6 +398,17 @@ exports.getMyOrders = async (req, res) => {
       const page = Number(req.query.page) || 1;
       const limit = Number(req.query.limit) || 10;
       const skip = (page - 1) * limit;
+
+      if (isDevStore()) {
+         const all = devStore.getOrdersByUser(req.user.id, req.user.email);
+         return res.status(200).json({
+            success: true,
+            count: all.length,
+            pages: Math.ceil(all.length / limit),
+            page,
+            data: all.slice(skip, skip + limit)
+         });
+      }
 
       const total = await Order.countDocuments({ user: req.user.id });
       const orders = await Order.find({ user: req.user.id })
@@ -599,31 +648,22 @@ exports.batchUpdateOrderStatus = async (req, res) => {
             order.paidAt = Date.now();
          }
 
-         // Fadar Integration Logic
+         // Fadar Integration Logic (delegated to shared Fadar controller helper)
          let fadarSuccess = false;
          let fadarMessage = '';
 
          if (oldStatus !== 'processing' && status === 'processing' && !order.fadar_order_id) {
             try {
                const weight = (weights && weights[order._id]) || 1;
-               const { createFadarParcelInternal } = require('./fadarController');
-
-               // We need an internal version or just refactor fadarController to be more reusable
-               // For now, let's keep it simple and just update status if Fadar fails or skip complex logic in batch
-               // Actually, it's better to support it.
-               const fadarResult = await triggerFadarInternal(order, weight);
-               if (fadarResult.success) {
-                  order.fadar_order_id = fadarResult.fadar_order_id;
-                  fadarSuccess = true;
-               } else {
-                  fadarMessage = fadarResult.message;
-               }
+               const booked = await bookFadarParcelForOrder(order._id, { weight });
+               fadarSuccess = true;
+               fadarMessage = booked.waybill;
             } catch (fadarErr) {
                fadarMessage = fadarErr.message;
             }
+         } else {
+            await order.save();
          }
-
-         await order.save();
 
          // Create notification for user
          if (order.user) {
@@ -648,7 +688,7 @@ exports.batchUpdateOrderStatus = async (req, res) => {
          results.push({
             id: order._id,
             status: 'success',
-            fadar: fadarSuccess ? 'created' : (fadarMessage || 'not_triggered')
+            fadar: fadarSuccess ? fadarMessage : (fadarMessage || 'not_triggered')
          });
       }
 
@@ -662,103 +702,6 @@ exports.batchUpdateOrderStatus = async (req, res) => {
       res.status(500).json({ success: false, message: err.message });
    }
 };
-
-// Helper to trigger Fadar without a req/res cycle
-// Helper to trigger Fadar without a req/res cycle
-async function triggerFadarInternal(order, weight) {
-   const axios = require('axios');
-   const FormData = require('form-data');
-   const apiKey = process.env.FADAR_API_KEY;
-   const clientId = process.env.FADAR_CLIENT_ID;
-
-   if (!apiKey || !clientId) {
-      return { success: false, message: 'Fadar API configuration missing' };
-   }
-
-   const form = new FormData();
-   form.append('api_key', apiKey);
-   form.append('client_id', clientId);
-
-   // Truncate Order ID logic (Match fadarController)
-   const hexId = order._id.toString().slice(-7);
-   const numericOrderId = parseInt(hexId, 16).toString();
-   form.append('order_id', numericOrderId);
-
-   const weightVal = weight && weight > 0 ? weight.toString() : '1';
-   form.append('parcel_weight', weightVal);
-
-   // Parcel Description (Match fadarController)
-   const itemDetails = (order.orderItems || []).map(item => `${item.name} ${item.size ? '[' + item.size + '] ' : ''}(Qty: ${item.qty})`).join(', ');
-   form.append('parcel_description', itemDetails.substring(0, 100));
-
-   const recipientName = `${order.shippingAddress.firstName || ''} ${order.shippingAddress.lastName || ''}`.trim();
-   form.append('recipient_name', recipientName);
-
-   // Phone Sanitization (Match fadarController)
-   let rawPhone = order.shippingAddress.phone || '';
-   rawPhone = rawPhone.replace(/\D/g, '');
-   if (rawPhone.length === 9) rawPhone = '0' + rawPhone;
-   form.append('recipient_contact_1', rawPhone);
-
-   form.append('recipient_contact_2', order.shippingAddress.phone2 || '');
-   form.append('recipient_address', order.shippingAddress.address || '');
-   form.append('recipient_city', order.shippingAddress.city || '');
-
-   // COD Amount (Match fadarController)
-   const isCod = order.paymentMethod === 'COD' || order.paymentMethod === 'Cash on Delivery';
-   const codAmount = isCod ? order.totalPrice.toString() : '0';
-   form.append('amount', codAmount);
-
-   form.append('exchange', '0');
-
-   try {
-      console.log(`[FADAR BATCH] Initiating request for Order: ${numericOrderId} (Original: ${order._id})`);
-      const response = await axios.post('https://www.fdedomestic.com/api/parcel/new_api_v1.php', form, {
-         headers: { ...form.getHeaders() }
-      });
-
-      console.log(`[FADAR BATCH] API RESPONSE:`, response.data);
-
-      if (response.data) {
-         const fadarId = response.data.waybill_no || response.data.fadar_order_id || response.data.order_id || response.data.id;
-         if (fadarId) {
-            // Dispatch Logistics Email Protocol (Background)
-            setImmediate(async () => {
-               try {
-                  const User = require('../models/User');
-                  const sendEmail = require('../utils/sendEmail');
-                  const { trackingUpdateTemplate } = require('../utils/emailTemplates');
-
-                  const user = order.user ? await User.findById(order.user) : null;
-                  const recipientEmail = order.email || (user ? user.email : null);
-                  const recipientName = user ? user.name : `${order.shippingAddress.firstName || ''} ${order.shippingAddress.lastName || ''}`.trim();
-
-                  if (recipientEmail) {
-                     console.log(`[FADAR BATCH EMAIL] Dispatching tracking update to: ${recipientEmail}`);
-                     await sendEmail({
-                        email: recipientEmail,
-                        subject: `LUZZIO LOGISTICS: SHIPMENT DISPATCHED #${order._id.toString().slice(-6).toUpperCase()}`,
-                        html: trackingUpdateTemplate(order, fadarId, { name: recipientName || 'Valued Client' })
-                     });
-                  }
-               } catch (emailErr) {
-                  console.error('[FADAR BATCH EMAIL FAILURE] Logistics Email Protocol Deferred:', emailErr.message);
-               }
-            });
-
-            return { success: true, fadar_order_id: fadarId };
-         }
-         return {
-            success: false,
-            message: response.data.message || 'API accepted request but returned no sequence ID. Check Fadar credentials.'
-         };
-      }
-      return { success: false, message: 'Empty payload received from Courier API.' };
-   } catch (err) {
-      console.error(`[FADAR BATCH ERROR] Order ${order._id}:`, err.response?.data || err.message);
-      return { success: false, message: err.message };
-   }
-}
 
 // ==========================================
 // SHOPIFY ADMIN ORDER OPERATIONS
@@ -787,6 +730,8 @@ exports.createAdminOrder = async (req, res) => {
          isPaid = false,
          isDraft = false,
          staffNote = '',
+         parcelWeight = 1,
+         tags = [],
          channel = isDraft ? 'Draft Order' : 'Admin POS'
       } = req.body;
 
@@ -794,9 +739,19 @@ exports.createAdminOrder = async (req, res) => {
          return res.status(400).json({ success: false, message: 'Please add at least one item' });
       }
 
+      const sanitizedItems = orderItems.map((it) => ({
+         name: it.name,
+         qty: Number(it.qty || 1),
+         image: it.image || '',
+         price: Number(it.price || 0),
+         product: it.product && !String(it.product).startsWith('custom-') ? it.product : undefined,
+         size: it.size || 'One Size',
+         color: it.color || 'Default'
+      }));
+
       const order = await Order.create({
          email: (email || 'walkin@latestsmart.lk').trim().toLowerCase(),
-         orderItems,
+         orderItems: sanitizedItems,
          shippingAddress: {
             firstName: shippingAddress.firstName || 'Walk-in',
             lastName: shippingAddress.lastName || 'Client',
@@ -810,6 +765,8 @@ exports.createAdminOrder = async (req, res) => {
          discountCode,
          discountAmount,
          totalPrice,
+         parcelWeight: Number(parcelWeight || 1),
+         tags: Array.isArray(tags) ? tags : [],
          isPaid: Boolean(isPaid),
          paidAt: isPaid ? new Date() : undefined,
          status: isDraft ? 'draft' : (isPaid ? 'paid' : 'pending'),
@@ -835,8 +792,9 @@ exports.createAdminOrder = async (req, res) => {
 // @access  Private/Admin
 exports.markOrderPaid = async (req, res) => {
    try {
+      const { paymentMethod } = req.body || {};
       if (isDevStore()) {
-         const updated = devStore.markOrderPaid(req.params.id);
+         const updated = devStore.markOrderPaid(req.params.id, paymentMethod);
          if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
          return res.status(200).json({ success: true, data: updated });
       }
@@ -844,6 +802,7 @@ exports.markOrderPaid = async (req, res) => {
       const order = await Order.findById(req.params.id);
       if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
 
+      if (paymentMethod) order.paymentMethod = paymentMethod;
       order.isPaid = true;
       order.financialStatus = 'paid';
       order.paidAt = new Date();
@@ -852,7 +811,7 @@ exports.markOrderPaid = async (req, res) => {
       }
       order.timeline = order.timeline || [];
       order.timeline.unshift({
-         message: `Payment of LKR ${Number(order.totalPrice).toLocaleString()} captured manually`,
+         message: `Payment of LKR ${Number(order.totalPrice).toLocaleString()} captured manually (${order.paymentMethod})`,
          author: req.user?.name || 'Admin',
          type: 'payment'
       });
@@ -864,14 +823,47 @@ exports.markOrderPaid = async (req, res) => {
    }
 };
 
-// @desc    Fulfill an order with tracking info
+// @desc    Fulfill an order (full/partial items + optional Fadar Express booking)
 // @route   PUT /api/orders/:id/fulfill
 // @access  Private/Admin
 exports.fulfillOrder = async (req, res) => {
    try {
-      const { trackingNumber = '', carrier = 'Fadar Express' } = req.body;
+      const {
+         trackingNumber = '',
+         trackingUrl = '',
+         carrier = 'Fadar Express',
+         parcelWeight = 1,
+         items = null,
+         notifyCustomer = true,
+         bookFadar = false,
+         codAmount,
+         exchange = false,
+         recipientPhone2,
+         forceSandbox = false
+      } = req.body || {};
+
+      if (bookFadar && carrier === 'Fadar Express') {
+         const booked = await bookFadarParcelForOrder(req.params.id, {
+            weight: parcelWeight,
+            codAmount,
+            exchange,
+            recipientPhone2,
+            items,
+            notifyCustomer,
+            forceSandbox
+         });
+         return res.status(200).json({ success: true, data: booked.order, waybill: booked.waybill, fadarMode: booked.fadarMode });
+      }
+
       if (isDevStore()) {
-         const updated = devStore.fulfillOrder(req.params.id, { trackingNumber, carrier });
+         const updated = devStore.fulfillOrder(req.params.id, {
+            trackingNumber,
+            trackingUrl,
+            carrier,
+            parcelWeight,
+            items,
+            notifyCustomer
+         });
          if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
          return res.status(200).json({ success: true, data: updated });
       }
@@ -879,14 +871,43 @@ exports.fulfillOrder = async (req, res) => {
       const order = await Order.findById(req.params.id);
       if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
 
-      order.fulfillmentStatus = 'fulfilled';
-      if (trackingNumber) order.trackingNumber = trackingNumber;
+      const fulIdx = (order.fulfillments || []).length + 1;
+      const fulItems = Array.isArray(items) && items.length > 0
+         ? items.filter((l) => Number(l.qty || 0) > 0)
+         : (order.orderItems || []).map((i) => ({
+            name: i.name,
+            qty: i.qty,
+            size: i.size,
+            color: i.color,
+            image: i.image,
+            price: i.price,
+            product: i.product ? String(i.product) : ''
+         }));
+
+      const finalTracking = trackingNumber || order.trackingNumber || '';
+      order.fulfillments = order.fulfillments || [];
+      order.fulfillments.push({
+         fulfillmentNumber: `${order.orderNumber || `#LS-${order._id.toString().slice(-4).toUpperCase()}`}-F${fulIdx}`,
+         carrier,
+         trackingNumber: finalTracking,
+         trackingUrl,
+         parcelWeight: Number(parcelWeight || 1),
+         status: 'fulfilled',
+         notifyCustomer: Boolean(notifyCustomer),
+         items: fulItems
+      });
+
+      order.carrier = carrier;
+      if (finalTracking) order.trackingNumber = finalTracking;
+      order.parcelWeight = Number(parcelWeight || order.parcelWeight || 1);
+      syncMongoFulfillmentState(order);
+
       if (['draft', 'pending', 'paid', 'processing', 'packaged'].includes(order.status)) {
-         order.status = 'out for delivery';
+         order.status = carrier === 'Showroom Pickup' ? 'packaged' : 'out for delivery';
       }
       order.timeline = order.timeline || [];
       order.timeline.unshift({
-         message: `Fulfilled via ${carrier}${order.trackingNumber ? ` (${order.trackingNumber})` : ''}`,
+         message: `Fulfilled ${fulItems.reduce((s, i) => s + Number(i.qty || 0), 0)} item(s) via ${carrier}${finalTracking ? ` (${finalTracking})` : ''}`,
          author: req.user?.name || 'Admin',
          type: 'fulfillment'
       });
@@ -894,18 +915,85 @@ exports.fulfillOrder = async (req, res) => {
       const updated = await order.save();
       res.status(200).json({ success: true, data: updated });
    } catch (err) {
+      res.status(err.statusCode || 400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Cancel a specific fulfillment card
+// @route   PUT /api/orders/:id/fulfillments/:fulfillmentId/cancel
+// @access  Private/Admin
+exports.cancelFulfillment = async (req, res) => {
+   try {
+      if (isDevStore()) {
+         const updated = devStore.cancelFulfillment(req.params.id, req.params.fulfillmentId);
+         if (!updated) return res.status(404).json({ success: false, message: 'Fulfillment not found' });
+         return res.status(200).json({ success: true, data: updated });
+      }
+      const order = await Order.findById(req.params.id);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      const ful = order.fulfillments?.id(req.params.fulfillmentId);
+      if (!ful) return res.status(404).json({ success: false, message: 'Fulfillment not found' });
+      ful.status = 'cancelled';
+      syncMongoFulfillmentState(order);
+      if (order.fulfillmentStatus === 'unfulfilled' && order.status === 'out for delivery') {
+         order.status = order.isPaid ? 'paid' : 'processing';
+      }
+      order.timeline.unshift({
+         message: `Fulfillment ${ful.fulfillmentNumber || ''} cancelled`,
+         author: req.user?.name || 'Admin',
+         type: 'fulfillment'
+      });
+      const updated = await order.save();
+      res.status(200).json({ success: true, data: updated });
+   } catch (err) {
       res.status(400).json({ success: false, message: err.message });
    }
 };
 
-// @desc    Refund full or partial order amount
+// @desc    Update tracking details on an existing fulfillment card
+// @route   PUT /api/orders/:id/fulfillments/:fulfillmentId/tracking
+// @access  Private/Admin
+exports.updateFulfillmentTracking = async (req, res) => {
+   try {
+      const { trackingNumber = '', trackingUrl = '', carrier = '' } = req.body || {};
+      if (isDevStore()) {
+         const updated = devStore.updateFulfillmentTracking(req.params.id, req.params.fulfillmentId, { trackingNumber, trackingUrl, carrier });
+         if (!updated) return res.status(404).json({ success: false, message: 'Fulfillment not found' });
+         return res.status(200).json({ success: true, data: updated });
+      }
+      const order = await Order.findById(req.params.id);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      const ful = order.fulfillments?.id(req.params.fulfillmentId);
+      if (!ful) return res.status(404).json({ success: false, message: 'Fulfillment not found' });
+      if (trackingNumber) {
+         ful.trackingNumber = trackingNumber;
+         order.trackingNumber = trackingNumber;
+      }
+      if (trackingUrl !== undefined) ful.trackingUrl = trackingUrl;
+      if (carrier) {
+         ful.carrier = carrier;
+         order.carrier = carrier;
+      }
+      order.timeline.unshift({
+         message: `Updated tracking on ${ful.fulfillmentNumber} to ${ful.trackingNumber}`,
+         author: req.user?.name || 'Admin',
+         type: 'fulfillment'
+      });
+      const updated = await order.save();
+      res.status(200).json({ success: true, data: updated });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Refund full or partial order amount with optional item restock
 // @route   POST /api/orders/:id/refund
 // @access  Private/Admin
 exports.refundOrder = async (req, res) => {
    try {
-      const { amount, reason = 'Customer request' } = req.body;
+      const { amount, reason = 'Customer request', restock = true } = req.body || {};
       if (isDevStore()) {
-         const updated = devStore.refundOrder(req.params.id, { amount, reason });
+         const updated = devStore.refundOrder(req.params.id, { amount, reason, restock });
          if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
          return res.status(200).json({ success: true, data: updated });
       }
@@ -913,17 +1001,22 @@ exports.refundOrder = async (req, res) => {
       const order = await Order.findById(req.params.id);
       if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
 
-      const refundAmt = Math.min(order.totalPrice, Number(amount || order.totalPrice));
-      order.refundedAmount = refundAmt;
-      order.financialStatus = refundAmt >= order.totalPrice ? 'refunded' : 'partially_refunded';
-      order.isPaid = refundAmt < order.totalPrice;
-      if (refundAmt >= order.totalPrice) {
+      const priorRefund = Number(order.refundedAmount || 0);
+      const addedRefund = Number(amount || (order.totalPrice - priorRefund));
+      const totalRefunded = Math.min(order.totalPrice, priorRefund + addedRefund);
+      order.refundedAmount = totalRefunded;
+      order.financialStatus = totalRefunded >= order.totalPrice ? 'refunded' : 'partially_refunded';
+      order.isPaid = totalRefunded < order.totalPrice;
+      if (restock) {
+         await restockMongoItems(order.orderItems);
+         if (totalRefunded >= order.totalPrice) order.fulfillmentStatus = 'restocked';
+      }
+      if (totalRefunded >= order.totalPrice) {
          order.status = 'returned';
-         order.fulfillmentStatus = 'restocked';
       }
       order.timeline = order.timeline || [];
       order.timeline.unshift({
-         message: `Refunded LKR ${refundAmt.toLocaleString()} — ${reason}`,
+         message: `Refunded LKR ${addedRefund.toLocaleString()} — ${reason}${restock ? ' (Items restocked)' : ''}`,
          author: req.user?.name || 'Admin',
          type: 'refund'
       });
@@ -946,7 +1039,7 @@ exports.addOrderNote = async (req, res) => {
       }
 
       if (isDevStore()) {
-         const updated = devStore.addOrderNote(req.params.id, message.trim());
+         const updated = devStore.addOrderNote(req.params.id, message.trim(), false);
          if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
          return res.status(200).json({ success: true, data: updated });
       }
@@ -954,7 +1047,6 @@ exports.addOrderNote = async (req, res) => {
       const order = await Order.findById(req.params.id);
       if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
 
-      order.staffNote = message.trim();
       order.timeline = order.timeline || [];
       order.timeline.unshift({
          message: message.trim(),
@@ -962,6 +1054,180 @@ exports.addOrderNote = async (req, res) => {
          type: 'note'
       });
 
+      const updated = await order.save();
+      res.status(200).json({ success: true, data: updated });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Update permanent order staff note
+// @route   PUT /api/orders/:id/note
+// @access  Private/Admin
+exports.updateOrderStaffNote = async (req, res) => {
+   try {
+      const staffNote = String(req.body?.staffNote ?? '').trim();
+      if (isDevStore()) {
+         const updated = devStore.updateOrderStaffNote(req.params.id, staffNote);
+         if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
+         return res.status(200).json({ success: true, data: updated });
+      }
+      const order = await Order.findById(req.params.id);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      order.staffNote = staffNote;
+      order.timeline = order.timeline || [];
+      order.timeline.unshift({
+         message: staffNote ? `Staff note updated` : 'Staff note cleared',
+         author: req.user?.name || 'Admin',
+         type: 'note'
+      });
+      const updated = await order.save();
+      res.status(200).json({ success: true, data: updated });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Archive or unarchive order
+// @route   PUT /api/orders/:id/archive
+// @access  Private/Admin
+exports.archiveOrder = async (req, res) => {
+   try {
+      const archived = req.body?.archived !== false;
+      if (isDevStore()) {
+         const updated = devStore.archiveOrder(req.params.id, archived);
+         if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
+         return res.status(200).json({ success: true, data: updated });
+      }
+      const order = await Order.findById(req.params.id);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      order.isArchived = archived;
+      order.timeline.unshift({
+         message: archived ? 'Order archived' : 'Order unarchived',
+         author: req.user?.name || 'Admin',
+         type: 'status'
+      });
+      const updated = await order.save();
+      res.status(200).json({ success: true, data: updated });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Update order tags
+// @route   PUT /api/orders/:id/tags
+// @access  Private/Admin
+exports.updateOrderTags = async (req, res) => {
+   try {
+      const tags = Array.isArray(req.body?.tags) ? req.body.tags.map((t) => String(t).trim()).filter(Boolean) : [];
+      if (isDevStore()) {
+         const updated = devStore.updateOrderTags(req.params.id, tags);
+         if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
+         return res.status(200).json({ success: true, data: updated });
+      }
+      const order = await Order.findById(req.params.id);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      order.tags = tags;
+      const updated = await order.save();
+      res.status(200).json({ success: true, data: updated });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Duplicate an order as a Draft order
+// @route   POST /api/orders/:id/duplicate
+// @access  Private/Admin
+exports.duplicateOrder = async (req, res) => {
+   try {
+      if (isDevStore()) {
+         const created = devStore.duplicateOrder(req.params.id);
+         if (!created) return res.status(404).json({ success: false, message: 'Order not found' });
+         return res.status(201).json({ success: true, data: created });
+      }
+      const src = await Order.findById(req.params.id);
+      if (!src) return res.status(404).json({ success: false, message: 'Order not found' });
+      const created = await Order.create({
+         email: src.email,
+         orderItems: src.orderItems.map((i) => ({ name: i.name, qty: i.qty, image: i.image, price: i.price, product: i.product, size: i.size, color: i.color })),
+         shippingAddress: src.shippingAddress,
+         paymentMethod: src.paymentMethod,
+         itemsPrice: src.itemsPrice,
+         shippingPrice: src.shippingPrice,
+         discountCode: src.discountCode,
+         discountAmount: src.discountAmount,
+         totalPrice: src.totalPrice,
+         isPaid: false,
+         status: 'draft',
+         financialStatus: 'pending',
+         fulfillmentStatus: 'unfulfilled',
+         channel: 'Draft Order',
+         tags: src.tags || [],
+         staffNote: `Duplicated from ${src.orderNumber}`,
+         timeline: [{
+            message: `Draft duplicated from ${src.orderNumber}`,
+            author: req.user?.name || 'Admin',
+            type: 'created'
+         }]
+      });
+      res.status(201).json({ success: true, data: created });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Send invoice notification for a draft or unpaid order
+// @route   POST /api/orders/:id/send-invoice
+// @access  Private/Admin
+exports.sendOrderInvoice = async (req, res) => {
+   try {
+      if (isDevStore()) {
+         const updated = devStore.sendOrderInvoice(req.params.id);
+         if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
+         return res.status(200).json({ success: true, message: `Invoice dispatched to ${updated.email}`, data: updated });
+      }
+      const order = await Order.findById(req.params.id);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      order.invoiceSentAt = new Date();
+      order.timeline = order.timeline || [];
+      order.timeline.unshift({
+         message: `Invoice (${order.orderNumber}) sent to ${order.email}`,
+         author: req.user?.name || 'Admin',
+         type: 'invoice'
+      });
+      const updated = await order.save();
+      res.status(200).json({ success: true, message: `Invoice sent to ${updated.email}`, data: updated });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Cancel / Void order cleanly with optional restock
+// @route   PUT /api/orders/:id/void
+// @access  Private/Admin
+exports.voidOrder = async (req, res) => {
+   try {
+      const { restock = true, reason = 'Order cancelled by merchant' } = req.body || {};
+      if (isDevStore()) {
+         const updated = devStore.voidOrder(req.params.id, { restock });
+         if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
+         return res.status(200).json({ success: true, data: updated });
+      }
+      const order = await Order.findById(req.params.id);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      order.status = 'cancelled';
+      order.financialStatus = 'voided';
+      order.isPaid = false;
+      if (restock) {
+         await restockMongoItems(order.orderItems);
+         order.fulfillmentStatus = 'restocked';
+      }
+      order.timeline = order.timeline || [];
+      order.timeline.unshift({
+         message: `${reason}${restock ? ' (Items restocked)' : ''}`,
+         author: req.user?.name || 'Admin',
+         type: 'status'
+      });
       const updated = await order.save();
       res.status(200).json({ success: true, data: updated });
    } catch (err) {

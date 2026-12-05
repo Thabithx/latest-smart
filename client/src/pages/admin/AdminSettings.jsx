@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Save, Loader2, CheckCircle2, Store, Truck, CreditCard, Timer } from 'lucide-react';
+import { Save, Loader2, CheckCircle2, Store, Truck, CreditCard, Timer, Package } from 'lucide-react';
 import api from '../../services/api';
+import { SRI_LANKA_LOCATIONS } from '../../constants/sl-locations';
+import { cn } from '../../utils/cn';
 
 const AdminSettings = () => {
    const [settings, setSettings] = useState({
@@ -16,24 +18,34 @@ const AdminSettings = () => {
       kokoEnabled: true,
       payhereEnabled: true,
       showroomHours: 'Mon – Sat: 9:00 AM – 7:00 PM',
+      fadarPickupName: 'Latest Smart Flagship',
+      fadarOriginCity: 'Anuradhapura',
+      fadarDefaultWeight: 1,
+      fadarAutoBookOnDispatch: true,
+      fadarSandboxFallback: true,
+      invoiceFooterNote: 'Thank you for choosing Latest Smart. Exchanges accepted within 7 days with tags intact.',
       timerEnabled: false,
       timerEndTime: '',
       timerMessage: 'Limited Archive Drop'
    });
+   const [fadarStatus, setFadarStatus] = useState({ liveConfigured: false, isDevStore: true });
    const [loading, setLoading] = useState(true);
    const [saving, setSaving] = useState(false);
    const [saved, setSaved] = useState(false);
 
    useEffect(() => {
-      api.get('/settings')
-         .then((res) => {
-            const data = res.data?.data || {};
+      Promise.all([
+         api.get('/settings').catch(() => ({ data: {} })),
+         api.get('/fadar/config').catch(() => ({ data: {} }))
+      ])
+         .then(([setRes, fadarRes]) => {
+            const data = setRes.data?.data || {};
             if (data.timerEndTime) {
                data.timerEndTime = new Date(data.timerEndTime).toISOString().slice(0, 16);
             }
             setSettings((prev) => ({ ...prev, ...data }));
+            if (fadarRes.data?.data) setFadarStatus(fadarRes.data.data);
          })
-         .catch(() => {})
          .finally(() => setLoading(false));
    }, []);
 
@@ -161,6 +173,90 @@ const AdminSettings = () => {
                      className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
                   />
                </div>
+            </div>
+         </div>
+
+         {/* Fadar Express Courier & Waybill Printing */}
+         <div className="bg-white border border-[#E3E3E3] rounded-xl p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+               <h2 className="text-sm font-semibold text-[#1A1A1A] flex items-center gap-2">
+                  <Package size={15} /> Fadar Express Dispatch & Printing
+               </h2>
+               <span className={cn(
+                  "px-2.5 py-0.5 rounded-full text-[11px] font-medium",
+                  fadarStatus.liveConfigured && !fadarStatus.isDevStore
+                     ? "bg-emerald-50 text-emerald-700"
+                     : "bg-sky-50 text-sky-700"
+               )}>
+                  {fadarStatus.liveConfigured && !fadarStatus.isDevStore ? 'Live API Connected' : 'Sandbox Test Waybills Active'}
+               </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+               <div>
+                  <label className="block text-[#616161] mb-1">Return / Sender name</label>
+                  <input
+                     type="text"
+                     value={settings.fadarPickupName}
+                     onChange={(e) => setSettings({ ...settings, fadarPickupName: e.target.value })}
+                     className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                  />
+               </div>
+               <div>
+                  <label className="block text-[#616161] mb-1">Origin pickup city</label>
+                  <input
+                     type="text"
+                     list="settings-fadar-cities"
+                     value={settings.fadarOriginCity}
+                     onChange={(e) => setSettings({ ...settings, fadarOriginCity: e.target.value })}
+                     className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                  />
+                  <datalist id="settings-fadar-cities">
+                     {SRI_LANKA_LOCATIONS.map((c) => <option key={c} value={c} />)}
+                  </datalist>
+               </div>
+               <div>
+                  <label className="block text-[#616161] mb-1">Default parcel weight (kg)</label>
+                  <input
+                     type="number"
+                     step="0.1"
+                     min="0.1"
+                     value={settings.fadarDefaultWeight}
+                     onChange={(e) => setSettings({ ...settings, fadarDefaultWeight: Number(e.target.value) })}
+                     className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                  />
+               </div>
+            </div>
+
+            <div className="space-y-2 pt-1">
+               <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                     type="checkbox"
+                     checked={Boolean(settings.fadarAutoBookOnDispatch)}
+                     onChange={(e) => setSettings({ ...settings, fadarAutoBookOnDispatch: e.target.checked })}
+                     className="w-4 h-4 accent-[#008060]"
+                  />
+                  <span>Default to Fadar Express auto-booking when fulfilling orders</span>
+               </label>
+               <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                     type="checkbox"
+                     checked={Boolean(settings.fadarSandboxFallback)}
+                     onChange={(e) => setSettings({ ...settings, fadarSandboxFallback: e.target.checked })}
+                     className="w-4 h-4 accent-[#008060]"
+                  />
+                  <span>Generate sandbox test waybills when Fadar API keys are absent (local testing)</span>
+               </label>
+            </div>
+
+            <div>
+               <label className="block text-[#616161] mb-1">Packing slip & invoice footer note</label>
+               <input
+                  type="text"
+                  value={settings.invoiceFooterNote}
+                  onChange={(e) => setSettings({ ...settings, invoiceFooterNote: e.target.value })}
+                  className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+               />
             </div>
          </div>
 

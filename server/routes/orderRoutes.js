@@ -12,8 +12,16 @@ const {
    createAdminOrder,
    markOrderPaid,
    fulfillOrder,
+   cancelFulfillment,
+   updateFulfillmentTracking,
    refundOrder,
-   addOrderNote
+   addOrderNote,
+   updateOrderStaffNote,
+   archiveOrder,
+   updateOrderTags,
+   duplicateOrder,
+   sendOrderInvoice,
+   voidOrder
 } = require('../controllers/orderController');
 const { protect, admin } = require('../middleware/authMiddleware');
 
@@ -37,7 +45,14 @@ router.route('/:id/tracking').put(admin, updateOrderTracking);
 router.route('/:id/address').put(admin, updateOrderAddress);
 router.route('/:id/mark-paid').put(admin, markOrderPaid);
 router.route('/:id/fulfill').put(admin, fulfillOrder);
+router.route('/:id/fulfillments/:fulfillmentId/cancel').put(admin, cancelFulfillment);
+router.route('/:id/fulfillments/:fulfillmentId/tracking').put(admin, updateFulfillmentTracking);
 router.route('/:id/refund').post(admin, refundOrder);
-router.route('/:id/note').post(admin, addOrderNote);
+router.route('/:id/note').post(admin, addOrderNote).put(admin, updateOrderStaffNote);
+router.route('/:id/archive').put(admin, archiveOrder);
+router.route('/:id/tags').put(admin, updateOrderTags);
+router.route('/:id/duplicate').post(admin, duplicateOrder);
+router.route('/:id/send-invoice').post(admin, sendOrderInvoice);
+router.route('/:id/void').put(admin, voidOrder);
 
 module.exports = router;

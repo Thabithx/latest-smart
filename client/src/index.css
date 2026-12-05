@@ -453,3 +453,51 @@ html[data-theme="crimson"] .ls-storefront select option {
     100% { --drawer-backdrop: 0; }
   }
 }
+
+/* Shopify Admin Print Isolation: hide UI chrome/drawers and print crisp A4 / 4x6 sheets */
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+
+  body.ls-printing-admin * {
+    visibility: hidden !important;
+  }
+
+  body.ls-printing-admin .ls-print-sheet-root,
+  body.ls-printing-admin .ls-print-sheet-root * {
+    visibility: visible !important;
+  }
+
+  body.ls-printing-admin .ls-print-sheet-root {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .ls-print-page {
+    break-after: page;
+    page-break-after: always;
+    box-shadow: none !important;
+    border-color: #d4d4d4 !important;
+  }
+
+  .ls-print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

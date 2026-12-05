@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Search, Mail, MapPin, Shield, X, UserMinus } from 'lucide-react';
 import api from '../../services/api';
 import { cn } from '../../utils/cn';
 
 const AdminUsers = () => {
+   const navigate = useNavigate();
    const [customers, setCustomers] = useState([]);
    const [loading, setLoading] = useState(true);
    const [searchTerm, setSearchTerm] = useState('');
@@ -189,7 +191,11 @@ const AdminUsers = () => {
                      ) : (
                         <div className="border border-[#E3E3E3] rounded-xl divide-y divide-[#F1F1F1]">
                            {selectedCustomer.orders.map((ord) => (
-                              <div key={ord._id} className="p-3.5 flex items-center justify-between text-xs">
+                              <div
+                                 key={ord._id}
+                                 onClick={() => navigate(`/admin/orders?open=${ord._id}`)}
+                                 className="p-3.5 flex items-center justify-between text-xs hover:bg-[#FAFAFA] cursor-pointer transition-colors"
+                              >
                                  <div>
                                     <p className="font-semibold text-[#1A1A1A]">
                                        {ord.orderNumber || `#LS-${ord._id.slice(-4).toUpperCase()}`}

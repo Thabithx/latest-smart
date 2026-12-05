@@ -49,6 +49,30 @@ const settingsSchema = new mongoose.Schema({
       type: String,
       default: 'Mon – Sat: 9:00 AM – 7:00 PM'
    },
+   fadarPickupName: {
+      type: String,
+      default: 'Latest Smart Flagship'
+   },
+   fadarOriginCity: {
+      type: String,
+      default: 'Anuradhapura'
+   },
+   fadarDefaultWeight: {
+      type: Number,
+      default: 1
+   },
+   fadarAutoBookOnDispatch: {
+      type: Boolean,
+      default: true
+   },
+   fadarSandboxFallback: {
+      type: Boolean,
+      default: true
+   },
+   invoiceFooterNote: {
+      type: String,
+      default: 'Thank you for choosing Latest Smart. Exchanges accepted within 7 days with tags intact.'
+   },
    timerEnabled: {
       type: Boolean,
       default: false

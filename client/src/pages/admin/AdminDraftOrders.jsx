@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, ArrowLeft, CheckCircle2, Search } from 'lucide-react';
+import { Plus, ArrowLeft, CheckCircle2, Search, Send, Printer } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { CreateOrderModal, OrderDetailDrawer } from './AdminOrders';
+import OrderPrintModal from '../../components/admin/OrderPrintDocuments';
 
 const AdminDraftOrders = () => {
    const [drafts, setDrafts] = useState([]);
@@ -11,6 +12,7 @@ const AdminDraftOrders = () => {
    const [searchTerm, setSearchTerm] = useState('');
    const [createOpen, setCreateOpen] = useState(false);
    const [selectedOrder, setSelectedOrder] = useState(null);
+   const [printOrder, setPrintOrder] = useState(null);
    const { token } = useAuth();
 
    const fetchDrafts = async () => {
@@ -36,6 +38,19 @@ const AdminDraftOrders = () => {
          fetchDrafts();
       } catch (err) {
          alert('Failed to convert draft: ' + (err.response?.data?.message || err.message));
+      }
+   };
+
+   const handleSendInvoice = async (e, draft) => {
+      e.stopPropagation();
+      try {
+         const res = await api.post(`/orders/${draft._id}/send-invoice`);
+         if (res.data?.data) {
+            setDrafts((prev) => prev.map((d) => (d._id === draft._id ? res.data.data : d)));
+         }
+         alert(`Invoice dispatched to ${draft.email}`);
+      } catch (err) {
+         alert('Failed to send invoice: ' + (err.response?.data?.message || err.message));
       }
    };
 
@@ -86,7 +101,7 @@ const AdminDraftOrders = () => {
             </div>
 
             <div className="overflow-x-auto">
-               <table className="w-full text-left text-xs min-w-[680px]">
+               <table className="w-full text-left text-xs min-w-[740px]">
                   <thead className="bg-[#FAFAFA] text-[#616161] border-b border-[#EFEFEF]">
                      <tr>
                         <th className="px-4 py-3 font-medium">Draft order</th>
@@ -94,7 +109,7 @@ const AdminDraftOrders = () => {
                         <th className="px-3 py-3 font-medium">Customer</th>
                         <th className="px-3 py-3 font-medium">Status</th>
                         <th className="px-3 py-3 font-medium text-right">Total</th>
-                        <th className="px-4 py-3 font-medium text-right">Action</th>
+                        <th className="px-4 py-3 font-medium text-right">Actions</th>
                      </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F1F1]">
@@ -119,21 +134,44 @@ const AdminDraftOrders = () => {
                                  {draft.shippingAddress?.firstName} {draft.shippingAddress?.lastName} ({draft.email})
                               </td>
                               <td className="px-3 py-3">
-                                 <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium">
-                                    Open draft
+                                 <span className={draft.invoiceSentAt
+                                    ? "px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[11px] font-medium"
+                                    : "px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium"
+                                 }>
+                                    {draft.invoiceSentAt ? 'Invoice sent' : 'Open draft'}
                                  </span>
                               </td>
                               <td className="px-3 py-3 text-right font-semibold tabular-nums">
                                  LKR {Number(draft.totalPrice || 0).toLocaleString()}
                               </td>
                               <td className="px-4 py-3 text-right">
-                                 <button
-                                    type="button"
-                                    onClick={(e) => handleConvertToPaid(e, draft._id)}
-                                    className="px-2.5 py-1 rounded-lg bg-[#1A1A1A] hover:bg-black text-white text-[11px] font-medium inline-flex items-center gap-1"
-                                 >
-                                    <CheckCircle2 size={12} /> Mark as paid
-                                 </button>
+                                 <div className="inline-flex items-center gap-1.5">
+                                    <button
+                                       type="button"
+                                       onClick={(e) => {
+                                          e.stopPropagation();
+                                          setPrintOrder(draft);
+                                       }}
+                                       className="px-2 py-1 rounded-lg border border-[#DCDCDC] bg-white hover:bg-[#F6F6F7] text-[11px] font-medium inline-flex items-center gap-1"
+                                       title="Print proforma invoice"
+                                    >
+                                       <Printer size={12} /> Print
+                                    </button>
+                                    <button
+                                       type="button"
+                                       onClick={(e) => handleSendInvoice(e, draft)}
+                                       className="px-2.5 py-1 rounded-lg border border-[#DCDCDC] bg-white hover:bg-[#F6F6F7] text-[11px] font-medium inline-flex items-center gap-1"
+                                    >
+                                       <Send size={11} /> Send invoice
+                                    </button>
+                                    <button
+                                       type="button"
+                                       onClick={(e) => handleConvertToPaid(e, draft._id)}
+                                       className="px-2.5 py-1 rounded-lg bg-[#1A1A1A] hover:bg-black text-white text-[11px] font-medium inline-flex items-center gap-1"
+                                    >
+                                       <CheckCircle2 size={12} /> Mark paid
+                                    </button>
+                                 </div>
                               </td>
                            </tr>
                         ))
@@ -157,6 +195,17 @@ const AdminDraftOrders = () => {
                setSelectedOrder(updated);
                fetchDrafts();
             }}
+            onOpenNewOrder={(created) => {
+               setSelectedOrder(created);
+               fetchDrafts();
+            }}
+         />
+
+         <OrderPrintModal
+            isOpen={Boolean(printOrder)}
+            orders={printOrder ? [printOrder] : []}
+            initialType="invoice"
+            onClose={() => setPrintOrder(null)}
          />
       </div>
    );

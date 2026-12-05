@@ -74,8 +74,8 @@ const DEFAULT_TESTIMONIALS = [
 
 function HeroSkeleton() {
    return (
-      <div className="w-full min-h-[60dvh] sm:min-h-[68dvh] md:min-h-[88dvh] ls-wave-bg flex flex-col items-center justify-center px-6 border-b">
-         <p className="font-black uppercase tracking-tighter opacity-15 text-[clamp(2.5rem,13vw,4.5rem)] sm:text-[clamp(3.8rem,15vw,14rem)] text-center leading-none">
+      <div className="w-full min-h-[60dvh] sm:min-h-[68dvh] md:min-h-[88dvh] ls-wave-bg flex flex-col items-center justify-center px-3 sm:px-6 border-b">
+         <p className="font-black uppercase tracking-tighter opacity-15 text-[clamp(3.9rem,20.8vw,6.5rem)] sm:text-[clamp(4.4rem,16vw,14.8rem)] max-w-[7.8ch] sm:max-w-[10ch] text-center leading-[0.80]">
             Make it yours.
          </p>
       </div>

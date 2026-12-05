@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ShoppingBag, User, Search, Menu, X, ArrowRight, Sun, Waves } from 'lucide-react';
+import { ShoppingBag, User, Search, Menu, X, ArrowRight, Sun, Waves, Truck } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
@@ -178,8 +178,22 @@ export function Navbar() {
 
    return (
       <>
+         {/* Top Announcement Bar: Free Shipping Above LKR 10,000 */}
+         <div
+            className={`w-full py-1.5 px-3 text-center border-b transition-colors duration-300 ${
+               isWhiteMode
+                  ? 'ls-keep-dark ls-keep-white bg-[#141414] text-white border-black/15'
+                  : 'ls-keep-white bg-[#2D0001] text-white border-white/15'
+            }`}
+         >
+            <p className="inline-flex items-center justify-center gap-2 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em]">
+               <Truck size={12} className="text-[#E53935] shrink-0" />
+               <span>Free Island-Wide Shipping Above LKR 10,000</span>
+            </p>
+         </div>
+
          <header className="sticky top-0 z-[90] ls-wave-header border-b transition-colors duration-300">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 grid grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
                {/* Left: Mobile Menu + Compact Desktop Category Links */}
                <div className="flex items-center min-w-0">
                   <button
@@ -189,7 +203,7 @@ export function Navbar() {
                      aria-label="Open navigation menu"
                      aria-expanded={drawerOpen}
                      aria-controls="latest-smart-nav-drawer"
-                     className="lg:hidden w-11 h-11 -ml-2 border border-transparent hover:border-white/15 flex items-center justify-center text-white hover:bg-[#181818] transition-colors shrink-0"
+                     className="lg:hidden w-9 h-9 sm:w-11 sm:h-11 -ml-1 sm:-ml-2 border border-transparent hover:border-white/15 flex items-center justify-center text-white hover:bg-[#181818] transition-colors shrink-0"
                   >
                      <Menu size={21} />
                   </button>
@@ -217,30 +231,30 @@ export function Navbar() {
 
                {/* Center: Latest Smart BrandMark */}
                <div className="flex justify-center shrink-0">
-                  <Link to="/" aria-label="Latest Smart Home" className="whitespace-nowrap px-1.5 sm:px-2">
-                     <BrandMark className="text-[14px] sm:text-xl" />
+                  <Link to="/" aria-label="Latest Smart Home" className="whitespace-nowrap px-1 sm:px-2">
+                     <BrandMark className="text-[19px] sm:text-2xl" />
                   </Link>
                </div>
 
                {/* Right: Utility Tools (Theme Toggle + Search + Account + Shopping Bag) */}
-               <div className="flex items-center justify-end gap-0.5 sm:gap-1.5 min-w-0">
+               <div className="flex items-center justify-end gap-0 sm:gap-1.5 min-w-0">
                   <button
                      type="button"
                      onClick={toggleTheme}
                      aria-label={isWhiteMode ? 'Switch to Red Wave mode' : 'Switch to White mode'}
                      title={isWhiteMode ? 'Red Wave Mode' : 'White Mode'}
-                     className="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center text-white/80 hover:text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-colors shrink-0"
+                     className="w-8 h-9 sm:w-11 sm:h-11 flex items-center justify-center text-white/80 hover:text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-colors shrink-0"
                   >
-                     {isWhiteMode ? <Waves size={17} strokeWidth={1.8} className="text-[#E53935]" /> : <Sun size={17} strokeWidth={1.8} />}
+                     {isWhiteMode ? <Waves size={16} strokeWidth={1.8} className="text-[#E53935]" /> : <Sun size={16} strokeWidth={1.8} />}
                   </button>
 
                   <button
                      type="button"
                      onClick={() => setIsSearchOpen(true)}
                      aria-label="Search pieces"
-                     className="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center text-white/80 hover:text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-colors shrink-0"
+                     className="w-8 h-9 sm:w-11 sm:h-11 flex items-center justify-center text-white/80 hover:text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-colors shrink-0"
                   >
-                     <Search size={18} strokeWidth={1.8} />
+                     <Search size={17} strokeWidth={1.8} />
                   </button>
 
                   <Link
@@ -255,11 +269,11 @@ export function Navbar() {
                      type="button"
                      onClick={openCart}
                      aria-label={`Open shopping bag${cartCount > 0 ? `, ${cartCount} items` : ''}`}
-                     className={`w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-transform relative shrink-0 ${bagBump ? 'scale-110' : 'scale-100'}`}
+                     className={`w-8 h-9 sm:w-11 sm:h-11 flex items-center justify-center text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-transform relative shrink-0 ${bagBump ? 'scale-110' : 'scale-100'}`}
                   >
-                     <ShoppingBag size={18} strokeWidth={1.8} />
+                     <ShoppingBag size={17} strokeWidth={1.8} />
                      {cartCount > 0 && (
-                        <span className="ls-keep-white absolute top-1.5 right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-[#E53935] text-white tabular-nums leading-none shadow-sm">
+                        <span className="ls-keep-white absolute top-1 right-0.5 sm:top-1.5 sm:right-1 min-w-[17px] h-[17px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-[#E53935] text-white tabular-nums leading-none shadow-sm">
                            {cartCount > 99 ? '99+' : cartCount}
                         </span>
                      )}

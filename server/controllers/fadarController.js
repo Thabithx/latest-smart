@@ -1,203 +1,353 @@
 const axios = require('axios');
+const FormData = require('form-data');
 const Order = require('../models/Order');
+const Settings = require('../models/Settings');
 const User = require('../models/User');
+const { isDevStore } = require('../config/database');
+const devStore = require('../devStore');
 const sendEmail = require('../utils/sendEmail');
 const { trackingUpdateTemplate } = require('../utils/emailTemplates');
 
-// @desc    Create a new parcel booking with Fadar
+const FADAR_API_URL = 'https://www.fdedomestic.com/api/parcel/new_api_v1.php';
+
+function normalizeSriLankaPhone(phone) {
+   let digits = String(phone || '').replace(/\D/g, '');
+   if (digits.length === 9) digits = `0${digits}`;
+   return digits;
+}
+
+function computeNumericOrderId(orderId) {
+   const hexId = String(orderId || '').slice(-7);
+   const parsed = parseInt(hexId, 16);
+   return Number.isNaN(parsed) ? Date.now().toString().slice(-7) : String(parsed);
+}
+
+function resolveCodAmount(order, explicitCod) {
+   if (explicitCod !== undefined && explicitCod !== null && explicitCod !== '') {
+      return Math.max(0, Number(explicitCod) || 0);
+   }
+   const isCod = order.paymentMethod === 'COD' || order.paymentMethod === 'Cash on Delivery';
+   return isCod && !order.isPaid ? Math.max(0, Number(order.totalPrice || 0)) : 0;
+}
+
+function syncMongoFulfillmentState(order) {
+   const active = (order.fulfillments || []).filter((f) => f.status !== 'cancelled');
+   const map = {};
+   for (const f of active) {
+      for (const l of f.items || []) {
+         const key = `${l.product || l.name}::${l.size || ''}::${l.color || ''}`;
+         map[key] = (map[key] || 0) + Number(l.qty || 0);
+      }
+   }
+   let ordered = 0;
+   let fulfilled = 0;
+   for (const it of order.orderItems || []) {
+      const key = `${it.product || it.name}::${it.size || ''}::${it.color || ''}`;
+      const qty = Number(it.qty || 0);
+      ordered += qty;
+      fulfilled += Math.min(qty, map[key] || 0);
+   }
+   if (fulfilled <= 0) order.fulfillmentStatus = 'unfulfilled';
+   else if (fulfilled < ordered) order.fulfillmentStatus = 'partial';
+   else order.fulfillmentStatus = 'fulfilled';
+}
+
+async function bookFadarParcelForOrder(orderId, options = {}) {
+   const {
+      weight = 1,
+      parcelDescription,
+      recipientName,
+      recipientPhone,
+      recipientPhone2,
+      recipientAddress,
+      recipientCity,
+      codAmount,
+      exchange = false,
+      items = null,
+      notifyCustomer = true,
+      forceSandbox = false
+   } = options;
+
+   const weightVal = Number(weight) > 0 ? Number(weight) : 1;
+
+   if (isDevStore()) {
+      const order = devStore.findDevOrder(orderId);
+      if (!order) {
+         const err = new Error('Order not found');
+         err.statusCode = 404;
+         throw err;
+      }
+
+      if (recipientName || recipientPhone || recipientAddress || recipientCity || recipientPhone2 !== undefined) {
+         const nameParts = String(recipientName || '').trim().split(/\s+/);
+         order.shippingAddress = {
+            ...order.shippingAddress,
+            ...(recipientName ? { firstName: nameParts[0] || '', lastName: nameParts.slice(1).join(' ') } : {}),
+            ...(recipientPhone ? { phone: recipientPhone } : {}),
+            ...(recipientPhone2 !== undefined ? { phone2: recipientPhone2 } : {}),
+            ...(recipientAddress ? { address: recipientAddress } : {}),
+            ...(recipientCity ? { city: recipientCity } : {})
+         };
+      }
+
+      const calculatedCod = resolveCodAmount(order, codAmount);
+      const codeNum = String(Math.floor(100000 + Math.random() * 899999));
+      const waybill = `FD-${codeNum}`;
+
+      const updated = devStore.fulfillOrder(orderId, {
+         carrier: 'Fadar Express',
+         trackingNumber: waybill,
+         trackingUrl: `https://www.fdedomestic.com/track?id=${waybill}`,
+         fadarOrderId: codeNum,
+         fadarMode: 'sandbox',
+         parcelWeight: weightVal,
+         codAmount: calculatedCod,
+         exchange: Boolean(exchange),
+         notifyCustomer,
+         items
+      });
+
+      return {
+         order: updated,
+         waybill,
+         fadar_order_id: codeNum,
+         fadarMode: 'sandbox',
+         codAmount: calculatedCod
+      };
+   }
+
+   const order = await Order.findById(orderId);
+   if (!order) {
+      const err = new Error('Order not found');
+      err.statusCode = 404;
+      throw err;
+   }
+
+   if (recipientName || recipientPhone || recipientAddress || recipientCity || recipientPhone2 !== undefined) {
+      const nameParts = String(recipientName || '').trim().split(/\s+/);
+      order.shippingAddress = {
+         ...order.shippingAddress,
+         ...(recipientName ? { firstName: nameParts[0] || '', lastName: nameParts.slice(1).join(' ') } : {}),
+         ...(recipientPhone ? { phone: recipientPhone } : {}),
+         ...(recipientPhone2 !== undefined ? { phone2: recipientPhone2 } : {}),
+         ...(recipientAddress ? { address: recipientAddress } : {}),
+         ...(recipientCity ? { city: recipientCity } : {})
+      };
+   }
+
+   const settings = (await Settings.findOne()) || {};
+   const apiKey = process.env.FADAR_API_KEY;
+   const clientId = process.env.FADAR_CLIENT_ID;
+   const canFallbackSandbox = forceSandbox || settings.fadarSandboxFallback !== false;
+
+   const calculatedCod = resolveCodAmount(order, codAmount);
+   const numericOrderId = computeNumericOrderId(order._id);
+   const resolvedItems = Array.isArray(items) && items.length > 0
+      ? items.filter((l) => Number(l.qty || 0) > 0)
+      : (order.orderItems || []).map((i) => ({
+         name: i.name,
+         qty: i.qty,
+         size: i.size,
+         color: i.color,
+         image: i.image,
+         price: i.price,
+         product: i.product ? String(i.product) : ''
+      }));
+
+   const descriptionText = parcelDescription ||
+      resolvedItems.map((it) => `${it.name}${it.size ? ` [${it.size}]` : ''} (Qty:${it.qty})`).join(', ').substring(0, 100);
+
+   let fadarId = '';
+   let fadarMode = 'live';
+
+   if (apiKey && clientId && !forceSandbox) {
+      const form = new FormData();
+      form.append('api_key', apiKey);
+      form.append('client_id', clientId);
+      form.append('order_id', numericOrderId);
+      form.append('parcel_weight', String(weightVal));
+      form.append('parcel_description', descriptionText || `Order ${order.orderNumber || numericOrderId}`);
+
+      const fullRecipientName = `${order.shippingAddress?.firstName || ''} ${order.shippingAddress?.lastName || ''}`.trim();
+      form.append('recipient_name', fullRecipientName || 'Valued Client');
+      form.append('recipient_contact_1', normalizeSriLankaPhone(order.shippingAddress?.phone));
+      form.append('recipient_contact_2', normalizeSriLankaPhone(order.shippingAddress?.phone2));
+      form.append('recipient_address', order.shippingAddress?.address || '');
+      form.append('recipient_city', order.shippingAddress?.city || '');
+      form.append('amount', String(calculatedCod));
+      form.append('exchange', exchange ? '1' : '0');
+
+      const response = await axios.post(FADAR_API_URL, form, {
+         headers: { ...form.getHeaders() }
+      });
+
+      const payload = response.data || {};
+      const extracted = payload.waybill_no || payload.fadar_order_id || payload.order_id || payload.id;
+      if (!extracted) {
+         const err = new Error(payload.message || 'Fadar API did not return a waybill number.');
+         err.statusCode = 400;
+         throw err;
+      }
+      fadarId = String(extracted);
+   } else if (canFallbackSandbox) {
+      fadarMode = 'sandbox';
+      fadarId = `FD-${numericOrderId.slice(-6).padStart(6, '0')}`;
+   } else {
+      const err = new Error('Fadar API credentials (FADAR_API_KEY, FADAR_CLIENT_ID) are missing.');
+      err.statusCode = 400;
+      throw err;
+   }
+
+   const fulIdx = (order.fulfillments || []).length + 1;
+   order.fadar_order_id = fadarId;
+   order.fadar_tracking_number = fadarId;
+   order.trackingNumber = fadarId;
+   order.carrier = 'Fadar Express';
+   order.parcelWeight = weightVal;
+   order.fadarExchange = Boolean(exchange);
+   order.fadarMode = fadarMode;
+
+   order.fulfillments = order.fulfillments || [];
+   order.fulfillments.push({
+      fulfillmentNumber: `${order.orderNumber || `#LS-${order._id.toString().slice(-4).toUpperCase()}`}-F${fulIdx}`,
+      carrier: 'Fadar Express',
+      trackingNumber: fadarId,
+      trackingUrl: `https://www.fdedomestic.com/track?id=${fadarId}`,
+      fadarOrderId: fadarId,
+      fadarMode,
+      parcelWeight: weightVal,
+      codAmount: calculatedCod,
+      exchange: Boolean(exchange),
+      status: 'fulfilled',
+      notifyCustomer: Boolean(notifyCustomer),
+      items: resolvedItems
+   });
+
+   syncMongoFulfillmentState(order);
+   if (['draft', 'pending', 'paid', 'processing', 'packaged'].includes(order.status)) {
+      order.status = 'out for delivery';
+   }
+
+   order.timeline = order.timeline || [];
+   order.timeline.unshift({
+      message: `Fadar Express parcel ${fadarId} booked (${weightVal}kg · COD LKR ${calculatedCod.toLocaleString()})${fadarMode === 'sandbox' ? ' [Sandbox]' : ''}`,
+      author: 'Admin',
+      type: 'fulfillment'
+   });
+
+   const savedOrder = await order.save();
+
+   if (notifyCustomer && fadarMode === 'live') {
+      setImmediate(async () => {
+         try {
+            const user = order.user ? await User.findById(order.user) : null;
+            const recipientEmail = order.email || (user ? user.email : null);
+            const customerName = user ? user.name : `${order.shippingAddress?.firstName || ''} ${order.shippingAddress?.lastName || ''}`.trim();
+            if (recipientEmail) {
+               await sendEmail({
+                  email: recipientEmail,
+                  subject: `LATEST SMART LOGISTICS: SHIPMENT DISPATCHED ${order.orderNumber || ''}`,
+                  html: trackingUpdateTemplate(order, fadarId, { name: customerName || 'Valued Client' })
+               });
+            }
+         } catch (emailErr) {
+            console.error('[FADAR EMAIL DEFERRED]:', emailErr.message);
+         }
+      });
+   }
+
+   return {
+      order: savedOrder,
+      waybill: fadarId,
+      fadar_order_id: fadarId,
+      fadarMode,
+      codAmount: calculatedCod
+   };
+}
+
+// @desc    Get Fadar Express integration config status
+// @route   GET /api/fadar/config
+// @access  Private/Admin
+exports.getFadarConfig = async (req, res) => {
+   try {
+      const settings = isDevStore() ? devStore.getSettings() : ((await Settings.findOne()) || {});
+      res.status(200).json({
+         success: true,
+         data: {
+            liveConfigured: Boolean(process.env.FADAR_API_KEY && process.env.FADAR_CLIENT_ID),
+            isDevStore: isDevStore(),
+            sandboxFallback: settings.fadarSandboxFallback !== false,
+            defaultWeight: settings.fadarDefaultWeight || 1,
+            originCity: settings.fadarOriginCity || 'Anuradhapura',
+            pickupName: settings.fadarPickupName || 'Latest Smart Flagship'
+         }
+      });
+   } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Create / book parcel in Fadar Express & add Shopify fulfillment
 // @route   POST /api/fadar/create-parcel
 // @access  Private/Admin
 exports.createFadarParcel = async (req, res) => {
    try {
-      const { orderId, parcel_weight, newStatus, oldStatus } = req.body;
-
-      // Status Guard Logic
-      // Call Fadar API ONLY when: oldStatus !== "processing" AND newStatus === "processing"
-      if (oldStatus === 'processing' || newStatus !== 'processing') {
-         return res.status(400).json({
-            success: false,
-            message: 'Status change does not trigger Fadar booking.'
-         });
+      const { orderId } = req.body;
+      if (!orderId) {
+         return res.status(400).json({ success: false, message: 'Order ID is required' });
       }
 
-      const order = await Order.findById(orderId);
-      if (!order) {
-         return res.status(404).json({ success: false, message: 'Order not found' });
-      }
-
-      // Prevent duplicate courier creation
-      if (order.fadar_order_id) {
-         return res.status(400).json({
-            success: false,
-            message: 'A parcel has already been booked with Fadar for this order.',
-            fadar_order_id: order.fadar_order_id
-         });
-      }
-
-      const apiKey = process.env.FADAR_API_KEY;
-      const clientId = process.env.FADAR_CLIENT_ID;
-
-      if (!apiKey || !clientId) {
-         return res.status(500).json({
-            success: false,
-            message: 'Fadar API configuration missing in .env'
-         });
-      }
-
-      // Prepare Fadar API Request Body
-      // Use application/x-www-form-urlencoded
-      const FormData = require('form-data');
-      const form = new FormData();
-
-      form.append('api_key', apiKey);
-      form.append('client_id', clientId);
-
-      // Truncate Order ID logic:
-      // Fadar likely expects a NUMERIC ID (e.g. 124578 from sample)
-      // We take the last 7 hex chars of the ObjectId and convert to decimal integer to ensure it's numeric and safe
-      const hexId = order._id.toString().slice(-7);
-      const numericOrderId = parseInt(hexId, 16).toString();
-      form.append('order_id', numericOrderId);
-
-      const weightVal = parcel_weight && parcel_weight > 0 ? parcel_weight.toString() : '1';
-      form.append('parcel_weight', weightVal);
-
-      // Detailed format requested: Name [Size] (Qty: [quantity])
-      const itemDetails = order.orderItems.map(item => `${item.name} ${item.size ? '[' + item.size + '] ' : ''}(Qty: ${item.qty})`).join(', ');
-      const parcelDescription = `${itemDetails}`;
-
-      form.append('parcel_description', parcelDescription.substring(0, 100)); // Safety truncate for API limits
-      form.append('recipient_name', `${order.shippingAddress.firstName || ''} ${order.shippingAddress.lastName || ''}`.trim());
-
-      // Sending Phone Number AS IS (expecting 10 digits with leading 0, e.g., 077...)
-      // User confirmed "we need the 0"
-      // SANITIZATION: Remove spaces/dashes, ensure it starts with 0
-      let rawPhone = order.shippingAddress.phone || '';
-      rawPhone = rawPhone.replace(/\D/g, ''); // Remove non-digits
-      if (rawPhone.length === 9) rawPhone = '0' + rawPhone; // Add leading 0 if missing
-
-      form.append('recipient_contact_1', rawPhone);
-      form.append('recipient_contact_2', order.shippingAddress.phone2 || '');
-      form.append('recipient_address', order.shippingAddress.address || '');
-      form.append('recipient_city', order.shippingAddress.city || '');
-
-      const isCod = order.paymentMethod === 'COD' || order.paymentMethod === 'Cash on Delivery';
-      const codAmount = isCod ? order.totalPrice.toString() : '0';
-
-      form.append('amount', codAmount);
-      form.append('exchange', '0'); // CHANGED: 'no' -> '0' to match working PHP sample
-
-      // Construct Debug Object (Safe for Client)
-      const debugParamsObj = {
-         order_id: numericOrderId,
-         recipient_city: order.shippingAddress.city || '',
-         parcel_weight: weightVal,
-         parcel_description: parcelDescription,
-         amount: codAmount,
-         recipient_name: `${order.shippingAddress.firstName || ''} ${order.shippingAddress.lastName || ''}`.trim(),
-         recipient_contact_1: rawPhone,
-         recipient_address: order.shippingAddress.address || '',
-         exchange: '0'
-      };
-
-      // Log the payload for debugging (Redact API Key)
-      // Note: FormData check requires iterating headers/getBuffer usually, simplifying log for now
-      console.log(`[FADAR PARAMETERS] Form Data Created for Order ${numericOrderId}`, debugParamsObj);
-
-      const response = await axios.post('https://www.fdedomestic.com/api/parcel/new_api_v1.php', form, {
-         headers: {
-            ...form.getHeaders()
-         }
+      const result = await bookFadarParcelForOrder(orderId, req.body);
+      res.status(200).json({
+         success: true,
+         message: `Fadar Express parcel ${result.waybill} booked successfully`,
+         waybill: result.waybill,
+         fadar_order_id: result.fadar_order_id,
+         fadarMode: result.fadarMode,
+         codAmount: result.codAmount,
+         data: result.order
       });
-
-      console.log(`[FADAR] API RAW RESPONSE:`, response.data);
-
-      if (response.data) {
-         // The Fadar API response structure can vary; we check for known ID fields
-         // Update: Include waybill_no as per successful response logs
-         const fadarId = response.data.waybill_no || response.data.fadar_order_id || response.data.order_id || response.data.id;
-         const isStatusOk = response.data.status === '200' || response.data.status === 200;
-
-         if (!fadarId && !isStatusOk) {
-            console.error(`[FADAR FAILURE] No Order ID in response for Order ${order._id}:`, response.data);
-
-            if (response.data.status === '212' || response.data.status === 212) {
-               console.warn('[FADAR HINT] Status 212 usually indicates an Invalid City. Please verify the city name against the Fadar approved list.');
-            }
-
-            // Extract specific error reason from upstream API
-            // Fadar might return error in various fields depending on the failure type
-            let upstreamError = 'Courier API accepted the request but did not return a tracking ID.';
-
-            if (response.data) {
-               if (typeof response.data === 'string') {
-                  upstreamError = response.data;
-               } else {
-                  upstreamError = response.data.msg ||
-                     response.data.message ||
-                     response.data.error ||
-                     response.data.description ||
-                     JSON.stringify(response.data);
-               }
-            }
-
-            return res.status(400).json({
-               success: false,
-               message: `FADAR REJECTED: ${upstreamError}`,
-               error: response.data,
-               debugParams: debugParamsObj // Include debug info for frontend
-            });
-         }
-
-         order.fadar_order_id = fadarId;
-         order.fadar_tracking_number = fadarId;
-         order.trackingNumber = fadarId;
-         order.status = 'processing';
-         const updatedOrder = await order.save();
-
-         console.log(`[FADAR SUCCESS] Order ${order._id} synchronized with Fadar ID: ${order.fadar_order_id}`);
-
-         // Dispatch Logistics Email Protocol (Background)
-         setImmediate(async () => {
-            try {
-               const user = order.user ? await User.findById(order.user) : null;
-               const recipientEmail = order.email || (user ? user.email : null);
-               const recipientName = user ? user.name : `${order.shippingAddress.firstName || ''} ${order.shippingAddress.lastName || ''}`.trim();
-
-               if (recipientEmail) {
-                  console.log(`[FADAR EMAIL] Dispatching tracking update to: ${recipientEmail}`);
-                  await sendEmail({
-                     email: recipientEmail,
-                     subject: `LUZZIO LOGISTICS: SHIPMENT DISPATCHED #${order._id.toString().slice(-6).toUpperCase()}`,
-                     html: trackingUpdateTemplate(order, fadarId, { name: recipientName || 'Valued Client' })
-                  });
-               }
-            } catch (emailErr) {
-               console.error('[FADAR EMAIL FAILURE] Logistics Email Protocol Deferred:', emailErr.message);
-            }
-         });
-
-         return res.status(200).json({
-            success: true,
-            data: response.data,
-            order: updatedOrder
-         });
-      }
-
-      console.warn(`[FADAR] API returned empty payload for Order ${order._id}`);
-      return res.status(500).json({
-         success: false,
-         message: 'Courier API returned an empty response. Connection might be unstable.'
-      });
-
    } catch (err) {
-      console.error('[FADAR PROTOCOL ERROR]:', err.response?.data || err.message);
-      res.status(err.response?.status || 500).json({
+      const statusCode = err.statusCode || 500;
+      console.error('[FADAR CREATE PARCEL ERROR]:', err.message);
+      res.status(statusCode).json({
          success: false,
-         message: 'Critical failure during Fadar synchronization.',
-         error: err.response?.data || err.message
+         message: err.message || 'Failed to book Fadar Express parcel'
       });
    }
 };
 
+// @desc    Batch book Fadar Express parcels for multiple orders
+// @route   POST /api/fadar/batch-create
+// @access  Private/Admin
+exports.batchCreateFadarParcels = async (req, res) => {
+   try {
+      const { ids = [], weight = 1, forceSandbox = false } = req.body;
+      if (!Array.isArray(ids) || ids.length === 0) {
+         return res.status(400).json({ success: false, message: 'Please select at least one order' });
+      }
+
+      const results = [];
+      for (const id of ids) {
+         try {
+            const booked = await bookFadarParcelForOrder(id, { weight, forceSandbox });
+            results.push({ id, success: true, waybill: booked.waybill, fadarMode: booked.fadarMode });
+         } catch (err) {
+            results.push({ id, success: false, message: err.message });
+         }
+      }
+
+      const succeeded = results.filter((r) => r.success).length;
+      res.status(200).json({
+         success: succeeded > 0,
+         message: `Booked Fadar Express parcels for ${succeeded} of ${ids.length} order(s)`,
+         results
+      });
+   } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
+   }
+};
+
+exports.bookFadarParcelForOrder = bookFadarParcelForOrder;
+exports.syncMongoFulfillmentState = syncMongoFulfillmentState;
 

@@ -19,7 +19,7 @@ const orderSchema = new mongoose.Schema({
          product: {
             type: mongoose.Schema.ObjectId,
             ref: 'Product',
-            required: true
+            required: false
          },
          size: { type: String },
          color: { type: String, default: 'Noir' },
@@ -93,6 +93,23 @@ const orderSchema = new mongoose.Schema({
       type: String,
       default: ''
    },
+   carrier: {
+      type: String,
+      default: ''
+   },
+   parcelWeight: {
+      type: Number,
+      default: 1
+   },
+   fadarExchange: {
+      type: Boolean,
+      default: false
+   },
+   fadarMode: {
+      type: String,
+      enum: ['', 'live', 'sandbox'],
+      default: ''
+   },
    trackingNumber: {
       type: String,
       default: ''
@@ -108,9 +125,43 @@ const orderSchema = new mongoose.Schema({
    },
    fulfillmentStatus: {
       type: String,
-      enum: ['unfulfilled', 'in_progress', 'fulfilled', 'restocked'],
+      enum: ['unfulfilled', 'partial', 'in_progress', 'fulfilled', 'restocked'],
       default: 'unfulfilled'
    },
+   isArchived: {
+      type: Boolean,
+      default: false
+   },
+   invoiceSentAt: {
+      type: Date
+   },
+   fulfillments: [
+      {
+         fulfillmentNumber: { type: String },
+         carrier: { type: String, default: 'Fadar Express' },
+         trackingNumber: { type: String, default: '' },
+         trackingUrl: { type: String, default: '' },
+         fadarOrderId: { type: String, default: '' },
+         fadarMode: { type: String, default: '' },
+         parcelWeight: { type: Number, default: 1 },
+         codAmount: { type: Number, default: 0 },
+         exchange: { type: Boolean, default: false },
+         status: { type: String, default: 'fulfilled' },
+         notifyCustomer: { type: Boolean, default: true },
+         items: [
+            {
+               name: { type: String },
+               qty: { type: Number },
+               size: { type: String },
+               color: { type: String },
+               image: { type: String },
+               price: { type: Number },
+               product: { type: String }
+            }
+         ],
+         createdAt: { type: Date, default: Date.now }
+      }
+   ],
    discountCode: {
       type: String,
       default: ''

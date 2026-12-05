@@ -195,7 +195,7 @@ export function Footer() {
 
             <div className="px-5 py-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
                <div className="flex items-center gap-3">
-                  <BrandMark className="text-xs" />
+                  <BrandMark className="text-base sm:text-sm" />
                   <span>© {new Date().getFullYear()} All rights reserved.</span>
                </div>
                <p className="font-semibold tracking-[0.2em] uppercase text-[10px] opacity-75">Make it yours.</p>

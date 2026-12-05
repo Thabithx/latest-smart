@@ -5,6 +5,8 @@ import {
    ArrowRight,
    ChevronLeft,
    ChevronRight,
+   ShoppingBag,
+   Check,
    MapPin,
    Clock,
    Phone,
@@ -13,6 +15,7 @@ import {
    X,
    ArrowUpRight
 } from 'lucide-react';
+import { useCart } from '../context/CartContext';
 import { BrandMark } from './ui/BrandMark';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import { cn } from '../utils/cn';
@@ -144,6 +147,9 @@ const SHOWROOM_FLOORS = [
 ];
 
 export function ShowroomSection({ products = [] }) {
+   const { addToCart } = useCart();
+   const [quickAddedSpotId, setQuickAddedSpotId] = useState('');
+
    // 'entrance' | 'floor-1' | 'floor-2' | 'floor-3' | 'visit'
    const [activeStage, setActiveStage] = useState('entrance');
    const [selectedHotspot, setSelectedHotspot] = useState(null);
@@ -491,6 +497,7 @@ export function ShowroomSection({ products = [] }) {
                                     const fallback = getProductFallbackImage(item);
                                     const img = item.images?.[0] || fallback;
                                     const isRealProduct = item._id && !item._id.startsWith('spot-');
+                                    const justAdded = quickAddedSpotId === item._id;
                                     return (
                                        <div key={item._id} className="p-3 flex items-center gap-3">
                                           <img
@@ -502,12 +509,23 @@ export function ShowroomSection({ products = [] }) {
                                           <div className="flex-1 min-w-0">
                                              <p className="text-xs font-medium text-white truncate">{item.name}</p>
                                              {isRealProduct && (
-                                                <div className="mt-2">
+                                                <div className="flex items-center gap-2 mt-2">
+                                                   <button
+                                                      type="button"
+                                                      onClick={() => {
+                                                         addToCart(item, 1, item.sizes?.[0] || 'M', item.colors?.[0] || 'Obsidian', { openDrawer: true });
+                                                         setQuickAddedSpotId(item._id);
+                                                         setTimeout(() => setQuickAddedSpotId((c) => (c === item._id ? '' : c)), 1600);
+                                                      }}
+                                                      className="px-2 py-1 border border-white/25 bg-white text-[#141414] hover:bg-white/90 text-[10px] font-semibold uppercase tracking-wider inline-flex items-center gap-1 transition-colors"
+                                                   >
+                                                      {justAdded ? <><Check size={11} className="text-[#E53935]" /> Added</> : <><ShoppingBag size={11} /> Quick Add</>}
+                                                   </button>
                                                    <Link
                                                       to={`/products/${item._id}`}
-                                                      className="px-2.5 py-1 border border-white/25 bg-white text-[#141414] hover:bg-white/90 text-[10px] font-semibold uppercase tracking-wider inline-flex items-center gap-1 transition-colors"
+                                                      className="text-[10px] font-medium uppercase tracking-wider text-white/75 hover:text-white inline-flex items-center gap-0.5"
                                                    >
-                                                      View Piece <ArrowUpRight size={11} />
+                                                      View <ArrowUpRight size={11} />
                                                    </Link>
                                                 </div>
                                              )}

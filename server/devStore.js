@@ -579,7 +579,34 @@ const devOrders = [
       financialStatus: 'paid',
       fulfillmentStatus: 'fulfilled',
       channel: 'Online Store',
+      carrier: 'Fadar Express',
+      parcelWeight: 1,
+      fadar_order_id: '893210',
+      fadar_tracking_number: 'FD-893210',
+      fadarMode: 'sandbox',
       trackingNumber: 'FD-893210',
+      isArchived: false,
+      tags: ['Fadar-Express'],
+      fulfillments: [
+         {
+            _id: 'ful-dev-1004',
+            fulfillmentNumber: '#LS-1004-F1',
+            carrier: 'Fadar Express',
+            trackingNumber: 'FD-893210',
+            trackingUrl: 'https://www.fdedomestic.com/track?id=FD-893210',
+            fadarOrderId: '893210',
+            fadarMode: 'sandbox',
+            parcelWeight: 1,
+            codAmount: 0,
+            exchange: false,
+            status: 'fulfilled',
+            notifyCustomer: true,
+            items: [
+               { name: 'Crimson Signature Fleece Hoodie', qty: 1, image: '/images/products/hoodie-crimson.jpg', price: 10900, product: 'dev-prod-hoodie-crimson', size: 'L', color: 'Crimson' }
+            ],
+            createdAt: daysAgo(1)
+         }
+      ],
       staffNote: '',
       timeline: [
          { message: 'Order #LS-1004 placed via Online Store', author: 'System', type: 'created', createdAt: daysAgo(1) },
@@ -607,7 +634,31 @@ const devOrders = [
       financialStatus: 'paid',
       fulfillmentStatus: 'fulfilled',
       channel: 'Physical Showroom',
+      carrier: 'Showroom Pickup',
+      parcelWeight: 0.8,
       trackingNumber: 'PICKUP-ANR',
+      isArchived: false,
+      tags: ['Showroom-Pickup'],
+      fulfillments: [
+         {
+            _id: 'ful-dev-1003',
+            fulfillmentNumber: '#LS-1003-F1',
+            carrier: 'Showroom Pickup',
+            trackingNumber: 'PICKUP-ANR',
+            trackingUrl: '',
+            fadarOrderId: '',
+            fadarMode: '',
+            parcelWeight: 0.8,
+            codAmount: 0,
+            exchange: false,
+            status: 'delivered',
+            notifyCustomer: true,
+            items: [
+               { name: 'Atelier Camp-Collar Overshirt', qty: 1, image: '/images/products/shirt-bone.svg', price: 8400, product: 'dev-prod-shirt-bone', size: 'M', color: 'Bone' }
+            ],
+            createdAt: daysAgo(1)
+         }
+      ],
       staffNote: 'Showroom walk-in pickup completed.',
       timeline: [
          { message: 'Order #LS-1003 created at Anuradhapura Showroom', author: 'Admin', type: 'created', createdAt: daysAgo(2) },
@@ -688,6 +739,12 @@ let devStoreSettings = {
    kokoEnabled: true,
    payhereEnabled: true,
    showroomHours: 'Mon – Sat: 9:00 AM – 7:00 PM',
+   fadarPickupName: 'Latest Smart Flagship',
+   fadarOriginCity: 'Anuradhapura',
+   fadarDefaultWeight: 1,
+   fadarAutoBookOnDispatch: true,
+   fadarSandboxFallback: true,
+   invoiceFooterNote: 'Thank you for choosing Latest Smart. Exchanges accepted within 7 days with tags intact.',
    timerEnabled: false,
    timerEndTime: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
    timerMessage: 'Limited Archive Drop',
@@ -841,13 +898,148 @@ function getOrders(query = {}) {
    return list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 }
 
+function itemKey(it) {
+   return `${it.product || it.name || ''}::${it.size || ''}::${it.color || ''}`;
+}
+
+function syncFulfillmentSummary(order) {
+   const fulfillments = (order.fulfillments || []).filter((f) => f.status !== 'cancelled');
+   const fulfilledQtyMap = {};
+   for (const ful of fulfillments) {
+      for (const line of ful.items || []) {
+         const k = itemKey(line);
+         fulfilledQtyMap[k] = (fulfilledQtyMap[k] || 0) + Number(line.qty || 0);
+      }
+   }
+
+   let totalOrdered = 0;
+   let totalFulfilled = 0;
+   for (const item of order.orderItems || []) {
+      const k = itemKey(item);
+      const qty = Number(item.qty || 0);
+      totalOrdered += qty;
+      totalFulfilled += Math.min(qty, fulfilledQtyMap[k] || 0);
+   }
+
+   if (order.financialStatus === 'refunded' && order.status === 'returned' && fulfillments.length === 0) {
+      order.fulfillmentStatus = 'restocked';
+   } else if (totalFulfilled <= 0) {
+      order.fulfillmentStatus = 'unfulfilled';
+   } else if (totalFulfilled < totalOrdered) {
+      order.fulfillmentStatus = 'partial';
+   } else {
+      order.fulfillmentStatus = 'fulfilled';
+   }
+   return order.fulfillmentStatus;
+}
+
+function deductDevStock(orderItems = []) {
+   for (const item of orderItems) {
+      if (!item.product) continue;
+      const prod = products.find((p) => p._id === item.product);
+      if (!prod) continue;
+      const qty = Number(item.qty || 1);
+      if (Array.isArray(prod.variants) && prod.variants.length > 0 && item.size) {
+         const vIdx = prod.variants.findIndex((v) => v.size === item.size);
+         if (vIdx !== -1) {
+            prod.variants[vIdx].stock = Math.max(0, Number(prod.variants[vIdx].stock || 0) - qty);
+         }
+         prod.stock = prod.variants.reduce((s, v) => s + Number(v.stock || 0), 0);
+      } else {
+         prod.stock = Math.max(0, Number(prod.stock || 0) - qty);
+      }
+   }
+}
+
+function restockDevItems(orderItems = []) {
+   for (const item of orderItems) {
+      if (!item.product) continue;
+      const prod = products.find((p) => p._id === item.product);
+      if (!prod) continue;
+      const qty = Number(item.qty || 1);
+      if (Array.isArray(prod.variants) && prod.variants.length > 0 && item.size) {
+         const vIdx = prod.variants.findIndex((v) => v.size === item.size);
+         if (vIdx !== -1) {
+            prod.variants[vIdx].stock = Number(prod.variants[vIdx].stock || 0) + qty;
+         }
+         prod.stock = prod.variants.reduce((s, v) => s + Number(v.stock || 0), 0);
+      } else {
+         prod.stock = Number(prod.stock || 0) + qty;
+      }
+   }
+}
+
+function createOrder(payload, user = null) {
+   const num = 1006 + devOrders.length;
+   const isPaid = Boolean(payload.isPaid);
+   const created = {
+      _id: `6751a000000000000000${num}`,
+      orderNumber: `#LS-${num}`,
+      user: user?._id || user?.id || null,
+      email: (user?.email || payload.email || 'guest@latestsmart.lk').trim().toLowerCase(),
+      orderItems: (payload.orderItems || []).map((i) => ({ ...i })),
+      shippingAddress: payload.shippingAddress || {},
+      paymentMethod: payload.paymentMethod || 'COD',
+      itemsPrice: Number(payload.itemsPrice || 0),
+      shippingPrice: Number(payload.shippingPrice || 0),
+      discountCode: payload.discountCode || '',
+      discountAmount: Number(payload.discountAmount || 0),
+      totalPrice: Number(payload.totalPrice || 0),
+      isPaid,
+      paidAt: isPaid ? new Date().toISOString() : undefined,
+      isDelivered: false,
+      status: payload.paymentMethod === 'COD' || payload.paymentMethod === 'Cash on Delivery' ? 'pending' : (isPaid ? 'paid' : 'draft'),
+      financialStatus: isPaid ? 'paid' : 'pending',
+      fulfillmentStatus: 'unfulfilled',
+      fulfillments: [],
+      carrier: '',
+      parcelWeight: devStoreSettings.fadarDefaultWeight || 1,
+      fadar_order_id: '',
+      fadar_tracking_number: '',
+      fadarMode: '',
+      channel: 'Online Store',
+      trackingNumber: '',
+      isArchived: false,
+      tags: payload.paymentMethod === 'COD' ? ['COD'] : [],
+      staffNote: '',
+      timeline: [
+         {
+            message: `Order #LS-${num} placed via Online Store (${payload.paymentMethod || 'COD'})`,
+            author: 'System',
+            type: 'created',
+            createdAt: new Date().toISOString()
+         }
+      ],
+      createdAt: new Date().toISOString()
+   };
+   if (payload.paymentMethod === 'COD' || payload.paymentMethod === 'Cash on Delivery') {
+      deductDevStock(created.orderItems);
+   }
+   devOrders.unshift(created);
+   return created;
+}
+
+function getOrdersByUser(userId, email = '') {
+   const normEmail = String(email || '').trim().toLowerCase();
+   return devOrders
+      .filter((o) => o.user === userId || (normEmail && (o.email || '').toLowerCase() === normEmail))
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+}
+
+function getGuestOrders(email) {
+   const normEmail = String(email || '').trim().toLowerCase();
+   return devOrders
+      .filter((o) => (o.email || '').toLowerCase() === normEmail && !o.user)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+}
+
 function createAdminOrder(payload) {
    const num = 1006 + devOrders.length;
    const order = {
       _id: `6751a000000000000000${num}`,
       orderNumber: `#LS-${num}`,
-      email: payload.email || 'guest@latestsmart.lk',
-      orderItems: payload.orderItems || [],
+      email: (payload.email || 'guest@latestsmart.lk').trim().toLowerCase(),
+      orderItems: (payload.orderItems || []).map((it) => ({ ...it })),
       shippingAddress: payload.shippingAddress || { firstName: 'Walk-in', lastName: 'Client', address: 'Showroom Counter', city: 'Anuradhapura', phone: '0764800541' },
       paymentMethod: payload.paymentMethod || 'COD',
       itemsPrice: Number(payload.itemsPrice || 0),
@@ -861,6 +1053,14 @@ function createAdminOrder(payload) {
       status: payload.isDraft ? 'draft' : (payload.isPaid ? 'paid' : 'pending'),
       financialStatus: payload.isPaid ? 'paid' : 'pending',
       fulfillmentStatus: 'unfulfilled',
+      fulfillments: [],
+      carrier: '',
+      parcelWeight: Number(payload.parcelWeight || devStoreSettings.fadarDefaultWeight || 1),
+      fadar_order_id: '',
+      fadar_tracking_number: '',
+      fadarMode: '',
+      isArchived: false,
+      tags: Array.isArray(payload.tags) ? payload.tags : [],
       channel: payload.channel || (payload.isDraft ? 'Draft Order' : 'Admin POS'),
       trackingNumber: '',
       staffNote: payload.staffNote || '',
@@ -874,6 +1074,9 @@ function createAdminOrder(payload) {
       ],
       createdAt: new Date().toISOString()
    };
+   if (!payload.isDraft) {
+      deductDevStock(order.orderItems);
+   }
    devOrders.unshift(order);
    return order;
 }
@@ -913,17 +1116,20 @@ function batchUpdateOrderStatus(orderIds = [], status) {
    return { modifiedCount };
 }
 
-function markOrderPaid(id) {
+function markOrderPaid(id, method = null) {
    const order = findDevOrder(id);
    if (!order) return null;
+   if (method) order.paymentMethod = method;
    order.isPaid = true;
    order.financialStatus = 'paid';
    order.paidAt = new Date().toISOString();
+   const wasDraft = order.status === 'draft';
    if (order.status === 'draft' || order.status === 'pending') {
       order.status = 'paid';
    }
+   if (wasDraft) deductDevStock(order.orderItems);
    order.timeline.unshift({
-      message: `Payment of LKR ${Number(order.totalPrice).toLocaleString()} marked as paid`,
+      message: `Payment of LKR ${Number(order.totalPrice).toLocaleString()} captured (${order.paymentMethod})`,
       author: 'Admin',
       type: 'payment',
       createdAt: new Date().toISOString()
@@ -931,16 +1137,84 @@ function markOrderPaid(id) {
    return order;
 }
 
-function fulfillOrder(id, { trackingNumber = '', carrier = 'Fadar Express' } = {}) {
+function fulfillOrder(id, options = {}) {
    const order = findDevOrder(id);
    if (!order) return null;
-   order.fulfillmentStatus = 'fulfilled';
-   order.trackingNumber = trackingNumber || order.trackingNumber || `FD-${Math.floor(100000 + Math.random() * 900000)}`;
-   if (order.status === 'draft' || order.status === 'pending' || order.status === 'paid' || order.status === 'processing') {
-      order.status = 'out for delivery';
+   const {
+      trackingNumber = '',
+      trackingUrl = '',
+      carrier = 'Fadar Express',
+      parcelWeight = 1,
+      fadarOrderId = '',
+      fadarMode = '',
+      codAmount = 0,
+      exchange = false,
+      notifyCustomer = true,
+      items = null,
+      status = 'fulfilled'
+   } = options;
+
+   order.fulfillments = order.fulfillments || [];
+   const alreadyMap = {};
+   for (const f of order.fulfillments) {
+      if (f.status === 'cancelled') continue;
+      for (const l of f.items || []) {
+         const k = itemKey(l);
+         alreadyMap[k] = (alreadyMap[k] || 0) + Number(l.qty || 0);
+      }
    }
+
+   let fulItems = [];
+   if (Array.isArray(items) && items.length > 0) {
+      fulItems = items.filter((l) => Number(l.qty || 0) > 0).map((l) => ({ ...l, qty: Number(l.qty) }));
+   } else {
+      fulItems = (order.orderItems || [])
+         .map((it) => {
+            const rem = Math.max(0, Number(it.qty || 1) - (alreadyMap[itemKey(it)] || 0));
+            return rem > 0 ? { ...it, qty: rem } : null;
+         })
+         .filter(Boolean);
+   }
+
+   const finalTracking = trackingNumber || order.trackingNumber || `FD-${Math.floor(100000 + Math.random() * 900000)}`;
+   const fulIndex = order.fulfillments.length + 1;
+   const resolvedUrl = trackingUrl || (carrier === 'Fadar Express' ? `https://www.fdedomestic.com/track?id=${finalTracking}` : '');
+
+   const fulfillment = {
+      _id: `ful-${Date.now().toString(36)}-${fulIndex}`,
+      fulfillmentNumber: `${order.orderNumber || `#LS-${order._id.slice(-4).toUpperCase()}`}-F${fulIndex}`,
+      carrier,
+      trackingNumber: finalTracking,
+      trackingUrl: resolvedUrl,
+      fadarOrderId: fadarOrderId || '',
+      fadarMode: fadarMode || '',
+      parcelWeight: Number(parcelWeight || 1),
+      codAmount: Number(codAmount || 0),
+      exchange: Boolean(exchange),
+      status,
+      notifyCustomer: Boolean(notifyCustomer),
+      items: fulItems.length ? fulItems : (order.orderItems || []).map((it) => ({ ...it })),
+      createdAt: new Date().toISOString()
+   };
+
+   order.fulfillments.push(fulfillment);
+   order.carrier = carrier;
+   order.trackingNumber = finalTracking;
+   order.parcelWeight = Number(parcelWeight || order.parcelWeight || 1);
+   if (fadarOrderId) order.fadar_order_id = fadarOrderId;
+   if (carrier === 'Fadar Express') {
+      order.fadar_tracking_number = finalTracking;
+      order.fadarMode = fadarMode || order.fadarMode || 'sandbox';
+      order.fadarExchange = Boolean(exchange);
+   }
+
+   syncFulfillmentSummary(order);
+   if (['draft', 'pending', 'paid', 'processing', 'packaged'].includes(order.status)) {
+      order.status = carrier === 'Showroom Pickup' ? 'packaged' : 'out for delivery';
+   }
+
    order.timeline.unshift({
-      message: `Fulfilled via ${carrier} (Tracking: ${order.trackingNumber})`,
+      message: `${fadarOrderId ? `Fadar Express parcel ${finalTracking} booked & ` : ''}Fulfilled ${fulItems.reduce((s, i) => s + Number(i.qty || 0), 0)} item(s) via ${carrier} (${finalTracking})${fadarMode === 'sandbox' ? ' [Sandbox]' : ''}`,
       author: 'Admin',
       type: 'fulfillment',
       createdAt: new Date().toISOString()
@@ -948,16 +1222,63 @@ function fulfillOrder(id, { trackingNumber = '', carrier = 'Fadar Express' } = {
    return order;
 }
 
-function refundOrder(id, { amount, reason = 'Customer request' } = {}) {
+function cancelFulfillment(id, fulfillmentId) {
    const order = findDevOrder(id);
    if (!order) return null;
-   const refundAmt = Math.min(order.totalPrice, Number(amount || order.totalPrice));
-   order.refundedAmount = refundAmt;
-   order.financialStatus = refundAmt >= order.totalPrice ? 'refunded' : 'partially_refunded';
-   order.isPaid = refundAmt < order.totalPrice;
-   if (refundAmt >= order.totalPrice) order.status = 'returned';
+   const ful = (order.fulfillments || []).find((f) => f._id === fulfillmentId);
+   if (!ful) return null;
+   ful.status = 'cancelled';
+   syncFulfillmentSummary(order);
+   if (order.fulfillmentStatus === 'unfulfilled' && order.status === 'out for delivery') {
+      order.status = order.isPaid ? 'paid' : 'processing';
+   }
    order.timeline.unshift({
-      message: `Refunded LKR ${refundAmt.toLocaleString()} — ${reason}`,
+      message: `Fulfillment ${ful.fulfillmentNumber || ''} cancelled`,
+      author: 'Admin',
+      type: 'fulfillment',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function updateFulfillmentTracking(id, fulfillmentId, { trackingNumber = '', trackingUrl = '', carrier = '' } = {}) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   const ful = (order.fulfillments || []).find((f) => f._id === fulfillmentId);
+   if (!ful) return null;
+   if (trackingNumber) {
+      ful.trackingNumber = trackingNumber;
+      order.trackingNumber = trackingNumber;
+   }
+   if (trackingUrl !== undefined) ful.trackingUrl = trackingUrl;
+   if (carrier) {
+      ful.carrier = carrier;
+      order.carrier = carrier;
+   }
+   order.timeline.unshift({
+      message: `Updated tracking on ${ful.fulfillmentNumber} to ${ful.trackingNumber} (${ful.carrier})`,
+      author: 'Admin',
+      type: 'fulfillment',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function refundOrder(id, { amount, reason = 'Customer request', restock = true } = {}) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   const priorRefund = Number(order.refundedAmount || 0);
+   const nextRefund = Math.min(order.totalPrice, priorRefund + Number(amount || order.totalPrice - priorRefund));
+   order.refundedAmount = nextRefund;
+   order.financialStatus = nextRefund >= order.totalPrice ? 'refunded' : 'partially_refunded';
+   order.isPaid = nextRefund < order.totalPrice;
+   if (restock) {
+      restockDevItems(order.orderItems);
+      if (nextRefund >= order.totalPrice) order.fulfillmentStatus = 'restocked';
+   }
+   if (nextRefund >= order.totalPrice) order.status = 'returned';
+   order.timeline.unshift({
+      message: `Refunded LKR ${Number(amount || nextRefund).toLocaleString()} — ${reason}${restock ? ' (Items restocked)' : ''}`,
       author: 'Admin',
       type: 'refund',
       createdAt: new Date().toISOString()
@@ -965,11 +1286,25 @@ function refundOrder(id, { amount, reason = 'Customer request' } = {}) {
    return order;
 }
 
-function addOrderNote(id, message) {
+function addOrderNote(id, message, updateStaffNote = true) {
    const order = findDevOrder(id);
    if (!order) return null;
+   if (updateStaffNote) order.staffNote = message;
    order.timeline.unshift({
       message,
+      author: 'Admin',
+      type: 'note',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function updateOrderStaffNote(id, staffNote = '') {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   order.staffNote = staffNote;
+   order.timeline.unshift({
+      message: staffNote ? `Note updated: "${staffNote}"` : 'Order note cleared',
       author: 'Admin',
       type: 'note',
       createdAt: new Date().toISOString()
@@ -998,6 +1333,85 @@ function updateOrderAddress(id, addressPayload) {
       message: `Shipping address updated (${order.shippingAddress.city})`,
       author: 'Admin',
       type: 'address',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function archiveOrder(id, archived = true) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   order.isArchived = Boolean(archived);
+   order.timeline.unshift({
+      message: order.isArchived ? 'Order archived' : 'Order unarchived',
+      author: 'Admin',
+      type: 'status',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function updateOrderTags(id, tags = []) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   order.tags = Array.isArray(tags) ? tags.map((t) => String(t).trim()).filter(Boolean) : [];
+   order.timeline.unshift({
+      message: `Tags updated: ${order.tags.join(', ') || 'None'}`,
+      author: 'Admin',
+      type: 'tag',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function duplicateOrder(id) {
+   const src = findDevOrder(id);
+   if (!src) return null;
+   return createAdminOrder({
+      email: src.email,
+      orderItems: src.orderItems,
+      shippingAddress: { ...src.shippingAddress },
+      paymentMethod: src.paymentMethod,
+      itemsPrice: src.itemsPrice,
+      shippingPrice: src.shippingPrice,
+      discountCode: src.discountCode,
+      discountAmount: src.discountAmount,
+      totalPrice: src.totalPrice,
+      isPaid: false,
+      isDraft: true,
+      tags: [...(src.tags || [])],
+      staffNote: src.staffNote ? `Duplicated from ${src.orderNumber} — ${src.staffNote}` : `Duplicated from ${src.orderNumber}`,
+      channel: 'Draft Order'
+   });
+}
+
+function sendOrderInvoice(id) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   order.invoiceSentAt = new Date().toISOString();
+   order.timeline.unshift({
+      message: `Invoice (${order.orderNumber}) dispatched to ${order.email}`,
+      author: 'Admin',
+      type: 'invoice',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function voidOrder(id, { restock = true } = {}) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   order.status = 'cancelled';
+   order.financialStatus = 'voided';
+   order.isPaid = false;
+   if (restock) {
+      restockDevItems(order.orderItems);
+      order.fulfillmentStatus = 'restocked';
+   }
+   order.timeline.unshift({
+      message: `Order cancelled & payment voided${restock ? ' (Items restocked)' : ''}`,
+      author: 'Admin',
+      type: 'status',
       createdAt: new Date().toISOString()
    });
    return order;
@@ -1339,15 +1753,27 @@ module.exports = {
    adjustInventory,
    bulkUpdateProducts,
    getOrders,
+   createOrder,
+   getOrdersByUser,
+   getGuestOrders,
+   findDevOrder,
    createAdminOrder,
    updateOrderStatus,
    batchUpdateOrderStatus,
    markOrderPaid,
    fulfillOrder,
+   cancelFulfillment,
+   updateFulfillmentTracking,
    refundOrder,
    addOrderNote,
+   updateOrderStaffNote,
    updateOrderTracking,
    updateOrderAddress,
+   archiveOrder,
+   updateOrderTags,
+   duplicateOrder,
+   sendOrderInvoice,
+   voidOrder,
    getDiscounts,
    createDiscount,
    updateDiscount,

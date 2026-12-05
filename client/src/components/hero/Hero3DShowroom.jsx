@@ -14,7 +14,7 @@ import { HeroFallbackShowroom } from './HeroFallbackShowroom';
 import { useTheme } from '../../context/ThemeContext';
 import { cn } from '../../utils/cn';
 
-const GARMENT_SPACES = 2.15;
+const GARMENT_SPACES = 2.35;
 const DEFAULT_INDEX = 2; // Let With The Flow 3D Tank center stage
 
 function canUseWebGL() {
@@ -173,7 +173,7 @@ export default function Hero3DShowroom({ products = [] }) {
          const h = mount.clientHeight || window.innerHeight;
          isMobileStage = w < 640;
          camera.aspect = w / h;
-         baseCamZ = isMobileStage ? 4.65 : w < 1024 ? 4.45 : 4.25;
+         baseCamZ = isMobileStage ? 4.65 : w < 1024 ? 4.15 : 3.78;
          camera.position.set(0, 0.44, baseCamZ);
          camera.updateProjectionMatrix();
          renderer.setSize(w, h);
@@ -388,10 +388,10 @@ export default function Hero3DShowroom({ products = [] }) {
             const distFromCenter = Math.abs(worldX);
             const isActive = idx === st.activeIdx;
 
-            const activeScale = isMobileStage ? 1.05 : 1.02;
-            const idleBase = isMobileStage ? 0.86 : 0.84;
+            const activeScale = isMobileStage ? 1.05 : 1.18;
+            const idleBase = isMobileStage ? 0.86 : 0.94;
             const idleMin = 0.72;
-            const idleMax = 0.82;
+            const idleMax = isMobileStage ? 0.82 : 0.90;
             const targetScale = isActive ? activeScale : THREE.MathUtils.clamp(idleBase - distFromCenter * 0.05, idleMin, idleMax);
             g.group.scale.setScalar(THREE.MathUtils.lerp(g.group.scale.x, targetScale, 0.12));
             g.group.position.z = 0;
@@ -480,12 +480,12 @@ export default function Hero3DShowroom({ products = [] }) {
          {/* Oversized Monumental Editorial Backdrop Typography */}
          <div
             aria-hidden="true"
-            className="absolute inset-0 flex items-center justify-center pointer-events-none px-2 sm:px-6 text-center z-0 overflow-hidden"
+            className="absolute inset-0 flex items-center justify-center pointer-events-none px-1.5 sm:px-6 text-center z-0 overflow-hidden"
          >
             <h1
                className={cn(
-                  "font-black tracking-tighter leading-[0.83] uppercase text-[clamp(2.5rem,13vw,4.5rem)] sm:text-[clamp(3.8rem,15.5vw,14.5rem)] max-w-[11ch]",
-                  isWhiteMode ? "text-[#141414]/[0.075]" : "text-white/[0.15]"
+                  "font-black tracking-tighter leading-[0.80] uppercase text-[clamp(3.9rem,20.8vw,6.5rem)] sm:text-[clamp(4.4rem,16vw,14.8rem)] max-w-[7.8ch] sm:max-w-[10ch]",
+                  isWhiteMode ? "text-[#141414]/[0.08]" : "text-white/[0.16]"
                )}
             >
                Make it yours<span className="text-[#E53935]">.</span>

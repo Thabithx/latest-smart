@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
    TrendingUp,
    ShoppingBag,
@@ -118,6 +118,7 @@ const SalesAreaChart = ({ series = [] }) => {
 };
 
 const Dashboard = () => {
+   const navigate = useNavigate();
    const [stats, setStats] = useState(null);
    const [loading, setLoading] = useState(true);
    const [range, setRange] = useState('all');
@@ -371,7 +372,11 @@ const Dashboard = () => {
                      </thead>
                      <tbody className="divide-y divide-[#F1F1F1]">
                         {(stats?.recentOrders || []).map((order) => (
-                           <tr key={order._id} className="hover:bg-[#FAFAFA] transition-colors">
+                           <tr
+                              key={order._id}
+                              onClick={() => navigate(`/admin/orders?open=${order._id}`)}
+                              className="hover:bg-[#FAFAFA] cursor-pointer transition-colors"
+                           >
                               <td className="px-5 py-3 font-semibold text-[#1A1A1A]">
                                  {order.orderNumber || `#${order._id.slice(-5).toUpperCase()}`}
                               </td>
