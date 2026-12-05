@@ -5,8 +5,8 @@ import { MobileBottomNav } from './MobileBottomNav';
 
 export function Layout({ children }) {
    return (
-      <div className="min-h-screen flex flex-col bg-[#1C1C1C] text-white">
-         <a href="#main-content" className="skip-link visually-hidden focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-4 focus:py-2 focus:bg-[#D71920] focus:text-white focus:text-xs focus:font-bold">
+      <div className="ls-storefront ls-wave-bg min-h-screen flex flex-col text-[var(--ls-ink)] transition-colors duration-300">
+         <a href="#main-content" className="skip-link visually-hidden focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-4 focus:py-2 focus:bg-[#E53935] focus:text-white focus:text-xs focus:font-bold">
             Skip to main content
          </a>
          <Navbar />

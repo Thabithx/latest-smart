@@ -21,7 +21,7 @@ export function MobileBottomNav() {
    return (
       <nav
          aria-label="Mobile quick navigation"
-         className="md:hidden fixed bottom-0 inset-x-0 z-[85] bg-[#161616]/95 backdrop-blur-md border-t border-white/12 px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5"
+         className="md:hidden fixed bottom-0 inset-x-0 z-[85] ls-wave-header border-t px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5"
       >
          <div className="grid grid-cols-4 gap-1">
             <Link
@@ -54,7 +54,7 @@ export function MobileBottomNav() {
                <span className="relative inline-flex items-center justify-center">
                   <ShoppingBag size={17} className={cartCount > 0 ? "text-white" : ""} />
                   {cartCount > 0 && (
-                     <span className="absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#D71920] text-white text-[9px] font-bold flex items-center justify-center tabular-nums leading-none">
+                     <span className="ls-keep-white absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#E53935] text-white text-[9px] font-bold flex items-center justify-center tabular-nums leading-none">
                         {cartCount > 99 ? '99+' : cartCount}
                      </span>
                   )}

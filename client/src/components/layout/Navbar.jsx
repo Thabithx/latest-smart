@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ShoppingBag, User, Search, Menu, X, ArrowRight } from 'lucide-react';
+import { ShoppingBag, User, Search, Menu, X, ArrowRight, Sun, Waves } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { BrandMark } from '../ui/BrandMark';
 import { getProductFallbackImage } from '../../utils/colorSwatch';
 import api from '../../services/api';
@@ -16,6 +17,7 @@ export function Navbar() {
 
    const { cart, openCart, lastAddedItem } = useCart();
    const { user } = useAuth();
+   const { isWhiteMode, toggleTheme } = useTheme();
    const navigate = useNavigate();
    const location = useLocation();
 
@@ -176,7 +178,7 @@ export function Navbar() {
 
    return (
       <>
-         <header className="sticky top-0 z-[90] bg-[#1C1C1C]/95 backdrop-blur-md border-b border-white/10">
+         <header className="sticky top-0 z-[90] ls-wave-header border-b transition-colors duration-300">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
                {/* Left: Mobile Menu + Compact Desktop Category Links */}
                <div className="flex items-center min-w-0">
@@ -220,8 +222,18 @@ export function Navbar() {
                   </Link>
                </div>
 
-               {/* Right: Utility Tools (Search + Account + Shopping Bag) */}
+               {/* Right: Utility Tools (Theme Toggle + Search + Account + Shopping Bag) */}
                <div className="flex items-center justify-end gap-0.5 sm:gap-1.5 min-w-0">
+                  <button
+                     type="button"
+                     onClick={toggleTheme}
+                     aria-label={isWhiteMode ? 'Switch to Red Wave mode' : 'Switch to White mode'}
+                     title={isWhiteMode ? 'Red Wave Mode' : 'White Mode'}
+                     className="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center text-white/80 hover:text-white hover:bg-[#161616] border border-transparent hover:border-white/15 transition-colors shrink-0"
+                  >
+                     {isWhiteMode ? <Waves size={17} strokeWidth={1.8} className="text-[#E53935]" /> : <Sun size={17} strokeWidth={1.8} />}
+                  </button>
+
                   <button
                      type="button"
                      onClick={() => setIsSearchOpen(true)}
@@ -247,7 +259,7 @@ export function Navbar() {
                   >
                      <ShoppingBag size={18} strokeWidth={1.8} />
                      {cartCount > 0 && (
-                        <span className="absolute top-1.5 right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-[#D71920] text-white tabular-nums leading-none shadow-sm">
+                        <span className="ls-keep-white absolute top-1.5 right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-[#E53935] text-white tabular-nums leading-none shadow-sm">
                            {cartCount > 99 ? '99+' : cartCount}
                         </span>
                      )}
@@ -432,7 +444,15 @@ export function Navbar() {
                      </div>
                   </div>
 
-                  <div className="p-5 border-t border-white/15 bg-[#1C1C1C]">
+                  <div className="p-5 border-t border-white/15 bg-[#1C1C1C] space-y-2.5">
+                     <button
+                        type="button"
+                        onClick={toggleTheme}
+                        className="btn-brand-outline w-full py-2.5"
+                     >
+                        {isWhiteMode ? <Waves size={14} className="text-[#E53935]" /> : <Sun size={14} />}
+                        {isWhiteMode ? 'Switch to Red Wave Mode' : 'Switch to White Mode'}
+                     </button>
                      <button
                         type="button"
                         onClick={() => {

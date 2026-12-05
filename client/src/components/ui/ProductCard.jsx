@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { Plus, Check, ShoppingBag, X } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { useTheme } from '../../context/ThemeContext';
 import { cn } from '../../utils/cn';
 import { getColorHex, getProductFallbackImage } from '../../utils/colorSwatch';
 
 export function ProductCard({ product }) {
    const { addToCart } = useCart();
+   const { isWhiteMode } = useTheme();
    const [selectedColorIdx, setSelectedColorIdx] = useState(0);
    const [quickOpen, setQuickOpen] = useState(false);
    const [addedSize, setAddedSize] = useState('');
@@ -50,7 +52,7 @@ export function ProductCard({ product }) {
          <div className="relative aspect-[3/4] bg-[#1C1C1C] overflow-hidden">
             <Link to={`/products/${product._id}`} className="block w-full h-full">
                {!anyInStock && (
-                  <span className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 bg-[#1C1C1C]/90 border border-white/15 text-[10px] font-medium uppercase tracking-[0.14em] text-white/75">
+                  <span data-on-photo="true" className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 bg-[#141414]/90 border border-white/20 text-[10px] font-medium uppercase tracking-[0.14em] text-white">
                      Sold Out
                   </span>
                )}
@@ -87,12 +89,13 @@ export function ProductCard({ product }) {
             {/* Slim 1-Tap Quick Add Size Bar */}
             {anyInStock && (
                <div
+                  data-on-photo="true"
                   onClick={(e) => {
                      e.preventDefault();
                      e.stopPropagation();
                   }}
                   className={cn(
-                     "absolute inset-x-0 bottom-0 z-20 bg-[#1C1C1C]/95 backdrop-blur-sm border-t border-white/12 px-2.5 py-2 transition-all duration-200",
+                     "ls-keep-dark ls-keep-white absolute inset-x-0 bottom-0 z-20 bg-[#141414]/92 backdrop-blur-sm border-t border-white/20 px-2.5 py-2 transition-all duration-200 text-white",
                      quickOpen
                         ? "opacity-100 translate-y-0 pointer-events-auto"
                         : "opacity-0 translate-y-2 pointer-events-none lg:group-hover:opacity-100 lg:group-hover:translate-y-0 lg:group-hover:pointer-events-auto lg:group-focus-within:opacity-100 lg:group-focus-within:translate-y-0 lg:group-focus-within:pointer-events-auto"
@@ -214,10 +217,10 @@ export function ProductCard({ product }) {
                      className={cn(
                         "h-6 sm:h-7 px-1.5 sm:px-2.5 border text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.12em] inline-flex items-center gap-1 shrink-0 transition-colors whitespace-nowrap",
                         addedSize
-                           ? "bg-[#D71920] border-[#D71920] text-white"
+                           ? "ls-keep-white bg-[#E53935] border-[#E53935] text-white"
                            : quickOpen
-                              ? "bg-white border-white text-[#1C1C1C]"
-                              : "bg-[#161616] border-white/15 text-white hover:bg-white hover:text-[#1C1C1C] hover:border-white"
+                              ? (isWhiteMode ? "ls-keep-dark ls-keep-white bg-[#141414] border-[#141414] text-white" : "bg-white border-white text-[#8E0002]")
+                              : (isWhiteMode ? "bg-white/80 border-black/15 text-[#141414] hover:bg-[#141414] hover:text-white" : "bg-[#680002]/80 border-white/25 text-white hover:bg-white hover:text-[#8E0002]")
                      )}
                   >
                      {addedSize ? (

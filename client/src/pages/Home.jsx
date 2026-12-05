@@ -6,7 +6,6 @@ import Meta from '../components/ui/Meta';
 import { ProductCard } from '../components/ui/ProductCard';
 import { ShowroomSection } from '../components/ShowroomSection';
 import { MotionReveal } from '../components/ui/MotionReveal';
-import { BrandMark } from '../components/ui/BrandMark';
 import api from '../services/api';
 import { cn } from '../utils/cn';
 
@@ -75,9 +74,9 @@ const DEFAULT_TESTIMONIALS = [
 
 function HeroSkeleton() {
    return (
-      <div className="w-full min-h-[54dvh] sm:min-h-[68dvh] md:min-h-[88dvh] bg-[#141414] flex flex-col items-center justify-center px-6 border-b border-white/12">
-         <p className="font-black uppercase tracking-tighter text-white/15 text-[clamp(2.5rem,13vw,4.5rem)] sm:text-[clamp(3.8rem,15vw,14rem)] text-center leading-none">
-            Own your moment.
+      <div className="w-full min-h-[60dvh] sm:min-h-[68dvh] md:min-h-[88dvh] ls-wave-bg flex flex-col items-center justify-center px-6 border-b">
+         <p className="font-black uppercase tracking-tighter opacity-15 text-[clamp(2.5rem,13vw,4.5rem)] sm:text-[clamp(3.8rem,15vw,14rem)] text-center leading-none">
+            Make it yours.
          </p>
       </div>
    );
@@ -156,57 +155,16 @@ export function Home() {
    }, [allProducts]);
 
    return (
-      <div className="min-h-screen bg-[#1C1C1C] text-white">
+      <div className="min-h-screen text-[var(--ls-ink)]">
          <Meta
-            title="OWN YOUR MOMENT"
-            description="Latest Smart — OWN YOUR MOMENT. Interactive digital & physical menswear flagship in Anuradhapura & online across Sri Lanka."
+            title="Make it yours."
+            description="Latest Smart — Make it yours. Interactive digital & physical menswear flagship in Anuradhapura & online across Sri Lanka."
          />
 
          {/* 1. INTERACTIVE 3D CLOTHING SHOWROOM HERO */}
          <Suspense fallback={<HeroSkeleton />}>
             <Hero3DShowroom products={allProducts} />
          </Suspense>
-
-         {/* INTERACTIVE MOTTO & QUICK DROP BAR */}
-         <Motion.section
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.4 }}
-            className="w-full bg-[#151515] border-b border-white/12 px-3 sm:px-5 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3"
-         >
-            <div className="flex items-center gap-2 sm:gap-2.5">
-               <span className="w-2 h-2 rounded-full bg-[#E53935] animate-pulse shrink-0" />
-               <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.18em] sm:tracking-[0.22em] text-white flex items-center gap-1.5">
-                  <BrandMark className="text-[11px] sm:text-xs" />
-                  <span className="text-white/40">·</span>
-                  <span className="text-[#E53935]">OWN YOUR MOMENT</span>
-               </p>
-            </div>
-            <div className="flex items-center gap-2 overflow-x-auto max-w-full no-scrollbar text-[10px] font-semibold uppercase tracking-[0.14em] sm:tracking-[0.16em]">
-               <button
-                  type="button"
-                  onClick={() => setSelectedCategory('shirts')}
-                  className="px-2.5 py-1 border border-white/12 bg-[#1C1C1C] hover:bg-white hover:text-[#1C1C1C] text-white/80 transition-colors whitespace-nowrap"
-               >
-                  New Shirts
-               </button>
-               <button
-                  type="button"
-                  onClick={() => setSelectedCategory('jackets')}
-                  className="px-2.5 py-1 border border-white/12 bg-[#1C1C1C] hover:bg-white hover:text-[#1C1C1C] text-white/80 transition-colors whitespace-nowrap"
-               >
-                  Varsity &amp; Outerwear
-               </button>
-               <button
-                  type="button"
-                  onClick={() => setSelectedCategory('premium polos')}
-                  className="px-2.5 py-1 border border-white/12 bg-[#1C1C1C] hover:bg-white hover:text-[#1C1C1C] text-white/80 transition-colors whitespace-nowrap"
-               >
-                  Knit Polos
-               </button>
-            </div>
-         </Motion.section>
 
          {/* 2. EDGE-TO-EDGE COLLECTION SHOWROOM GRID */}
          <Motion.section

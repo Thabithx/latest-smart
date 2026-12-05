@@ -198,7 +198,7 @@ export function Footer() {
                   <BrandMark className="text-xs" />
                   <span>© {new Date().getFullYear()} All rights reserved.</span>
                </div>
-               <p className="font-semibold tracking-[0.2em] uppercase text-[10px] text-white/75">OWN YOUR MOMENT.</p>
+               <p className="font-semibold tracking-[0.2em] uppercase text-[10px] opacity-75">Make it yours.</p>
             </div>
          </div>
 

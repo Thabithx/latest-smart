@@ -3,11 +3,11 @@ import { Helmet } from 'react-helmet-async';
 
 const Meta = ({ title, description, keywords, image = '/og-logo.jpg', type = 'website', jsonLd = null }) => {
    const siteTitle = 'Latest Smart';
-   const fullTitle = title ? `${title} | ${siteTitle}` : `${siteTitle} — OWN YOUR MOMENT`;
+   const fullTitle = title ? `${title} | ${siteTitle}` : `${siteTitle} — Make it yours.`;
    const defaultDescription =
-      'Latest Smart — OWN YOUR MOMENT. Contemporary menswear online store and flagship showroom in Anuradhapura, Sri Lanka. Shop tailored shirts, varsity bomber jackets, knit polos, tees, and hoodies.';
+      'Latest Smart — Make it yours. Contemporary menswear online store and flagship showroom in Anuradhapura, Sri Lanka. Shop tailored shirts, varsity bomber jackets, knit polos, tees, and hoodies.';
    const defaultKeywords =
-      'Latest Smart, Latest Smart Sri Lanka, Latest Smart Anuradhapura, OWN YOUR MOMENT, menswear Sri Lanka, shirts, varsity bomber jackets, knit polos, oversized tees, hoodies';
+      'Latest Smart, Latest Smart Sri Lanka, Latest Smart Anuradhapura, Make it yours, menswear Sri Lanka, shirts, varsity bomber jackets, knit polos, oversized tees, hoodies';
 
    const canonicalUrl =
       typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : undefined;

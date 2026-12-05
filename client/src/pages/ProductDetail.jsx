@@ -174,7 +174,7 @@ export function ProductDetail() {
       <div className="min-h-screen bg-[#1C1C1C] text-white pb-28 lg:pb-12">
          <Meta
             title={product.name}
-            description={product.description || `Buy ${product.name} at Latest Smart — OWN YOUR MOMENT.`}
+            description={product.description || `Buy ${product.name} at Latest Smart — Make it yours.`}
             image={productImages[0] || '/og-logo.jpg'}
             type="product"
             jsonLd={{

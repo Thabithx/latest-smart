@@ -3,21 +3,48 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --brand-bg: #1C1C1C;
-    --brand-surface: #161616;
+  /* Default: White Mode featuring custom organic wave pattern */
+  :root,
+  html[data-theme="white"] {
+    --brand-bg: #FFFFFF;
+    --brand-surface: rgba(255, 255, 255, 0.88);
     --brand-red: #E53935;
-    --brand-black: #1C1C1C;
+    --brand-crimson: #940005;
+    --brand-black: #141414;
     --brand-white: #FFFFFF;
-    --brand-grey: #161616;
-    --brand-grey-dark: #121212;
-    --brand-border: rgba(255, 255, 255, 0.14);
+    --ls-ink: #141414;
+    --ls-ink-muted: rgba(20, 20, 20, 0.65);
+    --ls-ink-subtle: rgba(20, 20, 20, 0.45);
+    --ls-border: rgba(20, 20, 20, 0.14);
+    --ls-surface-solid: rgba(255, 255, 255, 0.86);
+    --ls-surface-soft: rgba(250, 248, 248, 0.88);
+    --ls-wave-base: #FFFFFF;
+    --ls-wave-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600' fill='none'%3E%3Cg stroke='%23990005' stroke-opacity='0.2' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M75 0 C 45 95, 195 160, 120 295 C 55 415, 195 495, 75 600'/%3E%3Cpath d='M210 0 C 175 110, 410 155, 395 270 C 375 390, 130 390, 195 490 C 235 550, 230 580, 210 600'/%3E%3Cpath d='M485 0 C 430 120, 310 165, 395 270 C 485 375, 600 320, 600 290'/%3E%3Cpath d='M0 290 C 65 265, 145 275, 120 295 C 80 330, 190 380, 315 350 C 460 315, 535 450, 485 600'/%3E%3Cpath d='M0 115 C 145 85, 285 180, 215 265 C 145 350, 18 320, 0 290'/%3E%3Cpath d='M600 115 C 495 140, 465 245, 535 280 C 570 298, 590 295, 600 290'/%3E%3Cpath d='M600 490 C 495 445, 435 535, 360 565 C 295 592, 425 600, 485 600'/%3E%3Cpath d='M0 490 C 85 520, 135 565, 75 600'/%3E%3Cpath d='M555 0 C 505 85, 540 135, 600 115'/%3E%3Cpath d='M555 600 C 575 560, 588 525, 600 490'/%3E%3Cpath d='M355 0 C 260 105, 415 160, 485 100 C 540 55, 515 15, 485 0'/%3E%3Cpath d='M355 600 C 310 535, 420 450, 470 500 C 500 530, 420 580, 355 600'/%3E%3C/g%3E%3Cg stroke='%23141414' stroke-opacity='0.065' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M160 0 C 125 90, 285 140, 225 265 C 175 370, 290 465, 160 600'/%3E%3Cpath d='M255 340 C 350 280, 510 315, 465 420 C 425 510, 275 495, 255 340 Z'/%3E%3C/g%3E%3C/svg%3E");
+    color-scheme: light;
+  }
+
+  /* Signature Red Wave Mode matching exact uploaded artwork */
+  html[data-theme="crimson"] {
+    --brand-bg: #8E0002;
+    --brand-surface: rgba(112, 0, 2, 0.84);
+    --brand-red: #E53935;
+    --brand-crimson: #8E0002;
+    --brand-black: #141414;
+    --brand-white: #FFFFFF;
+    --ls-ink: #FFFFFF;
+    --ls-ink-muted: rgba(255, 255, 255, 0.78);
+    --ls-ink-subtle: rgba(255, 255, 255, 0.58);
+    --ls-border: rgba(255, 255, 255, 0.24);
+    --ls-surface-solid: rgba(115, 0, 2, 0.78);
+    --ls-surface-soft: rgba(92, 0, 2, 0.85);
+    --ls-wave-base: #8E0002;
+    --ls-wave-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600' fill='none'%3E%3Cg stroke='%23FFFFFF' stroke-opacity='0.78' stroke-width='1.55' stroke-linecap='round'%3E%3Cpath d='M75 0 C 45 95, 195 160, 120 295 C 55 415, 195 495, 75 600'/%3E%3Cpath d='M210 0 C 175 110, 410 155, 395 270 C 375 390, 130 390, 195 490 C 235 550, 230 580, 210 600'/%3E%3Cpath d='M485 0 C 430 120, 310 165, 395 270 C 485 375, 600 320, 600 290'/%3E%3Cpath d='M0 290 C 65 265, 145 275, 120 295 C 80 330, 190 380, 315 350 C 460 315, 535 450, 485 600'/%3E%3Cpath d='M0 115 C 145 85, 285 180, 215 265 C 145 350, 18 320, 0 290'/%3E%3Cpath d='M600 115 C 495 140, 465 245, 535 280 C 570 298, 590 295, 600 290'/%3E%3Cpath d='M600 490 C 495 445, 435 535, 360 565 C 295 592, 425 600, 485 600'/%3E%3Cpath d='M0 490 C 85 520, 135 565, 75 600'/%3E%3Cpath d='M555 0 C 505 85, 540 135, 600 115'/%3E%3Cpath d='M555 600 C 575 560, 588 525, 600 490'/%3E%3Cpath d='M355 0 C 260 105, 415 160, 485 100 C 540 55, 515 15, 485 0'/%3E%3Cpath d='M355 600 C 310 535, 420 450, 470 500 C 500 530, 420 580, 355 600'/%3E%3C/g%3E%3Cg stroke='%23FFFFFF' stroke-opacity='0.42' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M160 0 C 125 90, 285 140, 225 265 C 175 370, 290 465, 160 600'/%3E%3Cpath d='M255 340 C 350 280, 510 315, 465 420 C 425 510, 275 495, 255 340 Z'/%3E%3C/g%3E%3C/svg%3E");
     color-scheme: dark;
   }
 
   html {
-    background-color: #1C1C1C;
-    color: #FFFFFF;
+    background-color: var(--ls-wave-base);
+    color: var(--ls-ink);
     scroll-behavior: smooth;
     overflow-x: clip;
   }
@@ -29,19 +56,25 @@
   }
 
   body {
-    @apply antialiased bg-[#1C1C1C] text-white;
+    @apply antialiased;
+    background-color: var(--ls-wave-base);
+    background-image: var(--ls-wave-pattern);
+    background-size: 560px 560px;
+    background-repeat: repeat;
+    background-attachment: fixed;
+    color: var(--ls-ink);
     font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     overflow-x: clip;
+    transition: background-color 0.3s ease, color 0.3s ease;
   }
 
   * {
-    border-color: rgba(255, 255, 255, 0.14);
+    border-color: var(--ls-border);
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Accessible focus indicators */
   :focus-visible {
-    outline: 2px solid #D71920;
+    outline: 2px solid #E53935;
     outline-offset: 2px;
   }
 
@@ -60,28 +93,27 @@
   }
 
   dialog::backdrop {
-    background: rgba(0, 0, 0, 0.78);
+    background: rgba(0, 0, 0, 0.72);
     backdrop-filter: blur(6px);
     overflow: hidden;
     overscroll-behavior: contain;
   }
 
-  /* Scrollbar minimalism */
   ::-webkit-scrollbar {
     width: 5px;
     height: 5px;
   }
 
   ::-webkit-scrollbar-track {
-    background: #1C1C1C;
+    background: var(--ls-wave-base);
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.22);
+    background: var(--ls-border);
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #D71920;
+    background: #E53935;
   }
 
   .ios-slider-scrollbar::-webkit-scrollbar,
@@ -99,11 +131,12 @@
   }
 
   .slider-progress-container {
-    @apply h-[2px] bg-white/15 relative overflow-hidden;
+    @apply h-[2px] relative overflow-hidden;
+    background: var(--ls-border);
   }
 
   .slider-progress-bar {
-    @apply h-full bg-[#D71920] transition-transform duration-300 ease-out;
+    @apply h-full bg-[#E53935] transition-transform duration-300 ease-out;
   }
 
   .visually-hidden {
@@ -120,17 +153,200 @@
 }
 
 @layer components {
+  .ls-wave-bg {
+    background-color: var(--ls-wave-base);
+    background-image: var(--ls-wave-pattern);
+    background-size: 560px 560px;
+    background-repeat: repeat;
+  }
+
+  .ls-wave-header {
+    background-color: var(--ls-surface-solid);
+    background-image: var(--ls-wave-pattern);
+    background-size: 560px 560px;
+    background-repeat: repeat;
+    backdrop-filter: blur(10px);
+  }
+
   .btn-brand {
-    @apply inline-flex items-center justify-center gap-2 bg-[#D71920] text-white px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] rounded-none hover:bg-[#B8141A] active:scale-[0.99] transition-colors duration-200 border border-[#D71920];
+    @apply inline-flex items-center justify-center gap-2 bg-[#E53935] text-white px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] rounded-none hover:bg-[#C62828] active:scale-[0.99] transition-colors duration-200 border border-[#E53935];
   }
 
   .btn-brand-outline {
-    @apply inline-flex items-center justify-center gap-2 bg-[#161616] text-white px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] rounded-none hover:bg-white hover:text-[#1C1C1C] active:scale-[0.99] transition-colors duration-200 border border-white/25;
+    background: var(--ls-surface-solid);
+    color: var(--ls-ink);
+    border: 1px solid var(--ls-border);
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] rounded-none hover:bg-[#141414] hover:text-white active:scale-[0.99] transition-colors duration-200;
+  }
+
+  html[data-theme="crimson"] .btn-brand-outline:hover {
+    background: #FFFFFF;
+    color: #8E0002;
   }
 
   .surface-card {
-    @apply bg-[#161616] border border-white/15 rounded-none;
+    background: var(--ls-surface-solid);
+    border: 1px solid var(--ls-border);
+    @apply rounded-none;
   }
+}
+
+/* Automatic Theme Adaptation across all Storefront Pages & Drawers (never touches /admin) */
+html[data-theme="white"] .ls-storefront :is(
+  [class*="bg-[#1C1C1C]"],
+  [class*="bg-[#161616]"],
+  [class*="bg-[#181818]"],
+  [class*="bg-[#141414]"],
+  [class*="bg-[#151515]"],
+  [class*="bg-[#191919]"],
+  [class*="bg-[#1D1D1D]"],
+  [class*="bg-[#1B1B1B]"],
+  [class*="bg-[#121212]"],
+  [class*="bg-[#1E1E1E]"]
+):not([data-on-photo="true"]):not(.ls-keep-dark):not(.ls-keep-dark *) {
+  background-color: rgba(255, 255, 255, 0.84) !important;
+  background-image: var(--ls-wave-pattern) !important;
+  background-size: 560px 560px !important;
+}
+
+html[data-theme="white"] .ls-storefront :is(
+  [class*="bg-[#161616]/"],
+  [class*="bg-[#181818]/"],
+  [class*="bg-[#1C1C1C]/"],
+  [class*="bg-[#141414]/"]
+):not([data-on-photo="true"]):not(.ls-keep-dark):not(.ls-keep-dark *) {
+  background-color: rgba(255, 255, 255, 0.90) !important;
+  background-image: var(--ls-wave-pattern) !important;
+  background-size: 560px 560px !important;
+}
+
+html[data-theme="white"] .ls-storefront [class*="text-white"]:not([data-on-photo="true"]):not([data-on-photo="true"] *):not(.ls-keep-white):not(.ls-keep-white *):not(.btn-brand):not(.btn-brand *):not([class*="bg-[#D71920]"]):not([class*="bg-[#D71920]"] *):not([class*="bg-[#E53935]"]):not([class*="bg-[#E53935]"] *) {
+  color: #141414 !important;
+}
+
+html[data-theme="white"] .ls-storefront :is(
+  [class*="text-white/7"],
+  [class*="text-white/8"],
+  [class*="text-white/6"]
+):not([data-on-photo="true"]):not([data-on-photo="true"] *):not(.ls-keep-white):not(.ls-keep-white *) {
+  color: rgba(20, 20, 20, 0.72) !important;
+}
+
+html[data-theme="white"] .ls-storefront :is(
+  [class*="text-white/5"],
+  [class*="text-white/4"],
+  [class*="text-white/3"]
+):not([data-on-photo="true"]):not([data-on-photo="true"] *):not(.ls-keep-white):not(.ls-keep-white *) {
+  color: rgba(20, 20, 20, 0.52) !important;
+}
+
+html[data-theme="white"] .ls-storefront [class*="text-white/2"]:not([data-on-photo="true"]):not([data-on-photo="true"] *) {
+  color: rgba(20, 20, 20, 0.25) !important;
+}
+
+html[data-theme="white"] .ls-storefront [class*="border-white"]:not([data-on-photo="true"]):not(.ls-keep-dark) {
+  border-color: rgba(20, 20, 20, 0.14) !important;
+}
+
+html[data-theme="white"] .ls-storefront [class*="divide-white"] > :not([hidden]) ~ :not([hidden]):not([data-on-photo="true"]) {
+  border-color: rgba(20, 20, 20, 0.14) !important;
+}
+
+html[data-theme="white"] .ls-storefront select option {
+  background-color: #ffffff;
+  color: #141414;
+}
+
+html[data-theme="white"] .ls-storefront :is(
+  [class*="hover:bg-[#161616]"],
+  [class*="hover:bg-[#181818]"],
+  [class*="hover:bg-[#1E1E1E]"],
+  [class*="hover:bg-[#222222]"],
+  [class*="hover:bg-[#1C1C1C]"],
+  [class*="hover:bg-[#1B1B1B]"]
+):hover:not([data-on-photo="true"]):not(.ls-keep-dark) {
+  background-color: rgba(20, 20, 20, 0.055) !important;
+}
+
+html[data-theme="white"] .ls-storefront [class*="hover:text-white"]:hover:not([data-on-photo="true"]):not(.ls-keep-dark):not(.btn-brand):not([class*="hover:bg-[#141414]"]):not([class*="bg-[#E53935]"]):not([class*="bg-[#D71920]"]) {
+  color: #000000 !important;
+}
+
+html[data-theme="white"] .ls-storefront .bg-white.text-\[\#1C1C1C\]:not([data-on-photo="true"]):not([data-on-photo="true"] *),
+html[data-theme="white"] .ls-storefront .bg-white.text-\[\#141414\]:not([data-on-photo="true"]):not([data-on-photo="true"] *) {
+  background-color: #141414 !important;
+  border-color: #141414 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="white"] .ls-storefront .bg-white\/5:not([data-on-photo="true"]) {
+  background-color: rgba(20, 20, 20, 0.05) !important;
+}
+
+html[data-theme="white"] .ls-storefront .bg-white\/10:not([data-on-photo="true"]) {
+  background-color: rgba(20, 20, 20, 0.1) !important;
+}
+
+html[data-theme="crimson"] .ls-storefront .bg-white.text-\[\#1C1C1C\]:not([data-on-photo="true"]) {
+  color: #8E0002 !important;
+}
+
+html[data-theme="white"] .ls-storefront input,
+html[data-theme="white"] .ls-storefront textarea,
+html[data-theme="white"] .ls-storefront select {
+  color: #141414;
+}
+
+html[data-theme="white"] .ls-storefront input::placeholder,
+html[data-theme="white"] .ls-storefront textarea::placeholder {
+  color: rgba(20, 20, 20, 0.42);
+}
+
+/* Red Signature Wave Mode: exact deep crimson background + crisp white waves everywhere */
+html[data-theme="crimson"] .ls-storefront :is(
+  [class*="bg-[#1C1C1C]"],
+  [class*="bg-[#161616]"],
+  [class*="bg-[#181818]"],
+  [class*="bg-[#141414]"],
+  [class*="bg-[#151515]"],
+  [class*="bg-[#191919]"],
+  [class*="bg-[#1D1D1D]"],
+  [class*="bg-[#1B1B1B]"],
+  [class*="bg-[#121212]"],
+  [class*="bg-[#1E1E1E]"]
+):not([data-on-photo="true"]):not(.ls-keep-dark):not(.ls-keep-dark *) {
+  background-color: rgba(142, 0, 2, 0.80) !important;
+  background-image: var(--ls-wave-pattern) !important;
+  background-size: 560px 560px !important;
+}
+
+html[data-theme="crimson"] .ls-storefront :is(
+  [class*="bg-[#161616]/"],
+  [class*="bg-[#181818]/"],
+  [class*="bg-[#1C1C1C]/"],
+  [class*="bg-[#141414]/"]
+):not([data-on-photo="true"]):not(.ls-keep-dark):not(.ls-keep-dark *) {
+  background-color: rgba(110, 0, 2, 0.88) !important;
+  background-image: var(--ls-wave-pattern) !important;
+  background-size: 560px 560px !important;
+}
+
+html[data-theme="crimson"] .ls-storefront [class*="border-white"]:not([data-on-photo="true"]) {
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+html[data-theme="crimson"] .ls-storefront [class*="divide-white"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+html[data-theme="crimson"] .ls-storefront select option {
+  background-color: #700002;
+  color: #ffffff;
+}
+
+/* Keep crisp readable slate/white on photo overlays across both themes */
+.ls-storefront [data-on-photo="true"] {
+  color: #ffffff;
 }
 
 /* Navigation Drawer (top-layer native <dialog> scroll-snap swipe) */
@@ -188,9 +404,11 @@
   display: flex;
   flex-direction: column;
   height: 100svh;
-  background: #161616;
-  color: #ffffff;
-  border-right: 1px solid rgba(255, 255, 255, 0.15);
+  background-color: var(--ls-wave-base);
+  background-image: var(--ls-wave-pattern);
+  background-size: 560px 560px;
+  color: var(--ls-ink);
+  border-right: 1px solid var(--ls-border);
   overflow-y: auto;
   scroll-snap-align: start;
   scrollbar-width: none;

@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ArrowUpRight, Eye } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 import { cn } from '../../utils/cn';
 
 const FALLBACK_ITEMS = [
@@ -50,6 +51,7 @@ const FALLBACK_ITEMS = [
 
 export function HeroFallbackShowroom({ items = FALLBACK_ITEMS, onSelectProduct }) {
    const navigate = useNavigate();
+   const { isWhiteMode } = useTheme();
    const [activeIndex, setActiveIndex] = useState(2);
    const trackRef = useRef(null);
 
@@ -157,7 +159,12 @@ export function HeroFallbackShowroom({ items = FALLBACK_ITEMS, onSelectProduct }
                <button
                   type="button"
                   onClick={() => navigate('/products')}
-                  className="px-4 bg-white text-[#1C1C1C] text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1 shrink-0"
+                  className={cn(
+                     "px-4 text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1 shrink-0 transition-colors",
+                     isWhiteMode
+                        ? "ls-keep-dark ls-keep-white bg-[#141414] hover:bg-black text-white"
+                        : "bg-white hover:bg-white/90 text-[#8E0002]"
+                  )}
                >
                   Shop <ArrowUpRight size={13} />
                </button>

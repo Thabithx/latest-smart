@@ -265,19 +265,19 @@ export function ShowroomSection({ products = [] }) {
                         }}
                      />
 
-                     <div className="relative z-10 px-4 sm:px-8 pt-6 flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.2em] text-white/60">
+                     <div data-on-photo="true" className="relative z-10 px-4 sm:px-8 pt-6 flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.2em] text-white/75">
                         <span>Anuradhapura Flagship</span>
                         <span>3 Floors · Live Space</span>
                      </div>
 
-                     <div className="relative z-10 px-4 sm:px-8 pb-24 sm:pb-28 max-w-3xl space-y-5">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#D71920]">
+                     <div data-on-photo="true" className="relative z-10 px-4 sm:px-8 pb-24 sm:pb-28 max-w-3xl space-y-5">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#E53935]">
                            Physical Experience
                         </p>
                         <h2 className="text-2xl sm:text-5xl md:text-6xl font-semibold tracking-tight text-white leading-[1.06]">
-                           Step Inside <BrandMark className="inline-flex" />.
+                           Step Inside <BrandMark bare className="inline-flex" />.
                         </h2>
-                        <p className="text-sm sm:text-base text-white/70 max-w-lg leading-relaxed">
+                        <p className="text-sm sm:text-base text-white/80 max-w-lg leading-relaxed">
                            Walk through our actual showroom floors, inspect racks via interactive hotspots, quick-add featured pieces to your bag, and visit us in person.
                         </p>
 
@@ -293,9 +293,9 @@ export function ShowroomSection({ products = [] }) {
                            <button
                               type="button"
                               onClick={() => jumpToStage('visit')}
-                              className="btn-brand-outline"
+                              className="ls-keep-dark ls-keep-white inline-flex items-center justify-center gap-2 bg-[#141414]/85 text-white px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] hover:bg-white hover:text-[#141414] transition-colors border border-white/30"
                            >
-                              Address & Hours
+                              Address &amp; Hours
                            </button>
                         </div>
                      </div>
@@ -342,20 +342,20 @@ export function ShowroomSection({ products = [] }) {
                               />
 
                               {/* Room Caption Overlay */}
-                              <div className="relative z-10 px-4 sm:px-8 pt-6 flex items-start justify-between gap-4 pointer-events-none">
+                              <div data-on-photo="true" className="relative z-10 px-4 sm:px-8 pt-6 flex items-start justify-between gap-4 pointer-events-none">
                                  <div>
-                                    <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#D71920]">
+                                    <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E53935]">
                                        Floor {floor.code} / Discover Hotspots
                                     </p>
                                     <h3 className="text-xl sm:text-3xl font-bold text-white tracking-tight mt-1">
                                        {floor.title}
                                     </h3>
-                                    <p className="text-xs text-white/60 mt-1 hidden sm:block">
+                                    <p className="text-xs text-white/75 mt-1 hidden sm:block">
                                        {floor.subtitle}
                                     </p>
                                  </div>
 
-                                 <div className="pointer-events-auto flex items-center gap-1 border border-white/15 bg-[#161616]/85">
+                                 <div className="ls-keep-dark ls-keep-white pointer-events-auto flex items-center gap-1 border border-white/25 bg-[#161616]/85">
                                     <button
                                        type="button"
                                        onClick={() => {
@@ -425,11 +425,12 @@ export function ShowroomSection({ products = [] }) {
                                        <AnimatePresence>
                                           {(isHovered || isSelected) && (
                                              <Motion.div
+                                                data-on-photo="true"
                                                 initial={{ opacity: 0, y: 4 }}
                                                 animate={{ opacity: 1, y: 0 }}
                                                 exit={{ opacity: 0, y: 4 }}
                                                 transition={{ duration: 0.16 }}
-                                                className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2 whitespace-nowrap bg-[#161616]/95 border border-white/20 px-3 py-1.5 text-left shadow-xl"
+                                                className="ls-keep-dark ls-keep-white pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2 whitespace-nowrap bg-[#161616]/95 border border-white/25 px-3 py-1.5 text-left shadow-xl"
                                              >
                                                 <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#D71920]">
                                                    {spot.zone}
@@ -449,16 +450,17 @@ export function ShowroomSection({ products = [] }) {
                      <AnimatePresence>
                         {selectedHotspot && (
                            <Motion.aside
+                              data-on-photo="true"
                               initial={{ opacity: 0, x: 24 }}
                               animate={{ opacity: 1, x: 0 }}
                               exit={{ opacity: 0, x: 24 }}
                               transition={{ duration: 0.25, ease: 'easeOut' }}
                               aria-label={`${selectedHotspot.title} preview`}
-                              className="absolute top-20 right-3 sm:right-6 z-30 w-[calc(100%-1.5rem)] sm:w-80 bg-[#161616]/95 backdrop-blur-md border border-white/15 shadow-2xl overflow-hidden"
+                              className="ls-keep-dark ls-keep-white absolute top-20 right-3 sm:right-6 z-30 w-[calc(100%-1.5rem)] sm:w-80 bg-[#141414]/95 backdrop-blur-md border border-white/20 shadow-2xl overflow-hidden text-white"
                            >
-                              <div className="px-4 py-3 border-b border-white/12 flex items-start justify-between gap-2 bg-[#1C1C1C]">
+                              <div className="px-4 py-3 border-b border-white/15 flex items-start justify-between gap-2 bg-[#1B1B1B]">
                                  <div>
-                                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D71920]">
+                                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#E53935]">
                                        {selectedHotspot.zone}
                                     </p>
                                     <h4 className="text-sm font-semibold text-white mt-0.5">
@@ -469,13 +471,13 @@ export function ShowroomSection({ products = [] }) {
                                     type="button"
                                     onClick={() => setSelectedHotspot(null)}
                                     aria-label="Close hotspot preview"
-                                    className="w-7 h-7 border border-white/15 flex items-center justify-center text-white/60 hover:text-white"
+                                    className="w-7 h-7 border border-white/20 flex items-center justify-center text-white/75 hover:text-white"
                                  >
                                     <X size={14} />
                                  </button>
                               </div>
 
-                              <p className="px-4 py-3 text-xs text-white/65 border-b border-white/10 leading-relaxed">
+                              <p className="px-4 py-3 text-xs text-white/75 border-b border-white/10 leading-relaxed">
                                  {selectedHotspot.desc}
                               </p>
 
@@ -491,7 +493,7 @@ export function ShowroomSection({ products = [] }) {
                                              src={img}
                                              alt={item.name}
                                              onError={(e) => { e.currentTarget.src = fallback; }}
-                                             className="w-12 h-16 object-cover bg-[#141414] border border-white/10 shrink-0"
+                                             className="w-12 h-16 object-cover bg-[#141414] border border-white/15 shrink-0"
                                           />
                                           <div className="flex-1 min-w-0">
                                              <p className="text-xs font-medium text-white truncate">{item.name}</p>
@@ -504,15 +506,15 @@ export function ShowroomSection({ products = [] }) {
                                                          setQuickAddedSpotId(item._id);
                                                          setTimeout(() => setQuickAddedSpotId((c) => (c === item._id ? '' : c)), 1600);
                                                       }}
-                                                      className="px-2 py-1 border border-white/15 bg-white text-[#1C1C1C] hover:bg-white/90 text-[10px] font-semibold uppercase tracking-wider inline-flex items-center gap-1 transition-colors"
+                                                      className="px-2 py-1 border border-white/25 bg-white text-[#141414] hover:bg-white/90 text-[10px] font-semibold uppercase tracking-wider inline-flex items-center gap-1 transition-colors"
                                                    >
-                                                      {justAdded ? <><Check size={11} className="text-[#D71920]" /> Added</> : <><ShoppingBag size={11} /> Quick Add</>}
+                                                      {justAdded ? <><Check size={11} className="text-[#E53935]" /> Added</> : <><ShoppingBag size={11} /> Quick Add</>}
                                                    </button>
                                                 )}
                                                 {isRealProduct && (
                                                    <Link
                                                       to={`/products/${item._id}`}
-                                                      className="text-[10px] font-medium uppercase tracking-wider text-white/60 hover:text-white inline-flex items-center gap-0.5"
+                                                      className="text-[10px] font-medium uppercase tracking-wider text-white/75 hover:text-white inline-flex items-center gap-0.5"
                                                    >
                                                       View <ArrowUpRight size={11} />
                                                    </Link>
@@ -563,8 +565,9 @@ export function ShowroomSection({ products = [] }) {
 
                         <button
                            type="button"
+                           data-on-photo="true"
                            onClick={() => setShowMap((prev) => !prev)}
-                           className="absolute top-4 left-4 z-10 px-3.5 py-2 bg-[#161616]/90 border border-white/20 text-[11px] font-semibold uppercase tracking-wider text-white hover:bg-white hover:text-[#1C1C1C] transition-colors"
+                           className="ls-keep-dark ls-keep-white absolute top-4 left-4 z-10 px-3.5 py-2 bg-[#161616]/90 border border-white/25 text-[11px] font-semibold uppercase tracking-wider text-white hover:bg-white hover:text-[#1C1C1C] transition-colors"
                         >
                            {showMap ? 'Show Showroom Photo' : 'Switch to Live Map'}
                         </button>

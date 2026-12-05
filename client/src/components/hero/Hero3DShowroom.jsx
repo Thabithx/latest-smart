@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { buildShowroomGarments } from './HeroGarmentModels';
 import { HeroFallbackShowroom } from './HeroFallbackShowroom';
+import { useTheme } from '../../context/ThemeContext';
 import { cn } from '../../utils/cn';
 
 const GARMENT_SPACES = 3.0;
@@ -27,6 +28,7 @@ function canUseWebGL() {
 
 export default function Hero3DShowroom({ products = [] }) {
    const navigate = useNavigate();
+   const { isWhiteMode } = useTheme();
    const mountRef = useRef(null);
    const containerRef = useRef(null);
 
@@ -171,7 +173,7 @@ export default function Hero3DShowroom({ products = [] }) {
          const h = mount.clientHeight || window.innerHeight;
          isMobileStage = w < 640;
          camera.aspect = w / h;
-         baseCamZ = isMobileStage ? 5.65 : w < 1024 ? 4.30 : 3.85;
+         baseCamZ = isMobileStage ? 4.05 : w < 1024 ? 4.20 : 3.85;
          camera.position.set(0, 0.44, baseCamZ);
          camera.updateProjectionMatrix();
          renderer.setSize(w, h);
@@ -386,10 +388,10 @@ export default function Hero3DShowroom({ products = [] }) {
             const distFromCenter = Math.abs(worldX);
             const isActive = idx === st.activeIdx;
 
-            const activeScale = isMobileStage ? 0.94 : 1.24;
-            const idleBase = isMobileStage ? 0.80 : 1.0;
-            const idleMin = isMobileStage ? 0.68 : 0.82;
-            const idleMax = isMobileStage ? 0.78 : 0.94;
+            const activeScale = isMobileStage ? 1.32 : 1.24;
+            const idleBase = isMobileStage ? 1.04 : 1.0;
+            const idleMin = isMobileStage ? 0.85 : 0.82;
+            const idleMax = isMobileStage ? 0.98 : 0.94;
             const targetScale = isActive ? activeScale : THREE.MathUtils.clamp(idleBase - distFromCenter * 0.05, idleMin, idleMax);
             g.group.scale.setScalar(THREE.MathUtils.lerp(g.group.scale.x, targetScale, 0.12));
             g.group.position.z = 0;
@@ -462,15 +464,16 @@ export default function Hero3DShowroom({ products = [] }) {
       <section
          ref={containerRef}
          aria-label="Interactive 3D Clothing Showroom"
-         className="relative w-full min-h-[54dvh] sm:min-h-[68dvh] md:min-h-[88dvh] bg-[#1C1C1C] overflow-hidden flex flex-col justify-between border-b border-white/12 select-none"
+         className="relative w-full min-h-[60dvh] sm:min-h-[68dvh] md:min-h-[88dvh] ls-wave-bg overflow-hidden flex flex-col justify-between border-b select-none transition-colors duration-300"
       >
-         {/* Soft Seamless Studio Stage Illumination Matching #1C1C1C */}
+         {/* Soft Theme-Adaptive Radial Glow */}
          <div
             aria-hidden="true"
             className="absolute inset-0 pointer-events-none"
             style={{
-               background:
-                  'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.035) 0%, rgba(28,28,28,0) 64%), linear-gradient(to bottom, #181818 0%, #1C1C1C 100%)'
+               background: isWhiteMode
+                  ? 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0.08) 65%)'
+                  : 'radial-gradient(circle at 50% 42%, rgba(168,6,10,0.42) 0%, rgba(105,0,2,0.12) 68%)'
             }}
          />
 
@@ -479,13 +482,18 @@ export default function Hero3DShowroom({ products = [] }) {
             aria-hidden="true"
             className="absolute inset-0 flex items-center justify-center pointer-events-none px-2 sm:px-6 text-center z-0 overflow-hidden"
          >
-            <h1 className="font-black tracking-tighter leading-[0.83] text-white/[0.11] uppercase text-[clamp(2.5rem,13vw,4.5rem)] sm:text-[clamp(3.8rem,15.5vw,14.5rem)] max-w-[11ch]">
-               Own your moment<span className="text-[#D71920]/70">.</span>
+            <h1
+               className={cn(
+                  "font-black tracking-tighter leading-[0.83] uppercase text-[clamp(2.5rem,13vw,4.5rem)] sm:text-[clamp(3.8rem,15.5vw,14.5rem)] max-w-[11ch]",
+                  isWhiteMode ? "text-[#141414]/[0.075]" : "text-white/[0.15]"
+               )}
+            >
+               Make it yours<span className="text-[#E53935]">.</span>
             </h1>
          </div>
 
          {/* Main 3D Stage */}
-         <div className="relative z-10 flex-1 w-full min-h-[245px] sm:min-h-[380px] md:min-h-[480px] flex items-center justify-center pt-1.5 sm:pt-4">
+         <div className="relative z-10 flex-1 w-full min-h-[295px] sm:min-h-[380px] md:min-h-[480px] flex items-center justify-center pt-1.5 sm:pt-4">
             {webglOk ? (
                <div
                   ref={mountRef}
@@ -503,7 +511,7 @@ export default function Hero3DShowroom({ products = [] }) {
                      }
                   }}
                   className={cn(
-                     "w-full h-[33dvh] min-h-[235px] sm:h-[52dvh] sm:min-h-[380px] md:h-[66dvh] md:min-h-[480px] touch-pan-y outline-none",
+                     "w-full h-[43dvh] min-h-[295px] sm:h-[52dvh] sm:min-h-[380px] md:h-[66dvh] md:min-h-[480px] touch-pan-y outline-none",
                      isDraggingUI
                         ? (dragKindUI === 'spin' ? "cursor-ew-resize" : "cursor-grabbing")
                         : "cursor-grab"
@@ -525,7 +533,7 @@ export default function Hero3DShowroom({ products = [] }) {
                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                className="relative z-20 w-full px-3 sm:px-5 pb-3 sm:pb-6 flex flex-col items-center gap-2 sm:gap-3"
             >
-               <div className="flex items-center gap-1 overflow-x-auto max-w-full no-scrollbar border-b border-white/10">
+               <div className="flex items-center gap-1 overflow-x-auto max-w-full no-scrollbar border-b">
                   {showroomCatalog.map((item, idx) => {
                      const isCurrent = idx === activeIndex;
                      return (
@@ -536,7 +544,9 @@ export default function Hero3DShowroom({ products = [] }) {
                            aria-current={isCurrent ? 'true' : undefined}
                            className={cn(
                               "relative px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] whitespace-nowrap transition-colors",
-                              isCurrent ? "text-white" : "text-white/45 hover:text-white/80"
+                              isCurrent
+                                 ? (isWhiteMode ? "text-[#141414]" : "text-white")
+                                 : (isWhiteMode ? "text-[#141414]/45 hover:text-[#141414]/80" : "text-white/60 hover:text-white")
                            )}
                         >
                            {item.category}
@@ -544,7 +554,7 @@ export default function Hero3DShowroom({ products = [] }) {
                               <Motion.span
                                  layoutId="heroRackActiveUnderline"
                                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                                 className="absolute inset-x-3 bottom-0 h-[1.5px] bg-[#D71920]"
+                                 className="absolute inset-x-3 bottom-0 h-[1.5px] bg-[#E53935]"
                               />
                            )}
                         </button>
@@ -552,13 +562,25 @@ export default function Hero3DShowroom({ products = [] }) {
                   })}
                </div>
 
-               {/* Clean Dock: Prev | Piece Info | Add to Fav | View | Next */}
-               <div className="w-full max-w-xl bg-[#181818]/95 backdrop-blur-md border border-white/12 flex items-stretch divide-x divide-white/12">
+               {/* Clean Dock: Prev | Piece Info | View | Shop | Next */}
+               <div
+                  className={cn(
+                     "w-full max-w-xl backdrop-blur-md border flex items-stretch divide-x",
+                     isWhiteMode
+                        ? "bg-white/90 border-black/15 divide-black/10"
+                        : "bg-[#680002]/90 border-white/25 divide-white/20"
+                  )}
+               >
                   <button
                      type="button"
                      onClick={() => stepIndex(-1)}
                      aria-label="Previous garment"
-                     className="w-10 sm:w-12 bg-[#161616] hover:bg-[#222222] text-white/75 hover:text-white flex items-center justify-center shrink-0 transition-colors"
+                     className={cn(
+                        "w-10 sm:w-12 flex items-center justify-center shrink-0 transition-colors",
+                        isWhiteMode
+                           ? "bg-white/60 hover:bg-black/5 text-[#141414]"
+                           : "bg-[#540001]/80 hover:bg-white/10 text-white"
+                     )}
                   >
                      <ChevronLeft size={16} />
                   </button>
@@ -566,18 +588,27 @@ export default function Hero3DShowroom({ products = [] }) {
                   <button
                      type="button"
                      onClick={() => handleNavigateToGarment(activeItem)}
-                     className="flex-1 min-w-0 px-3 sm:px-4 py-2.5 flex items-center gap-3 text-left hover:bg-[#1E1E1E] transition-colors"
+                     className={cn(
+                        "flex-1 min-w-0 px-3 sm:px-4 py-2.5 flex items-center gap-3 text-left transition-colors",
+                        isWhiteMode ? "hover:bg-black/5" : "hover:bg-white/10"
+                     )}
                   >
                      <img
                         src={activeItem.image}
                         alt={activeItem.title}
-                        className="hidden sm:block w-10 h-12 object-cover border border-white/10 shrink-0 bg-[#141414]"
+                        className={cn(
+                           "hidden sm:block w-10 h-12 object-cover border shrink-0",
+                           isWhiteMode ? "border-black/15 bg-black/5" : "border-white/20 bg-black/20"
+                        )}
                      />
                      <div className="min-w-0">
-                        <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D71920]">
+                        <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#E53935]">
                            {activeItem.tag}
                         </span>
-                        <p className="text-xs sm:text-sm font-medium text-white truncate mt-0.5">
+                        <p className={cn(
+                           "text-xs sm:text-sm font-medium truncate mt-0.5",
+                           isWhiteMode ? "text-[#141414]" : "text-white"
+                        )}>
                            {activeItem.title}
                         </p>
                      </div>
@@ -586,7 +617,12 @@ export default function Hero3DShowroom({ products = [] }) {
                   <button
                      type="button"
                      onClick={() => handleNavigateToGarment(activeItem)}
-                     className="px-3 sm:px-4 bg-[#161616] hover:bg-white hover:text-[#1C1C1C] text-white text-[11px] font-semibold uppercase tracking-[0.12em] flex items-center gap-1.5 shrink-0 transition-colors"
+                     className={cn(
+                        "px-3 sm:px-4 text-[11px] font-semibold uppercase tracking-[0.12em] flex items-center gap-1.5 shrink-0 transition-colors",
+                        isWhiteMode
+                           ? "bg-white/75 hover:bg-black/5 text-[#141414]"
+                           : "bg-[#540001]/80 hover:bg-white/10 text-white"
+                     )}
                   >
                      <Eye size={13} />
                      <span>View</span>
@@ -595,7 +631,12 @@ export default function Hero3DShowroom({ products = [] }) {
                   <button
                      type="button"
                      onClick={() => navigate('/products')}
-                     className="px-3.5 sm:px-5 bg-white hover:bg-white/90 text-[#1C1C1C] text-[11px] font-semibold uppercase tracking-[0.14em] flex items-center gap-1 shrink-0 transition-colors"
+                     className={cn(
+                        "px-3.5 sm:px-5 text-[11px] font-semibold uppercase tracking-[0.14em] flex items-center gap-1 shrink-0 transition-colors",
+                        isWhiteMode
+                           ? "ls-keep-dark ls-keep-white bg-[#141414] hover:bg-black text-white"
+                           : "bg-white hover:bg-white/90 text-[#8E0002]"
+                     )}
                   >
                      <span>Shop</span>
                      <ArrowUpRight size={14} />
@@ -605,7 +646,12 @@ export default function Hero3DShowroom({ products = [] }) {
                      type="button"
                      onClick={() => stepIndex(1)}
                      aria-label="Next garment"
-                     className="w-10 sm:w-12 bg-[#161616] hover:bg-[#222222] text-white/75 hover:text-white flex items-center justify-center shrink-0 transition-colors"
+                     className={cn(
+                        "w-10 sm:w-12 flex items-center justify-center shrink-0 transition-colors",
+                        isWhiteMode
+                           ? "bg-white/60 hover:bg-black/5 text-[#141414]"
+                           : "bg-[#540001]/80 hover:bg-white/10 text-white"
+                     )}
                   >
                      <ChevronRight size={16} />
                   </button>

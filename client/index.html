@@ -1,15 +1,25 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="white">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Latest Smart — OWN YOUR MOMENT</title>
+    <title>Latest Smart — Make it yours.</title>
     <meta name="application-name" content="Latest Smart" />
     <meta name="author" content="Latest Smart" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="description" content="Latest Smart — OWN YOUR MOMENT. Contemporary menswear flagship and online store in Anuradhapura, Sri Lanka. Shop tailored shirts, varsity bomber jackets, knit polos, heavyweight tees, and hoodies with island-wide delivery." />
-    <meta name="keywords" content="Latest Smart, latest smart, Latest Smart Anuradhapura, Latest Smart Sri Lanka, OWN YOUR MOMENT, menswear Sri Lanka, online clothing store Sri Lanka, knit polos, varsity jackets, oversized tees, hoodies" />
-    <meta name="theme-color" content="#1C1C1C" />
+    <meta name="description" content="Latest Smart — Make it yours. Contemporary menswear flagship and online store in Anuradhapura, Sri Lanka. Shop tailored shirts, varsity bomber jackets, knit polos, heavyweight tees, and hoodies with island-wide delivery." />
+    <meta name="keywords" content="Latest Smart, latest smart, Latest Smart Anuradhapura, Latest Smart Sri Lanka, Make it yours, menswear Sri Lanka, online clothing store Sri Lanka, knit polos, varsity jackets, oversized tees, hoodies" />
+    <meta name="theme-color" content="#FFFFFF" />
+
+    <!-- Synchronize saved theme before first paint (White Mode default) -->
+    <script>
+      try {
+        var t = localStorage.getItem('ls_theme_mode');
+        if (t === 'crimson' || t === 'white') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    </script>
 
     <!-- Favicons & App Icons -->
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
@@ -21,15 +31,15 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Latest Smart" />
     <meta property="og:locale" content="en_LK" />
-    <meta property="og:title" content="Latest Smart — OWN YOUR MOMENT" />
-    <meta property="og:description" content="Contemporary menswear in Anuradhapura & online across Sri Lanka. Shop tailored shirts, varsity bomber jackets, fine-knit polos, and heavyweight cotton essentials." />
+    <meta property="og:title" content="Latest Smart — Make it yours." />
+    <meta property="og:description" content="Contemporary menswear in Anuradhapura & online across Sri Lanka. Make it yours." />
     <meta property="og:image" content="/og-logo.jpg" />
-    <meta property="og:image:alt" content="Latest Smart LS Logo — OWN YOUR MOMENT" />
+    <meta property="og:image:alt" content="Latest Smart LS Logo — Make it yours." />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Latest Smart — OWN YOUR MOMENT" />
-    <meta name="twitter:description" content="Contemporary menswear flagship in Anuradhapura & online across Sri Lanka. OWN YOUR MOMENT." />
+    <meta name="twitter:title" content="Latest Smart — Make it yours." />
+    <meta name="twitter:description" content="Contemporary menswear flagship in Anuradhapura & online across Sri Lanka. Make it yours." />
     <meta name="twitter:image" content="/og-logo.jpg" />
 
     <!-- Fonts -->
@@ -46,7 +56,7 @@
             "@type": "ClothingStore",
             "name": "Latest Smart",
             "alternateName": ["Latest Smart Flagship", "Latest Smart Anuradhapura", "LS Menswear"],
-            "slogan": "OWN YOUR MOMENT",
+            "slogan": "Make it yours.",
             "description": "Contemporary menswear boutique & online clothing store offering tailored shirts, varsity jackets, fine-knit polos, and heavyweight tees in Anuradhapura and island-wide across Sri Lanka.",
             "image": "/og-logo.jpg",
             "logo": "/icon-512.png",
@@ -75,7 +85,7 @@
           {
             "@type": "WebSite",
             "name": "Latest Smart",
-            "alternateName": "Latest Smart — OWN YOUR MOMENT",
+            "alternateName": "Latest Smart — Make it yours.",
             "potentialAction": {
               "@type": "SearchAction",
               "target": "/products?search={search_term_string}",
@@ -86,7 +96,7 @@
       }
     </script>
   </head>
-  <body class="bg-[#1C1C1C] text-white antialiased">
+  <body class="antialiased">
     <noscript><img height="1" width="1" style="display:none"
       src="https://www.facebook.com/tr?id=1388521279443283&ev=PageView&noscript=1"
     /></noscript>
