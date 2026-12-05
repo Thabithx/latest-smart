@@ -398,10 +398,10 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
    const knitTex = createFabricTexture('knit');
 
    const steelHookMat = new THREE.MeshStandardMaterial({
-      color: 0x181a1f,
-      metalness: 0.70,
-      roughness: 0.36,
-      envMapIntensity: 0.8
+      color: 0xc8ccd4,
+      metalness: 0.90,
+      roughness: 0.22,
+      envMapIntensity: 1.15
    });
 
    const steelZipMat = new THREE.MeshStandardMaterial({

@@ -333,7 +333,7 @@ export function Home() {
                                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                                  />
                                  {count > 0 && (
-                                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#161616]/85 border border-white/15 text-[10px] font-semibold uppercase tracking-wider text-white/85">
+                                    <span data-on-photo="true" className="ls-keep-dark ls-keep-white absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#141414]/85 border border-white/20 text-[10px] font-semibold uppercase tracking-wider text-white">
                                        {count} Pieces
                                     </span>
                                  )}
@@ -357,9 +357,9 @@ export function Home() {
          </section>
 
          {/* 5. HIGHLIGHTED VISITOR NOTES */}
-         <section className="w-full border-t border-white/15 border-b-2 border-b-[#D71920] bg-[#161616] mb-12 sm:mb-16">
+         <section className="w-full border-t border-white/15 border-b-2 border-b-[#E53935] pb-2 sm:pb-4">
             <MotionReveal>
-               <div className="px-4 sm:px-6 py-5 border-b border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#191919]">
+               <div className="px-4 sm:px-6 py-5 border-b border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#191919]/40 backdrop-blur-[2px]">
                   <div className="flex items-center gap-3">
                      <span className="w-8 h-8 border border-white/15 bg-[#161616] flex items-center justify-center text-[#D71920]">
                         <MessageSquareQuote size={16} strokeWidth={1.8} />

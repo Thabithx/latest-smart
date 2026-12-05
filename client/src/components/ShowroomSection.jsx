@@ -229,8 +229,19 @@ export function ShowroomSection({ products = [] }) {
       <section
          id="showroom"
          aria-label="Interactive Physical Showroom"
-         className="relative w-full bg-[#141414] border-t border-white/12 overflow-hidden"
+         className="relative w-full overflow-hidden my-0"
       >
+         {/* Top & bottom subtle gradient seam blends into global wave canvas */}
+         <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 inset-x-0 h-10 z-20"
+            style={{ background: 'linear-gradient(to bottom, var(--ls-wave-base) 0%, transparent 100%)', opacity: 0.48 }}
+         />
+         <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 inset-x-0 h-10 z-20"
+            style={{ background: 'linear-gradient(to top, var(--ls-wave-base) 0%, transparent 100%)', opacity: 0.48 }}
+         />
          {/* Main Interactive Viewport */}
          <div
             onMouseMove={handleMouseMove}

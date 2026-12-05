@@ -200,18 +200,18 @@ export default function Hero3DShowroom({ products = [] }) {
       focusSpot.position.set(0, 3.8, 2.5);
       scene.add(focusSpot);
 
-      // Endless horizontal dark gunmetal-steel hanging rail (clean, no vertical drop bars)
+      // Endless horizontal brushed platinum-silver hanging rail suited to both White & Red modes
       const railGroup = new THREE.Group();
-      const darkRailMat = new THREE.MeshStandardMaterial({
-         color: 0x16171b,
-         metalness: 0.72,
-         roughness: 0.34,
-         envMapIntensity: 0.85
+      const silverRailMat = new THREE.MeshStandardMaterial({
+         color: 0xd4d8e0,
+         metalness: 0.90,
+         roughness: 0.20,
+         envMapIntensity: 1.25
       });
 
       const railBar = new THREE.Mesh(
          new THREE.CylinderGeometry(0.025, 0.025, 180, 24),
-         darkRailMat
+         silverRailMat
       );
       railBar.rotation.z = Math.PI / 2;
       railBar.position.set(0, 1.56, 0);
@@ -464,16 +464,16 @@ export default function Hero3DShowroom({ products = [] }) {
       <section
          ref={containerRef}
          aria-label="Interactive 3D Clothing Showroom"
-         className="relative w-full min-h-[60dvh] sm:min-h-[68dvh] md:min-h-[88dvh] ls-wave-bg overflow-hidden flex flex-col justify-between border-b select-none transition-colors duration-300"
+         className="relative w-full min-h-[60dvh] sm:min-h-[68dvh] md:min-h-[88dvh] bg-transparent overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
       >
-         {/* Soft Theme-Adaptive Radial Glow */}
+         {/* Soft Seam-Free Vignette Blending Smoothly into Page Flow */}
          <div
             aria-hidden="true"
             className="absolute inset-0 pointer-events-none"
             style={{
                background: isWhiteMode
-                  ? 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0.08) 65%)'
-                  : 'radial-gradient(circle at 50% 42%, rgba(168,6,10,0.42) 0%, rgba(105,0,2,0.12) 68%)'
+                  ? 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 68%), linear-gradient(to bottom, transparent 78%, rgba(255,255,255,0.45) 100%)'
+                  : 'radial-gradient(circle at 50% 42%, rgba(168,6,10,0.28) 0%, rgba(142,0,2,0) 68%), linear-gradient(to bottom, transparent 78%, rgba(115,0,2,0.35) 100%)'
             }}
          />
 
