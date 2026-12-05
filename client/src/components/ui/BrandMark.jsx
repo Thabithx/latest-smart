@@ -3,28 +3,31 @@ import { useTheme } from '../../context/ThemeContext';
 import { cn } from '../../utils/cn';
 
 /**
- * Solid red filled 3D faceted prism glyph replacing the single 'A' in LATEST.
+ * Dimensional 3D red crystal prism glyph replacing only the 'A' in LATEST.
+ * Features left illuminated plane, right ruby facet, extruded 3D side bevel, and crisp ridge gleam.
  */
 function RedPrismA() {
    return (
       <svg
          aria-hidden="true"
-         viewBox="0 0 22 22"
-         className="inline-block h-[0.76em] w-auto -mx-[0.01em] shrink-0 align-baseline"
+         viewBox="0 0 26 24"
+         className="inline-block h-[0.78em] w-auto -mx-[0.02em] shrink-0 align-baseline"
          fill="none"
       >
-         {/* Solid bright scarlet left prism face */}
-         <polygon points="1.4,20.2 11.2,1.2 9.4,20.2" fill="#FF4B42" />
-         {/* Solid core crimson right prism face */}
-         <polygon points="11.2,1.2 20.6,20.2 9.4,20.2" fill="#D31919" />
-         {/* Subtle lower pyramidal refraction facet for 3D depth */}
-         <polygon points="1.4,20.2 11.2,13.6 20.6,20.2" fill="#9E0B0B" fillOpacity="0.45" />
-         {/* Crisp specular center ridge and outer bevel */}
+         {/* Soft 3D depth extrusion on right edge */}
+         <polygon points="12.5,1.2 15.2,2.8 24.2,21.5 20.6,21.5" fill="#6D0808" />
+         {/* Lower pyramidal depth shadow plane */}
+         <polygon points="1.8,21.5 12.2,14.8 20.6,21.5" fill="#8C0D0D" />
+         {/* Bright sunlit left prism face */}
+         <polygon points="1.8,21.5 12.5,1.2 10.6,21.5" fill="#FF4B42" />
+         {/* Deep crimson center-right prism face */}
+         <polygon points="12.5,1.2 20.6,21.5 10.6,21.5" fill="#D31919" />
+         {/* Specular center ridge & bevel highlights */}
          <path
-            d="M11.2 1.4 L9.4 20.0 M1.6 20.1 L11.2 1.4 L20.4 20.1"
+            d="M12.5 1.4 L10.6 21.3 M12.5 1.4 L15.1 2.9 M2.0 21.4 L12.5 1.4 L20.4 21.4"
             stroke="#FFFFFF"
-            strokeOpacity="0.42"
-            strokeWidth="0.65"
+            strokeOpacity="0.48"
+            strokeWidth="0.7"
             strokeLinejoin="round"
          />
       </svg>
@@ -35,21 +38,24 @@ export function BrandMark({ className = '', bare = false }) {
    const themeCtx = useTheme();
    const isWhiteMode = themeCtx?.isWhiteMode ?? true;
 
+   const letterColorClass =
+      !bare && isWhiteMode
+         ? 'text-[#B91C1C]'
+         : 'ls-keep-white text-white';
+
    return (
       <span
          style={{ fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', 'Inter', sans-serif" }}
          className={cn(
             'inline-flex items-baseline font-semibold uppercase tracking-[-0.025em] select-none leading-none transition-colors duration-200',
-            !bare && isWhiteMode
-               ? 'ls-keep-dark ls-keep-white bg-[#141414] text-white px-2.5 py-1.5 border border-black/15'
-               : 'ls-keep-white text-white',
+            letterColorClass,
             className
          )}
       >
-         <span className="text-white">L</span>
+         <span>L</span>
          <RedPrismA />
          <span className="sr-only">A</span>
-         <span className="text-white">TEST&nbsp;SMART</span>
+         <span>TEST&nbsp;SMART</span>
       </span>
    );
 }

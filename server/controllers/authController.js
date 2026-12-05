@@ -2,6 +2,8 @@ const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { linkGuestOrders } = require('./orderController');
+const { isDevStore } = require('../config/database');
+const devStore = require('../devStore');
 
 // Generate JWT
 const generateToken = (id) => {
@@ -22,6 +24,19 @@ exports.register = async (req, res) => {
    try {
       const { name, email, password, guestEmail } = req.body;
       const normalizedEmail = (email || '').trim().toLowerCase();
+
+      if (isDevStore()) {
+         const { user, error } = devStore.registerDevUser({ name, email: normalizedEmail, password });
+         if (error) return res.status(400).json({ success: false, message: error });
+         return res.status(201).json({
+            success: true,
+            _id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            token: generateToken(user._id)
+         });
+      }
 
       // Check if user exists (Case-insensitive & Escaped)
       const userExists = await User.findOne({ email: { $regex: new RegExp(`^${escapeRegex(normalizedEmail)}$`, 'i') } });
@@ -70,6 +85,21 @@ exports.login = async (req, res) => {
       const { email, password, guestEmail } = req.body;
       const normalizedEmail = (email || '').trim().toLowerCase();
 
+      if (isDevStore()) {
+         const devUser = devStore.authenticateDevUser(normalizedEmail, password);
+         if (!devUser) {
+            return res.status(401).json({ success: false, message: 'Invalid credentials' });
+         }
+         return res.json({
+            success: true,
+            _id: devUser._id,
+            name: devUser.name,
+            email: devUser.email,
+            role: devUser.role,
+            token: generateToken(devUser._id)
+         });
+      }
+
       // Check for user email (Case-insensitive & Escaped)
       const user = await User.findOne({ email: { $regex: new RegExp(`^${escapeRegex(normalizedEmail)}$`, 'i') } }).select('+password');
 
@@ -103,6 +133,19 @@ exports.login = async (req, res) => {
 // @access  Private
 exports.getProfile = async (req, res) => {
    try {
+      if (isDevStore()) {
+         const devUser = devStore.findDevUserById(req.user.id || req.user._id);
+         if (!devUser) return res.status(404).json({ success: false, message: 'User not found' });
+         return res.json({
+            success: true,
+            _id: devUser._id,
+            name: devUser.name,
+            email: devUser.email,
+            role: devUser.role,
+            shippingAddress: devUser.shippingAddress
+         });
+      }
+
       const user = await User.findById(req.user.id);
       if (user) {
          res.json({
@@ -125,6 +168,20 @@ exports.getProfile = async (req, res) => {
 // @access  Private
 exports.updateProfile = async (req, res) => {
    try {
+      if (isDevStore()) {
+         const updated = devStore.updateDevUserProfile(req.user.id || req.user._id, req.body);
+         if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
+         return res.json({
+            success: true,
+            _id: updated._id,
+            name: updated.name,
+            email: updated.email,
+            role: updated.role,
+            shippingAddress: updated.shippingAddress,
+            token: generateToken(updated._id)
+         });
+      }
+
       const user = await User.findById(req.user.id);
 
       if (user) {

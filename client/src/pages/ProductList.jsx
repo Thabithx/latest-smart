@@ -5,6 +5,7 @@ import { ProductCard } from '../components/ui/ProductCard';
 import Meta from '../components/ui/Meta';
 import { SlidersHorizontal, Search, X, RefreshCw, ChevronDown } from 'lucide-react';
 import api from '../services/api';
+import { getColorHex } from '../utils/colorSwatch';
 import { cn } from '../utils/cn';
 
 export function ProductList() {
@@ -295,40 +296,46 @@ export function ProductList() {
                      className="border-t border-white/12 bg-[#181818] overflow-hidden"
                   >
                      <div className="w-full px-3 sm:px-5 py-4 grid grid-cols-1 sm:grid-cols-3 gap-5">
-                        <div className="space-y-2">
+                        <div className="space-y-2.5">
                            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Color</p>
-                           <div className="flex flex-wrap gap-1">
+                           <div className="flex flex-wrap gap-2">
                               {['all', 'black', 'white', 'charcoal', 'red', 'brown', 'green'].map((c) => (
                                  <button
                                     type="button"
                                     key={c}
                                     onClick={() => setColorFilter(c)}
                                     className={cn(
-                                       "px-2.5 py-1 text-xs font-medium capitalize border transition-colors",
+                                       "px-3.5 min-h-[40px] text-xs font-medium capitalize border transition-colors inline-flex items-center gap-2 rounded-sm",
                                        colorFilter === c
                                           ? "bg-white text-[#1C1C1C] border-white"
-                                          : "bg-[#1C1C1C] text-white/70 border-white/10 hover:border-white/30"
+                                          : "bg-[#1C1C1C] text-white/75 border-white/10 hover:border-white/30"
                                     )}
                                  >
-                                    {c}
+                                    {c !== 'all' && (
+                                       <span
+                                          className="w-3.5 h-3.5 rounded-full border border-black/25 shrink-0"
+                                          style={{ backgroundColor: getColorHex(c) }}
+                                       />
+                                    )}
+                                    <span>{c}</span>
                                  </button>
                               ))}
                            </div>
                         </div>
 
-                        <div className="space-y-2">
+                        <div className="space-y-2.5">
                            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Size</p>
-                           <div className="flex flex-wrap gap-1">
+                           <div className="flex flex-wrap gap-2">
                               {['all', 'S', 'M', 'L', 'XL', '30', '32', '34'].map((s) => (
                                  <button
                                     type="button"
                                     key={s}
                                     onClick={() => setSizeFilter(s)}
                                     className={cn(
-                                       "px-2.5 py-1 text-xs font-medium uppercase border transition-colors",
+                                       "px-3.5 min-h-[40px] text-xs font-medium uppercase border transition-colors rounded-sm",
                                        sizeFilter === s
                                           ? "bg-white text-[#1C1C1C] border-white"
-                                          : "bg-[#1C1C1C] text-white/70 border-white/10 hover:border-white/30"
+                                          : "bg-[#1C1C1C] text-white/75 border-white/10 hover:border-white/30"
                                     )}
                                  >
                                     {s}

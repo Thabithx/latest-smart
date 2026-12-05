@@ -213,19 +213,44 @@ export function ProductDetail() {
                            <img
                               src={img}
                               alt={`${product.name} view ${index + 1}`}
+                              decoding="async"
+                              sizes="(max-width: 1024px) 100vw, 58vw"
                               onError={(e) => { e.currentTarget.src = fallbackImg; }}
-                              className="w-full h-full object-cover"
+                              className="w-full h-full object-cover object-top"
                            />
                         </div>
                      ))}
                   </div>
 
+                  {productImages.length > 1 && (
+                     <div data-on-photo="true" className="lg:hidden ls-keep-dark ls-keep-white absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 px-3 py-1.5 bg-[#141414]/80 border border-white/15 backdrop-blur-sm">
+                        <div className="flex items-center gap-1.5">
+                           {productImages.map((_, dotIdx) => (
+                              <button
+                                 key={dotIdx}
+                                 type="button"
+                                 aria-label={`Show image ${dotIdx + 1}`}
+                                 onClick={() => scrollToImage(dotIdx)}
+                                 className={cn(
+                                    "h-1.5 rounded-full transition-all",
+                                    activeImageIndex === dotIdx ? "w-5 bg-[#E53935]" : "w-1.5 bg-white/45"
+                                 )}
+                              />
+                           ))}
+                        </div>
+                        <span className="text-[10px] font-semibold text-white/85 tabular-nums pl-1 border-l border-white/15">
+                           {activeImageIndex + 1}/{productImages.length}
+                        </span>
+                     </div>
+                  )}
+
                   <div className="hidden lg:block aspect-[3/4]">
                      <img
                         src={productImages[activeImageIndex] || productImages[0]}
                         alt={product.name}
+                        decoding="async"
                         onError={(e) => { e.currentTarget.src = fallbackImg; }}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover object-top"
                      />
                   </div>
                </div>
@@ -307,29 +332,32 @@ export function ProductDetail() {
                      <div className="space-y-3 pt-5 border-t border-white/15">
                         <div className="flex justify-between items-center text-xs">
                            <span className="font-bold uppercase tracking-wider text-white">Color</span>
-                           <span className="text-white/60">{selectedColor}</span>
+                           <span className="font-medium text-white/65">{selectedColor}</span>
                         </div>
-                        <div className="flex flex-wrap gap-2">
-                           {product.colors.map((color) => (
-                              <button
-                                 type="button"
-                                 key={color}
-                                 onClick={() => setSelectedColor(color)}
-                                 aria-pressed={selectedColor === color}
-                                 className={cn(
-                                    "flex items-center gap-2 px-3.5 min-h-[42px] border text-xs font-semibold transition-colors",
-                                    selectedColor === color
-                                       ? "border-[#D71920] bg-[#161616] text-white"
-                                       : "border-white/15 bg-[#161616] text-white/70 hover:border-white/40"
-                                 )}
-                              >
-                                 <span
-                                    className="w-3.5 h-3.5 border border-white/30"
-                                    style={{ backgroundColor: getColorHex(color) }}
-                                 />
-                                 {color}
-                              </button>
-                           ))}
+                        <div className="flex flex-wrap gap-2.5">
+                           {product.colors.map((color) => {
+                              const active = selectedColor === color;
+                              return (
+                                 <button
+                                    type="button"
+                                    key={color}
+                                    onClick={() => setSelectedColor(color)}
+                                    aria-pressed={active}
+                                    className={cn(
+                                       "flex items-center gap-2.5 px-4 min-h-[48px] border text-xs font-semibold transition-all rounded-sm",
+                                       active
+                                          ? "border-[#E53935] bg-[#161616] text-white ring-1 ring-[#E53935]"
+                                          : "border-white/15 bg-[#161616] text-white/75 hover:border-white/40"
+                                    )}
+                                 >
+                                    <span
+                                       className="w-4 h-4 rounded-full border border-black/25 shrink-0"
+                                       style={{ backgroundColor: getColorHex(color) }}
+                                    />
+                                    <span>{color}</span>
+                                 </button>
+                              );
+                           })}
                         </div>
                      </div>
                   )}

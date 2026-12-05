@@ -1263,6 +1263,68 @@ function deleteProductReview(productId, reviewId) {
    return prod.reviews;
 }
 
+const devAuthUsers = [
+   {
+      _id: 'dev-admin-1',
+      name: 'Latest Smart Admin',
+      email: 'admin@luzzio.com',
+      password: 'password123',
+      role: 'admin',
+      shippingAddress: {
+         address: 'New Bus Stand, Near BOC Bank',
+         city: 'Anuradhapura',
+         postalCode: '50000',
+         phone: '0764800541'
+      }
+   }
+];
+
+function authenticateDevUser(email, password) {
+   const normalized = String(email || '').trim().toLowerCase();
+   const found = devAuthUsers.find((u) => u.email.toLowerCase() === normalized);
+   if (found && found.password === password) return found;
+   return null;
+}
+
+function registerDevUser({ name, email, password }) {
+   const normalized = String(email || '').trim().toLowerCase();
+   if (!normalized || !password) return { error: 'Email and password are required' };
+   if (devAuthUsers.some((u) => u.email.toLowerCase() === normalized)) {
+      return { error: 'User already exists' };
+   }
+   const created = {
+      _id: `dev-user-${Date.now()}`,
+      name: name || 'Customer',
+      email: normalized,
+      password,
+      role: 'user',
+      shippingAddress: { address: '', city: '', postalCode: '', phone: '' }
+   };
+   devAuthUsers.push(created);
+   devCustomers.unshift({
+      _id: created._id,
+      name: created.name,
+      email: created.email,
+      city: '',
+      createdAt: new Date().toISOString()
+   });
+   return { user: created };
+}
+
+function findDevUserById(id) {
+   return devAuthUsers.find((u) => u._id === id) || null;
+}
+
+function updateDevUserProfile(id, payload = {}) {
+   const user = devAuthUsers.find((u) => u._id === id);
+   if (!user) return null;
+   if (payload.name) user.name = payload.name;
+   if (payload.shippingAddress) {
+      user.shippingAddress = { ...user.shippingAddress, ...payload.shippingAddress };
+   }
+   return user;
+}
+
 module.exports = {
    getCategories,
    createCategory,
@@ -1305,5 +1367,9 @@ module.exports = {
    updateContactStatus,
    deleteContactMessage,
    addProductReview,
-   deleteProductReview
+   deleteProductReview,
+   authenticateDevUser,
+   registerDevUser,
+   findDevUserById,
+   updateDevUserProfile
 };

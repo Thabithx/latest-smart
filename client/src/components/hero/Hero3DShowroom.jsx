@@ -14,7 +14,7 @@ import { HeroFallbackShowroom } from './HeroFallbackShowroom';
 import { useTheme } from '../../context/ThemeContext';
 import { cn } from '../../utils/cn';
 
-const GARMENT_SPACES = 3.0;
+const GARMENT_SPACES = 2.15;
 const DEFAULT_INDEX = 2; // Let With The Flow 3D Tank center stage
 
 function canUseWebGL() {
@@ -173,7 +173,7 @@ export default function Hero3DShowroom({ products = [] }) {
          const h = mount.clientHeight || window.innerHeight;
          isMobileStage = w < 640;
          camera.aspect = w / h;
-         baseCamZ = isMobileStage ? 4.05 : w < 1024 ? 4.20 : 3.85;
+         baseCamZ = isMobileStage ? 4.65 : w < 1024 ? 4.45 : 4.25;
          camera.position.set(0, 0.44, baseCamZ);
          camera.updateProjectionMatrix();
          renderer.setSize(w, h);
@@ -388,10 +388,10 @@ export default function Hero3DShowroom({ products = [] }) {
             const distFromCenter = Math.abs(worldX);
             const isActive = idx === st.activeIdx;
 
-            const activeScale = isMobileStage ? 1.32 : 1.24;
-            const idleBase = isMobileStage ? 1.04 : 1.0;
-            const idleMin = isMobileStage ? 0.85 : 0.82;
-            const idleMax = isMobileStage ? 0.98 : 0.94;
+            const activeScale = isMobileStage ? 1.05 : 1.02;
+            const idleBase = isMobileStage ? 0.86 : 0.84;
+            const idleMin = 0.72;
+            const idleMax = 0.82;
             const targetScale = isActive ? activeScale : THREE.MathUtils.clamp(idleBase - distFromCenter * 0.05, idleMin, idleMax);
             g.group.scale.setScalar(THREE.MathUtils.lerp(g.group.scale.x, targetScale, 0.12));
             g.group.position.z = 0;
@@ -473,7 +473,7 @@ export default function Hero3DShowroom({ products = [] }) {
             style={{
                background: isWhiteMode
                   ? 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 68%), linear-gradient(to bottom, transparent 78%, rgba(255,255,255,0.45) 100%)'
-                  : 'radial-gradient(circle at 50% 42%, rgba(168,6,10,0.28) 0%, rgba(142,0,2,0) 68%), linear-gradient(to bottom, transparent 78%, rgba(115,0,2,0.35) 100%)'
+                  : 'radial-gradient(circle at 50% 42%, rgba(75,2,4,0.22) 0%, rgba(78,0,2,0) 68%), linear-gradient(to bottom, transparent 78%, rgba(48,0,2,0.34) 100%)'
             }}
          />
 
@@ -568,7 +568,7 @@ export default function Hero3DShowroom({ products = [] }) {
                      "w-full max-w-xl backdrop-blur-md border flex items-stretch divide-x",
                      isWhiteMode
                         ? "bg-white/90 border-black/15 divide-black/10"
-                        : "bg-[#680002]/90 border-white/25 divide-white/20"
+                        : "bg-[#380002]/90 border-white/20 divide-white/15"
                   )}
                >
                   <button
@@ -579,7 +579,7 @@ export default function Hero3DShowroom({ products = [] }) {
                         "w-10 sm:w-12 flex items-center justify-center shrink-0 transition-colors",
                         isWhiteMode
                            ? "bg-white/60 hover:bg-black/5 text-[#141414]"
-                           : "bg-[#540001]/80 hover:bg-white/10 text-white"
+                           : "bg-[#2C0001]/85 hover:bg-white/10 text-white"
                      )}
                   >
                      <ChevronLeft size={16} />
@@ -597,7 +597,7 @@ export default function Hero3DShowroom({ products = [] }) {
                         src={activeItem.image}
                         alt={activeItem.title}
                         className={cn(
-                           "hidden sm:block w-10 h-12 object-cover border shrink-0",
+                           "hidden sm:block w-10 h-12 object-cover object-top border shrink-0",
                            isWhiteMode ? "border-black/15 bg-black/5" : "border-white/20 bg-black/20"
                         )}
                      />
@@ -621,7 +621,7 @@ export default function Hero3DShowroom({ products = [] }) {
                         "px-3 sm:px-4 text-[11px] font-semibold uppercase tracking-[0.12em] flex items-center gap-1.5 shrink-0 transition-colors",
                         isWhiteMode
                            ? "bg-white/75 hover:bg-black/5 text-[#141414]"
-                           : "bg-[#540001]/80 hover:bg-white/10 text-white"
+                           : "bg-[#2C0001]/85 hover:bg-white/10 text-white"
                      )}
                   >
                      <Eye size={13} />
@@ -635,7 +635,7 @@ export default function Hero3DShowroom({ products = [] }) {
                         "px-3.5 sm:px-5 text-[11px] font-semibold uppercase tracking-[0.14em] flex items-center gap-1 shrink-0 transition-colors",
                         isWhiteMode
                            ? "ls-keep-dark ls-keep-white bg-[#141414] hover:bg-black text-white"
-                           : "bg-white hover:bg-white/90 text-[#8E0002]"
+                           : "bg-white hover:bg-white/90 text-[#4E0002]"
                      )}
                   >
                      <span>Shop</span>
@@ -650,7 +650,7 @@ export default function Hero3DShowroom({ products = [] }) {
                         "w-10 sm:w-12 flex items-center justify-center shrink-0 transition-colors",
                         isWhiteMode
                            ? "bg-white/60 hover:bg-black/5 text-[#141414]"
-                           : "bg-[#540001]/80 hover:bg-white/10 text-white"
+                           : "bg-[#2C0001]/85 hover:bg-white/10 text-white"
                      )}
                   >
                      <ChevronRight size={16} />

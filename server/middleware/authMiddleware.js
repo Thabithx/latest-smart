@@ -1,5 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { isDevStore } = require('../config/database');
+const devStore = require('../devStore');
 
 const protect = async (req, res, next) => {
    let token;
@@ -14,6 +16,13 @@ const protect = async (req, res, next) => {
 
          // Verify token
          const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+         if (isDevStore()) {
+            const devUser = devStore.findDevUserById(decoded.id);
+            if (!devUser) throw new Error('User not found');
+            req.user = { ...devUser, id: devUser._id };
+            return next();
+         }
 
          // Get user from the token
          req.user = await User.findById(decoded.id).select('-password');
@@ -66,7 +75,12 @@ const optionalProtect = async (req, res, next) => {
       try {
          token = req.headers.authorization.split(' ')[1];
          const decoded = jwt.verify(token, process.env.JWT_SECRET);
-         req.user = await User.findById(decoded.id).select('-password');
+         if (isDevStore()) {
+            const devUser = devStore.findDevUserById(decoded.id);
+            if (devUser) req.user = { ...devUser, id: devUser._id };
+         } else {
+            req.user = await User.findById(decoded.id).select('-password');
+         }
       } catch (error) {
          console.error('Optional auth error:', error);
       }
