@@ -162,7 +162,8 @@ export function Checkout() {
    };
 
    const handleInputChange = (e) => {
-      setFormData({ ...formData, [e.target.name]: e.target.value });
+      const { name, value } = e.target;
+      setFormData((prev) => ({ ...prev, [name]: value }));
    };
 
    const handleSubmit = async (e) => {
@@ -176,6 +177,7 @@ export function Checkout() {
 
       if (!formData.city) {
          setErrorMsg('Please select your delivery city / area.');
+         document.getElementById('checkout-city')?.focus();
          return;
       }
 
@@ -336,7 +338,7 @@ export function Checkout() {
          <Meta title="Secure Checkout" description="Complete your purchase securely at Latest Smart." />
 
          <div className="max-w-7xl mx-auto">
-            <div className="ls-thick-border flex flex-wrap items-center justify-between gap-4 pb-6 mb-8 border-0 border-b-2">
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-8 border-b border-white/15">
                <Link to="/cart" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/60 hover:text-white">
                   <ChevronLeft size={15} /> Back to Bag
                </Link>
@@ -348,7 +350,7 @@ export function Checkout() {
             </div>
 
             {sandboxPrompt && (
-               <div className="mb-6 p-5 bg-[#161616] border-2 border-[#D71920] space-y-3">
+               <div className="mb-6 p-5 bg-[#161616] border border-[#D71920] space-y-3">
                   <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#D71920]">
                      Local Development Sandbox ({sandboxPrompt.provider})
                   </p>
@@ -390,7 +392,7 @@ export function Checkout() {
                   type="button"
                   onClick={() => setShowMobileSummary(!showMobileSummary)}
                   aria-expanded={showMobileSummary}
-                  className="ls-thick-border w-full p-4 bg-[#161616] border-2 border-white/25 flex justify-between items-center"
+                  className="w-full p-4 bg-[#161616] border border-white/20 flex justify-between items-center"
                >
                   <span className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
                      {showMobileSummary ? 'Hide Order Summary' : 'Show Order Summary'}
@@ -400,13 +402,13 @@ export function Checkout() {
                </button>
 
                {showMobileSummary && (
-                  <div className="ls-thick-border mt-3 p-4 bg-[#161616] border-2 border-white/25 space-y-4">
+                  <div className="mt-3 p-4 bg-[#161616] border border-white/15 space-y-4">
                      {validCart.map((item, idx) => (
                         <div key={idx} className="flex gap-3 items-center">
                            <img
                               src={item.product.images?.[0] || getProductFallbackImage(item.product)}
                               alt=""
-                              className="ls-thick-border w-12 h-16 object-cover border-2 border-white/25"
+                              className="w-12 h-16 object-cover border border-white/15"
                            />
                            <div className="flex-1 min-w-0 text-xs">
                               <p className="font-bold text-white truncate">{item.product.name} × {item.quantity}</p>
@@ -424,12 +426,12 @@ export function Checkout() {
             <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
                <div className="lg:col-span-7 space-y-6">
                   {errorMsg && (
-                     <div role="alert" className="p-4 bg-[#D71920]/15 border-2 border-[#D71920] text-sm font-semibold text-white">
+                     <div role="alert" className="p-4 bg-[#D71920]/15 border border-[#D71920] text-sm font-semibold text-white">
                         {errorMsg}
                      </div>
                   )}
 
-                  <section className="ls-thick-border bg-[#161616] border-2 border-white/25 p-5 sm:p-6 space-y-5">
+                  <section className="bg-[#161616] border border-white/15 p-5 sm:p-6 space-y-5">
                      <div className="flex items-center gap-3">
                         <span className="w-6 h-6 bg-[#D71920] text-white text-xs font-extrabold flex items-center justify-center">1</span>
                         <h2 className="text-base font-extrabold tracking-tight">Contact Details</h2>
@@ -447,7 +449,7 @@ export function Checkout() {
                      />
                   </section>
 
-                  <section className="ls-thick-border bg-[#161616] border-2 border-white/25 p-5 sm:p-6 space-y-5">
+                  <section className="relative z-20 bg-[#161616] border border-white/15 p-5 sm:p-6 space-y-5">
                      <div className="flex items-center gap-3">
                         <span className="w-6 h-6 bg-[#D71920] text-white text-xs font-extrabold flex items-center justify-center">2</span>
                         <h2 className="text-base font-extrabold tracking-tight">Delivery Address</h2>
@@ -523,7 +525,7 @@ export function Checkout() {
                      </div>
                   </section>
 
-                  <section className="ls-thick-border bg-[#161616] border-2 border-white/25 p-5 sm:p-6 space-y-5">
+                  <section className="bg-[#161616] border border-white/15 p-5 sm:p-6 space-y-5">
                      <div className="flex items-center gap-3">
                         <span className="w-6 h-6 bg-[#D71920] text-white text-xs font-extrabold flex items-center justify-center">3</span>
                         <div>
@@ -553,15 +555,15 @@ export function Checkout() {
                                  onClick={() => setPaymentMethod(method.id)}
                                  aria-pressed={selected}
                                  className={cn(
-                                    "w-full text-left p-4 border-2 transition-colors flex items-start gap-3.5",
+                                    "w-full text-left p-4 border transition-colors flex items-start gap-3.5",
                                     selected
-                                       ? "!border-[#D71920] bg-[#1C1C1C]"
-                                       : "ls-thick-border bg-[#121212] hover:border-white/50"
+                                       ? "border-[#D71920] bg-[#1C1C1C]"
+                                       : "border-white/15 bg-[#121212] hover:border-white/35"
                                  )}
                               >
                                  <span className={cn(
-                                    "w-4 h-4 border-2 mt-0.5 flex items-center justify-center shrink-0",
-                                    selected ? "!border-[#D71920]" : "ls-thick-border"
+                                    "w-4 h-4 border mt-0.5 flex items-center justify-center shrink-0",
+                                    selected ? "border-[#D71920]" : "border-white/30"
                                  )}>
                                     {selected && <span className="w-2 h-2 bg-[#D71920]" />}
                                  </span>
@@ -578,22 +580,22 @@ export function Checkout() {
                   <button
                      type="submit"
                      disabled={loading}
-                     className="btn-brand w-full min-h-[56px] text-sm border-2"
+                     className="btn-brand w-full min-h-[56px] text-sm"
                   >
                      {loading ? 'Processing Order...' : `Pay Now · LKR ${totalPrice.toLocaleString()}`}
                   </button>
                </div>
 
                <div className="lg:col-span-5">
-                  <div className="ls-thick-border bg-[#161616] border-2 border-white/25 p-6 space-y-6 lg:sticky lg:top-24">
+                  <div className="bg-[#161616] border border-white/15 p-6 space-y-6 lg:sticky lg:top-24">
                      <h2 className="text-sm font-extrabold uppercase tracking-[0.16em] text-white">Order Summary</h2>
 
-                     <div className="ls-thick-divide space-y-4 max-h-[42vh] overflow-y-auto pr-1 divide-y-2 divide-white/20">
+                     <div className="space-y-4 max-h-[42vh] overflow-y-auto pr-1 divide-y divide-white/10">
                         {validCart.map((item, idx) => {
                            const unitPrice = item.product.salePrice > 0 ? item.product.salePrice : item.product.price;
                            return (
                               <div key={idx} className="pt-4 first:pt-0 flex gap-4 items-center">
-                                 <div className="ls-thick-border w-16 aspect-[3/4] bg-[#1C1C1C] border-2 border-white/25 overflow-hidden shrink-0">
+                                 <div className="w-16 aspect-[3/4] bg-[#1C1C1C] border border-white/15 overflow-hidden shrink-0">
                                     <img
                                        src={item.product.images?.[0] || getProductFallbackImage(item.product)}
                                        alt={item.product.name}
@@ -614,23 +616,23 @@ export function Checkout() {
                         })}
                      </div>
 
-                     <div className="ls-thick-border border-0 border-t-2 pt-4 space-y-2">
+                     <div className="pt-4 border-t border-white/15 space-y-2">
                         <div className="flex gap-2">
                            <input
                               type="text"
                               value={promoInput}
                               onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                               placeholder="Promo / Gift code"
-                              className="ls-thick-border ls-opaque-surface flex-1 h-10 px-3 bg-[#161616] border-2 text-xs text-white placeholder:text-white/40 outline-none focus:!border-[#D71920]"
+                              className="flex-1 h-10 px-3 bg-[#1C1C1C] border border-white/15 text-xs text-white placeholder:text-white/40 outline-none focus:border-[#D71920]"
                            />
-                           <button type="button" onClick={applyPromoCode} className="ls-thick-border px-4 h-10 border-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#D71920] hover:text-white transition-colors">
+                           <button type="button" onClick={applyPromoCode} className="px-4 h-10 border border-white/25 text-xs font-bold uppercase tracking-wider text-white hover:bg-white hover:text-black transition-colors">
                               Apply
                            </button>
                         </div>
                         {promoMsg && <p className={`text-[11px] font-medium ${appliedPromo ? 'text-emerald-400' : 'text-rose-400'}`}>{promoMsg}</p>}
                      </div>
 
-                     <div className="ls-thick-border border-0 border-t-2 space-y-3 pt-4 text-sm">
+                     <div className="space-y-3 pt-4 border-t border-white/15 text-sm">
                         <div className="flex justify-between text-white/65">
                            <span>Subtotal</span>
                            <span className="font-semibold text-white">LKR {subtotal.toLocaleString()}</span>
@@ -647,7 +649,7 @@ export function Checkout() {
                               {shippingPrice === 0 ? 'FREE' : `LKR ${shippingPrice.toLocaleString()}`}
                            </span>
                         </div>
-                        <div className="ls-thick-border border-0 border-t-2 pt-4 flex justify-between items-baseline">
+                        <div className="border-t border-white/15 pt-4 flex justify-between items-baseline">
                            <span className="font-bold text-white">Total Due</span>
                            <span className="text-2xl font-black text-white tabular-nums">LKR {totalPrice.toLocaleString()}</span>
                         </div>

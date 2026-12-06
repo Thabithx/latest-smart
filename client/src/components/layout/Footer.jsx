@@ -9,7 +9,7 @@ const FooterSection = ({ title, children, id, activeSection, toggleSection }) =>
    const isOpen = activeSection === id;
 
    return (
-      <div className="ls-thick-divide border-b-2 border-white/25 lg:border-b-0 lg:border-r-2 last:border-r-0">
+      <div className="border-b border-white/10 lg:border-b-0 lg:border-r last:border-r-0 border-white/10">
          <button
             type="button"
             onClick={() => toggleSection(id)}
@@ -66,10 +66,10 @@ export function Footer() {
          whileInView={{ opacity: 1, y: 0 }}
          viewport={{ once: true, amount: 0.08 }}
          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-         className="ls-thick-border border-0 border-t-2 bg-[#161616] text-white"
+         className="bg-[#161616] text-white border-t border-white/10"
       >
          <div className="max-w-7xl mx-auto">
-            <div className="ls-thick-divide grid grid-cols-1 lg:grid-cols-5 border-x-0 xl:border-x-2 border-white/25">
+            <div className="grid grid-cols-1 lg:grid-cols-5">
                <FooterSection
                   title="Showroom Care"
                   id="services"
@@ -134,7 +134,7 @@ export function Footer() {
                      <p className="text-xs text-white/55">
                         Early access to new drops and store exclusives.
                      </p>
-                     <div className="ls-thick-border flex border-2 border-white/25 bg-[#1C1C1C] focus-within:!border-[#D71920]">
+                     <div className="flex border border-white/20 bg-[#1C1C1C] focus-within:border-[#D71920]">
                         <label htmlFor="footer-newsletter-email" className="visually-hidden">Email address</label>
                         <input
                            id="footer-newsletter-email"
@@ -193,7 +193,7 @@ export function Footer() {
                </FooterSection>
             </div>
 
-            <div className="ls-thick-border border-0 border-t-2 px-5 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
+            <div className="px-5 py-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
                <div className="flex items-center gap-3">
                   <BrandMark className="text-base sm:text-sm" />
                   <span>© {new Date().getFullYear()} All rights reserved.</span>
@@ -203,7 +203,7 @@ export function Footer() {
          </div>
 
          {/* Bottom-most Direct Contact & Showroom Address Bar */}
-         <div className="ls-thick-border border-0 border-t-2 w-full bg-[#121212] px-4 sm:px-8 py-4">
+         <div className="w-full bg-[#121212] border-t border-white/12 px-4 sm:px-8 py-4">
             <div className="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-[11px] text-white/70">
                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                   <a

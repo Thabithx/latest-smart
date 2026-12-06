@@ -7,7 +7,7 @@ export function Input({ className, label, id, ...props }) {
          id={id}
          className={twMerge(
             clsx(
-               'ls-thick-border ls-opaque-surface flex min-h-[48px] w-full rounded-none border-2 border-white/25 bg-[#161616] px-4 py-3 text-base md:text-sm font-medium text-white transition-colors file:border-0 file:bg-transparent file:text-xs file:font-semibold placeholder:text-white/35 focus-visible:outline-none focus-visible:!border-[#D71920] disabled:cursor-not-allowed disabled:opacity-50',
+               'flex min-h-[48px] w-full rounded-none border border-white/20 bg-[#1C1C1C] px-4 py-3 text-base md:text-sm font-medium text-white transition-colors file:border-0 file:bg-transparent file:text-xs file:font-semibold placeholder:text-white/35 focus-visible:outline-none focus-visible:border-[#D71920] focus-visible:ring-1 focus-visible:ring-[#D71920] disabled:cursor-not-allowed disabled:opacity-50',
                className
             )
          )}

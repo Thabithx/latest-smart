@@ -5,6 +5,8 @@ import Meta from '../components/ui/Meta';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Input } from '../components/ui/Input';
+import { SearchableSelect } from '../components/ui/SearchableSelect';
+import { SRI_LANKA_LOCATIONS } from '../constants/sl-locations';
 
 const OrderDetailsModal = ({ isOpen, onClose, order, user }) => {
    const dialogRef = useRef(null);
@@ -370,18 +372,31 @@ export function Profile() {
                            value={editData.shippingAddress.address}
                            onChange={(e) => setEditData({ ...editData, shippingAddress: { ...editData.shippingAddress, address: e.target.value } })}
                         />
-                        <div className="grid grid-cols-2 gap-4">
-                           <Input
-                              id="prof-city"
-                              label="City"
-                              value={editData.shippingAddress.city}
-                              onChange={(e) => setEditData({ ...editData, shippingAddress: { ...editData.shippingAddress, city: e.target.value } })}
-                           />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                           <div className="space-y-2">
+                              <label htmlFor="prof-city" className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">
+                                 City
+                              </label>
+                              <SearchableSelect
+                                 id="prof-city"
+                                 name="city"
+                                 placeholder="Select City / Area"
+                                 options={SRI_LANKA_LOCATIONS}
+                                 value={editData.shippingAddress.city}
+                                 onChange={(e) => setEditData((prev) => ({
+                                    ...prev,
+                                    shippingAddress: { ...prev.shippingAddress, city: e.target.value }
+                                 }))}
+                              />
+                           </div>
                            <Input
                               id="prof-phone"
                               label="Phone"
                               value={editData.shippingAddress.phone}
-                              onChange={(e) => setEditData({ ...editData, shippingAddress: { ...editData.shippingAddress, phone: e.target.value } })}
+                              onChange={(e) => setEditData((prev) => ({
+                                 ...prev,
+                                 shippingAddress: { ...prev.shippingAddress, phone: e.target.value }
+                              }))}
                            />
                         </div>
                         <button type="submit" disabled={updating} className="btn-brand w-full">
