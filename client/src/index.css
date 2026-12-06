@@ -229,7 +229,7 @@ html[data-theme="white"] .ls-storefront :is(
   [class*="bg-[#1B1B1B]"],
   [class*="bg-[#121212]"],
   [class*="bg-[#1E1E1E]"]
-):not([data-on-photo="true"]):not(.ls-keep-dark):not(.ls-keep-dark *):not(dialog) {
+):not([data-on-photo="true"]):not(.ls-keep-dark):not(.ls-keep-dark *):not(.ls-opaque-surface):not(.ls-opaque-surface *):not(dialog) {
   background-color: rgba(255, 255, 255, 0.42) !important;
   background-image: none !important;
 }
@@ -239,9 +239,39 @@ html[data-theme="white"] .ls-storefront :is(
   [class*="bg-[#181818]/"],
   [class*="bg-[#1C1C1C]/"],
   [class*="bg-[#141414]/"]
-):not([data-on-photo="true"]):not(.ls-keep-dark):not(.ls-keep-dark *):not(dialog) {
+):not([data-on-photo="true"]):not(.ls-keep-dark):not(.ls-keep-dark *):not(.ls-opaque-surface):not(.ls-opaque-surface *):not(dialog) {
   background-color: rgba(255, 255, 255, 0.56) !important;
   background-image: none !important;
+}
+
+/* Fully Solid Opaque Controls (City Selector, Dropdown Menus) */
+.ls-opaque-surface {
+  background-color: #161616 !important;
+  opacity: 1 !important;
+}
+
+html[data-theme="white"] .ls-storefront .ls-opaque-surface {
+  background-color: #FFFFFF !important;
+  color: #141414 !important;
+  opacity: 1 !important;
+}
+
+/* Structural Thick Borders across Storefront Cart, Checkout, Footer & Visitor Notes */
+.ls-thick-border {
+  border-width: 2px !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+.ls-thick-divide > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+html[data-theme="white"] .ls-storefront .ls-thick-border {
+  border-color: rgba(20, 20, 20, 0.85) !important;
+}
+
+html[data-theme="white"] .ls-storefront .ls-thick-divide > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(20, 20, 20, 0.85) !important;
 }
 
 html[data-theme="white"] .ls-storefront dialog:not(.luzzio-drawer) {

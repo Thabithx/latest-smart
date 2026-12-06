@@ -32,7 +32,7 @@ export function Cart() {
       return (
          <div className="min-h-screen bg-[#1C1C1C] text-white flex flex-col items-center justify-center px-6 py-24 text-center space-y-6">
             <Meta title="Shopping Bag" />
-            <div className="w-16 h-16 bg-[#161616] border border-white/15 flex items-center justify-center text-white/35">
+            <div className="ls-thick-border w-16 h-16 bg-[#161616] border-2 border-white/25 flex items-center justify-center text-white/35">
                <ShoppingBag size={28} />
             </div>
             <div className="space-y-2">
@@ -51,7 +51,7 @@ export function Cart() {
          <Meta title="Shopping Bag" />
 
          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-6 mb-8 border-b border-white/15">
+            <div className="ls-thick-border flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-6 mb-8 border-0 border-b-2">
                <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">Review Selection</p>
                   <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Shopping Bag</h1>
@@ -69,11 +69,11 @@ export function Cart() {
                      return (
                         <div
                            key={`${item.product?._id || index}-${item.size}-${item.color}-${index}`}
-                           className="bg-[#161616] border border-white/15 p-4 sm:p-5 flex gap-4 sm:gap-6"
+                           className="ls-thick-border bg-[#161616] border-2 border-white/25 p-4 sm:p-5 flex gap-4 sm:gap-6"
                         >
                            <Link
                               to={`/products/${item.product?._id}`}
-                              className="w-24 sm:w-28 aspect-[3/4] bg-[#1C1C1C] border border-white/15 shrink-0 overflow-hidden"
+                              className="ls-thick-border w-24 sm:w-28 aspect-[3/4] bg-[#1C1C1C] border-2 border-white/25 shrink-0 overflow-hidden"
                            >
                               <img
                                  src={imgSrc}
@@ -106,12 +106,12 @@ export function Cart() {
                               </div>
 
                               <div className="flex items-center justify-between gap-4 pt-4">
-                                 <div className="inline-flex items-center border border-white/20 bg-[#1C1C1C]">
+                                 <div className="ls-thick-border inline-flex items-center border-2 border-white/25 bg-[#1C1C1C]">
                                     <button
                                        type="button"
                                        aria-label="Decrease quantity"
                                        onClick={() => updateQuantity(item.product?._id, item.size, item.color, Math.max(1, item.quantity - 1))}
-                                       className="w-10 h-10 flex items-center justify-center text-white/75 hover:text-white border-r border-white/15"
+                                       className="w-10 h-10 flex items-center justify-center text-white/75 hover:text-white border-r-2 border-white/20"
                                     >
                                        <Minus size={13} />
                                     </button>
@@ -120,7 +120,7 @@ export function Cart() {
                                        type="button"
                                        aria-label="Increase quantity"
                                        onClick={() => updateQuantity(item.product?._id, item.size, item.color, item.quantity + 1)}
-                                       className="w-10 h-10 flex items-center justify-center text-white/75 hover:text-white border-l border-white/15"
+                                       className="w-10 h-10 flex items-center justify-center text-white/75 hover:text-white border-l-2 border-white/20"
                                     >
                                        <Plus size={13} />
                                     </button>
@@ -144,10 +144,10 @@ export function Cart() {
                </div>
 
                <div className="lg:col-span-4">
-                  <div className="bg-[#161616] border border-white/15 p-6 space-y-6 lg:sticky lg:top-24">
+                  <div className="ls-thick-border bg-[#161616] border-2 border-white/25 p-6 space-y-6 lg:sticky lg:top-24">
                      <h2 className="text-sm font-extrabold uppercase tracking-[0.16em] text-white">Order Summary</h2>
 
-                     <div className="p-3.5 bg-[#1C1C1C] border border-white/15 space-y-2">
+                     <div className="ls-thick-border p-3.5 bg-[#1C1C1C] border-2 border-white/25 space-y-2">
                         <div className="flex items-center gap-2 text-xs text-white/80">
                            <Truck size={15} className="text-[#D71920] shrink-0" />
                            <span>

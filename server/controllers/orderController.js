@@ -8,6 +8,7 @@ const { createNotification } = require('./notificationController');
 const sendEmail = require('../utils/sendEmail');
 const { orderConfirmationTemplate, trackingUpdateTemplate, adminOrderNotificationTemplate } = require('../utils/emailTemplates');
 const { bookFadarParcelForOrder, syncMongoFulfillmentState } = require('./fadarController');
+const { buildPayHereParams, buildKokoParams } = require('../utils/paymentPayloads');
 const crypto = require('crypto');
 
 async function restockMongoItems(orderItems = []) {
@@ -37,39 +38,45 @@ exports.createOrder = async (req, res) => {
    console.log(`[ORDER PROTOCOL START] User: ${req.user ? req.user.id : 'Guest'}`);
 
    try {
+      const requestedMethod = req.body.paymentMethod || 'PayHere';
+      if (!['PayHere', 'Koko'].includes(requestedMethod)) {
+         return res.status(400).json({
+            success: false,
+            message: 'Cash on Delivery has been disabled. Please choose PayHere or Koko Pay.'
+         });
+      }
+
       if (isDevStore()) {
          if (!req.body.orderItems || req.body.orderItems.length === 0) {
             return res.status(400).json({ success: false, message: 'No order items' });
          }
-         const createdDevOrder = devStore.createOrder(req.body, req.user);
+         const createdDevOrder = devStore.createOrder({ ...req.body, paymentMethod: requestedMethod }, req.user);
+         const payhereParams = requestedMethod === 'PayHere' ? buildPayHereParams(createdDevOrder) : null;
+         const kokoParams = requestedMethod === 'Koko' ? buildKokoParams(createdDevOrder) : null;
          return res.status(201).json({
             success: true,
             data: createdDevOrder,
-            payhereParams: null,
-            kokoParams: null
+            payhereParams,
+            kokoParams
          });
       }
       const {
          orderItems,
          shippingAddress,
-         paymentMethod,
          itemsPrice,
          shippingPrice,
+         discountCode = '',
+         discountAmount = 0,
          totalPrice,
          email
       } = req.body;
+      const paymentMethod = requestedMethod;
 
-      if (orderItems && orderItems.length === 0) {
+      if (!orderItems || orderItems.length === 0) {
          return res.status(400).json({ success: false, message: 'No order items' });
       }
 
-      // 1. Efficient Email & Name selection (No redundant DB trips)
       const orderEmail = (req.user ? req.user.email : (email || '')).trim().toLowerCase();
-
-      const firstName = shippingAddress?.firstName || '';
-      const lastName = shippingAddress?.lastName || '';
-      const recipientName = req.user ? req.user.name : `${firstName} ${lastName}`.trim();
-
       const order = new Order({
          orderItems,
          user: req.user ? req.user.id : null,
@@ -77,127 +84,21 @@ exports.createOrder = async (req, res) => {
          paymentMethod,
          itemsPrice,
          shippingPrice,
+         discountCode,
+         discountAmount,
          totalPrice,
          email: orderEmail
       });
 
-      console.time('DB_OPERATIONS');
-      // 2. Parallelize DB Save and Cart Clear for maximum throughput
       const saveTasks = [order.save()];
       if (req.user) {
          saveTasks.push(Cart.findOneAndUpdate({ user: req.user.id }, { items: [] }));
       }
-
       const [createdOrder] = await Promise.all(saveTasks);
-      console.timeEnd('DB_OPERATIONS');
 
+      const payhereParams = paymentMethod === 'PayHere' ? buildPayHereParams(createdOrder) : null;
+      const kokoParams = paymentMethod === 'Koko' ? buildKokoParams(createdOrder) : null;
 
-
-      // 4. Prepare PayHere or Koko parameters if needed (Calculated locally, near-instant)
-      let payhereParams = null;
-      let kokoParams = null;
-
-      if (paymentMethod === 'PayHere') {
-         const merchantId = (process.env.PAYHERE_MERCHANT_ID || '').trim();
-         const merchantSecret = (process.env.PAYHERE_SECRET || '').trim();
-         const amount = createdOrder.totalPrice.toFixed(2);
-         const currency = 'LKR';
-
-         const hashedSecret = crypto.createHash('md5').update(merchantSecret).digest('hex').toUpperCase();
-         const hashSource = merchantId + createdOrder._id + amount + currency + hashedSecret;
-         const hash = crypto.createHash('md5').update(hashSource).digest('hex').toUpperCase();
-
-         const isSandbox = process.env.PAYHERE_MODE === 'sandbox' || (process.env.NODE_ENV !== 'production' && process.env.PAYHERE_MODE !== 'live');
-
-         payhereParams = {
-            sandbox: isSandbox,
-            merchant_id: merchantId,
-            return_url: `${process.env.CLIENT_URL}/payment-success`,
-            cancel_url: `${process.env.CLIENT_URL}/cart`,
-            notify_url: `${process.env.SERVER_URL || 'https://luzzio-production.up.railway.app'}/api/payments/payhere/notify`,
-            order_id: createdOrder._id,
-            items: `Order ${createdOrder._id}`,
-            amount: amount,
-            currency: currency,
-            hash: hash,
-            first_name: shippingAddress.firstName,
-            last_name: shippingAddress.lastName,
-            email: createdOrder.email,
-            phone: shippingAddress.phone || '0771234567',
-            address: shippingAddress.address,
-            city: shippingAddress.city,
-            country: 'Sri Lanka',
-         };
-      } else if (paymentMethod === 'Koko') {
-         try {
-            const mId = process.env.KOKO_MERCHANT_ID;
-            const apiKey = process.env.KOKO_API_KEY;
-            const privateKey = process.env.KOKO_PRIVATE_KEY?.replace(/\\n/g, '\n');
-
-            if (!mId || !apiKey || !privateKey) {
-               throw new Error('Koko Credentials Missing');
-            }
-
-            const amount = createdOrder.totalPrice.toFixed(2);
-            const currency = 'LKR';
-            const pluginName = 'customapi';
-            const pluginVersion = '1.0.1';
-            const isProduction = process.env.NODE_ENV === 'production';
-            const clientUrl = (isProduction ? 'https://luzziopremium.com' : (process.env.CLIENT_URL || 'http://localhost:5173')).replace(/\/$/, '');
-            const serverUrl = (isProduction ? 'https://luzzio-production.up.railway.app' : (process.env.SERVER_URL || 'http://localhost:5001')).replace(/\/$/, '');
-
-            const returnUrl = `${clientUrl}/payment-success?orderId=${createdOrder._id}&method=koko`;
-            const cancelUrl = `${clientUrl}/cart`;
-            const responseUrl = `${serverUrl}/api/payments/koko/notify`;
-            const orderId = createdOrder._id.toString();
-            const reference = `REF-${orderId.slice(-6).toUpperCase()}`;
-            const firstName = shippingAddress.firstName || '';
-            const lastName = shippingAddress.lastName || '';
-            const email = createdOrder.email || '';
-            const productName = createdOrder.orderItems.map(item => item.name).join(', ').substring(0, 100);
-
-            // dataString order is critical!
-            const dataString = mId + amount + currency + pluginName + pluginVersion +
-               returnUrl + cancelUrl + orderId + reference +
-               firstName + lastName + email + productName +
-               apiKey + responseUrl;
-
-            const sign = crypto.createSign('SHA256');
-            sign.update(dataString);
-            const signature = sign.sign(privateKey, 'base64');
-
-            // Phone Sanitization: Ensure it starts with 0 and has 10 digits
-            let kokoPhone = (shippingAddress.phone || '').replace(/\D/g, '');
-            if (kokoPhone.length === 9) kokoPhone = '0' + kokoPhone;
-            if (!kokoPhone) kokoPhone = shippingAddress.phone || '';
-
-            kokoParams = {
-               _mId: mId,
-               api_key: apiKey,
-               _returnUrl: returnUrl,
-               _cancelUrl: cancelUrl,
-               _responseUrl: responseUrl,
-               _amount: amount,
-               _currency: currency,
-               _reference: reference,
-               _orderId: orderId,
-               _pluginName: pluginName,
-               _pluginVersion: pluginVersion,
-               _description: productName,
-               _firstName: firstName,
-               _lastName: lastName,
-               _email: email,
-               _mobileNumber: kokoPhone,
-               dataString: dataString,
-               signature: signature,
-               kokoUrl: process.env.KOKO_MODE === 'qa' ? 'https://qaapi.paykoko.com/api/merchants/orderCreate' : 'https://prodapi.paykoko.com/api/merchants/orderCreate'
-            };
-         } catch (kokoErr) {
-            console.error('[KOKO PARAM GEN FAILURE]', kokoErr.message);
-         }
-      }
-
-      // 4. IMMEDIATE RESPONSE DISPATCH (Background everything else)
       res.status(201).json({
          success: true,
          data: createdOrder,
@@ -205,48 +106,7 @@ exports.createOrder = async (req, res) => {
          kokoParams
       });
 
-      console.log(`[ORDER PROTOCOL DISPATCHED] Order ${createdOrder._id} created with draft status. Awaiting payment.`);
-
-      // 5. If COD, process stock deduction and notifications immediately
-      if (paymentMethod === 'COD' || paymentMethod === 'Cash on Delivery') {
-         try {
-            // Deduct stock
-            for (const item of createdOrder.orderItems) {
-               const product = await Product.findById(item.product);
-               if (product && product.variants && product.variants.length > 0) {
-                  const variantIndex = product.variants.findIndex(v => v.size === item.size);
-                  if (variantIndex !== -1) {
-                     product.variants[variantIndex].stock = Math.max(0, product.variants[variantIndex].stock - (item.qty || 1));
-                     await product.save();
-                  }
-               }
-            }
-            
-            createdOrder.status = 'pending';
-            await createdOrder.save();
-
-            const { paymentSuccessTemplate } = require('../utils/emailTemplates');
-            const adminEmail = process.env.ADMIN_EMAIL || 'luzzioclothing.com@gmail.com';
-
-            setImmediate(() => {
-               sendEmail({
-                  email: createdOrder.email,
-                  subject: `Order Confirmation #${createdOrder._id.toString().slice(-6).toUpperCase()}`,
-                  html: paymentSuccessTemplate(createdOrder, false)
-               }).catch(e => console.error('[COD EMAIL FAILURE] Client Notify Deferred:', e.message));
-
-               sendEmail({
-                  email: adminEmail,
-                  subject: `New Order Received #${createdOrder._id.toString().slice(-6).toUpperCase()}`,
-                  html: paymentSuccessTemplate(createdOrder, true)
-               }).catch(e => console.error('[COD EMAIL FAILURE] Admin Alert Deferred:', e.message));
-            });
-            console.log(`[COD PROTOCOL] Order ${createdOrder._id} processed successfully as Cash on Delivery.`);
-         } catch (codErr) {
-            console.error(`[COD PROTOCOL FAILURE] Order ${createdOrder._id}:`, codErr.message);
-         }
-      }
-
+      console.log(`[ORDER PROTOCOL DISPATCHED] Order ${createdOrder._id} (${paymentMethod}) awaiting gateway confirmation.`);
    } catch (err) {
       console.error(`[ORDER PROTOCOL FAILURE] Time elapsed: ${Date.now() - start}ms - Error: ${err.message}`);
       res.status(400).json({ success: false, message: err.message });

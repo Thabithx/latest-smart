@@ -357,11 +357,11 @@ export function Home() {
          </section>
 
          {/* 5. HIGHLIGHTED VISITOR NOTES */}
-         <section className="w-full border-t border-white/15 border-b-2 border-b-[#E53935] pb-2 sm:pb-4">
+         <section className="w-full border-t-2 border-b-2 border-[#E53935] pb-2 sm:pb-4">
             <MotionReveal>
-               <div className="px-4 sm:px-6 py-5 border-b border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#191919]/40 backdrop-blur-[2px]">
+               <div className="ls-thick-border border-0 border-b-2 px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#191919]/40 backdrop-blur-[2px]">
                   <div className="flex items-center gap-3">
-                     <span className="w-8 h-8 border border-white/15 bg-[#161616] flex items-center justify-center text-[#D71920]">
+                     <span className="ls-thick-border w-8 h-8 border-2 border-white/25 bg-[#161616] flex items-center justify-center text-[#D71920]">
                         <MessageSquareQuote size={16} strokeWidth={1.8} />
                      </span>
                      <h2 className="text-sm sm:text-base font-bold uppercase tracking-[0.2em] text-white">
@@ -374,7 +374,7 @@ export function Home() {
                   </p>
                </div>
 
-               <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-white/15">
+               <div className="ls-thick-divide w-full grid grid-cols-1 md:grid-cols-3 gap-0 divide-y-2 md:divide-y-0 md:divide-x-2 divide-white/25">
                   {testimonials.map((t, idx) => {
                      const isHighlighted = activeNoteIdx === idx;
                      return (
@@ -404,7 +404,7 @@ export function Home() {
                               </p>
                            </div>
 
-                           <footer className="pt-4 border-t border-white/12 flex items-center justify-between gap-2 text-xs">
+                           <footer className="ls-thick-border border-0 border-t-2 pt-4 flex items-center justify-between gap-2 text-xs">
                               <span className="font-semibold text-white">
                                  {t.name} <span className="text-white/50 font-normal">· {t.location}</span>
                               </span>

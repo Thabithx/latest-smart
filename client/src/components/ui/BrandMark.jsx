@@ -23,7 +23,7 @@ function RedPrismA() {
       <svg
          aria-hidden="true"
          viewBox="0 0 50 52"
-         className="inline-block h-[0.725em] w-auto -ml-[0.015em] -mr-[0.075em] shrink-0 align-baseline drop-shadow-[0_1.5px_2px_rgba(35,0,0,0.24)]"
+         className="inline-block h-[0.725em] w-auto -ml-[0.03em] -mr-[0.145em] shrink-0 align-baseline drop-shadow-[0_1.5px_2px_rgba(35,0,0,0.24)]"
          fill="none"
       >
          <defs>

@@ -1,145 +1,71 @@
 const Order = require('../models/Order');
-const User = require('../models/User');
 const crypto = require('crypto');
-const sendEmail = require('../utils/sendEmail');
-const { paymentSuccessTemplate } = require('../utils/emailTemplates');
+const { isDevStore } = require('../config/database');
+const devStore = require('../devStore');
 const { finalizeOrder } = require('../utils/orderFinalizer');
+const { buildPayHereParams, buildKokoParams, normalizePemKey } = require('../utils/paymentPayloads');
 
-// Initialize Stripe lazily to prevent server crashes if keys are missing
-const getStripe = () => null; // Stripe Logic Deprecated Step Id: 564
+async function findOrderAny(orderId) {
+   if (isDevStore()) return devStore.findDevOrder(orderId);
+   return Order.findById(orderId);
+}
 
-/**
- * Stripe Payment Protocol Controller
- * Handles secure session creation and verified webhook signals.
- */
+// @desc    Public gateway configuration readiness (no secrets exposed)
+// @route   GET /api/payments/config
+// @access  Public
+exports.getPaymentConfig = async (req, res) => {
+   const payhereConfigured = Boolean(process.env.PAYHERE_MERCHANT_ID && process.env.PAYHERE_SECRET);
+   const kokoConfigured = Boolean(process.env.KOKO_MERCHANT_ID && process.env.KOKO_API_KEY && process.env.KOKO_PRIVATE_KEY);
+   res.status(200).json({
+      success: true,
+      data: {
+         payhereConfigured,
+         payhereMode: process.env.PAYHERE_MODE === 'live' ? 'live' : 'sandbox',
+         kokoConfigured,
+         kokoMode: process.env.KOKO_MODE === 'qa' ? 'qa' : 'live',
+         simulationAvailable: process.env.NODE_ENV !== 'production'
+      }
+   });
+};
 
-// @desc    Create Stripe Checkout Session
-// @route   POST /api/payments/create-checkout-session
-// @access  Private
-exports.createCheckoutSession = async (req, res) => {
+// @desc    Initiate PayHere Payment Parameters
+// @route   POST /api/payments/payhere/initiate
+// @access  Public
+exports.initiatePayHerePayment = async (req, res) => {
    try {
-      const stripe = getStripe();
-      if (!stripe) {
-         return res.status(500).json({
-            success: false,
-            message: 'Stripe Protocol not configured. Please add valid STRIPE_SECRET_KEY to .env'
-         });
-      }
-
       const { orderId } = req.body;
-      const order = await Order.findById(orderId).populate('user', 'email name');
-
+      const order = await findOrderAny(orderId);
       if (!order) {
-         return res.status(404).json({ success: false, message: 'Order protocol not found' });
+         return res.status(404).json({ success: false, message: 'Order not found' });
       }
-
-      const lineItems = order.orderItems.map((item) => ({
-         price_data: {
-            currency: 'usd',
-            product_data: {
-               name: item.name,
-               images: [item.image],
-               metadata: {
-                  size: item.size
-               }
-            },
-            unit_amount: Math.round(item.price * 100), // Stripe uses cents
-         },
-         quantity: item.qty,
-      }));
-
-      const session = await stripe.checkout.sessions.create({
-         payment_method_types: ['card'],
-         line_items: lineItems,
-         mode: 'payment',
-         success_url: `${process.env.CLIENT_URL}/payment-success?session_id={CHECKOUT_SESSION_ID}`,
-         cancel_url: `${process.env.CLIENT_URL}/cart`,
-         customer_email: order.email,
-         client_reference_id: orderId.toString(),
-         metadata: {
-            orderId: orderId.toString()
-         }
-      });
-
-      order.stripeSessionId = session.id;
-      await order.save();
-
-      res.status(200).json({
-         success: true,
-         url: session.url
-      });
+      const params = buildPayHereParams(order);
+      if (!params.configured && !params.simulationAvailable) {
+         return res.status(400).json({ success: false, message: params.reason });
+      }
+      res.status(200).json({ success: true, params });
    } catch (err) {
-      console.error('Stripe Session Error:', err);
+      console.error('PayHere Initiation Error:', err);
       res.status(500).json({ success: false, message: err.message });
    }
 };
 
-// @desc    Stripe Webhook Handler (Deprecated)
-exports.stripeWebhook = async (req, res) => res.json({ message: 'Deprecated' });
-
-/**
- * PayHere Payment Protocol Controller
- */
-
-// @desc    Initiate PayHere Payment
-// @route   POST /api/payments/payhere/initiate
-// @access  Private
-exports.initiatePayHerePayment = async (req, res) => {
+// @desc    Initiate Koko Pay Signed Form Parameters
+// @route   POST /api/payments/koko/initiate
+// @access  Public
+exports.initiateKokoPayment = async (req, res) => {
    try {
       const { orderId } = req.body;
-      const order = await Order.findById(orderId).populate('user', 'email name');
-
+      const order = await findOrderAny(orderId);
       if (!order) {
-         return res.status(404).json({ success: false, message: 'Order protocol not found' });
+         return res.status(404).json({ success: false, message: 'Order not found' });
       }
-
-      const merchantId = (process.env.PAYHERE_MERCHANT_ID || '').trim();
-      const merchantSecret = (process.env.PAYHERE_SECRET || '').trim();
-      const amount = order.totalPrice.toFixed(2); // Ensure 2 decimal places
-      const currency = 'LKR';
-
-      // Generate Hash
-      // Hash = md5(merchant_id + order_id + amount + currency + md5(merchant_secret).toUpperCase()).toUpperCase()
-      const hashedSecret = crypto.createHash('md5').update(merchantSecret).digest('hex').toUpperCase();
-      const amountFormatted = amount; // PayHere expects amount like "1000.00"
-      const hashSource = merchantId + orderId + amountFormatted + currency + hashedSecret;
-      const hash = crypto.createHash('md5').update(hashSource).digest('hex').toUpperCase();
-
-      const isSandbox = process.env.PAYHERE_MODE === 'sandbox' || (process.env.NODE_ENV !== 'production' && process.env.PAYHERE_MODE !== 'live');
-
-      const payHereParams = {
-         sandbox: isSandbox,
-         merchant_id: merchantId,
-         return_url: `${process.env.CLIENT_URL}/payment-success`,
-         cancel_url: `${process.env.CLIENT_URL}/cart`,
-         notify_url: `${process.env.SERVER_URL || 'https://luzzio-production.up.railway.app'}/api/payments/payhere/notify`,
-         order_id: orderId,
-         items: `Order ${orderId}`,
-         amount: amount,
-         currency: currency,
-         hash: hash,
-         first_name: order.shippingAddress.firstName,
-         last_name: order.shippingAddress.lastName,
-         email: order.email,
-         phone: '0771234567',
-         address: order.shippingAddress.address,
-         city: order.shippingAddress.city,
-         country: 'Sri Lanka',
-      };
-
-      console.log(`PayHere Initiation Protocol [${isSandbox ? 'SANDBOX' : 'LIVE'}]:`, {
-         orderId,
-         amount,
-         email: order.email
-      });
-
-      res.status(200).json({
-         success: true,
-         params: payHereParams
-      });
-
+      const params = buildKokoParams(order);
+      if (!params.configured && !params.simulationAvailable) {
+         return res.status(400).json({ success: false, message: params.reason });
+      }
+      res.status(200).json({ success: true, params });
    } catch (err) {
-      console.error('PayHere Initiation Error:', err);
+      console.error('Koko Initiation Error:', err);
       res.status(500).json({ success: false, message: err.message });
    }
 };
@@ -149,8 +75,6 @@ exports.initiatePayHerePayment = async (req, res) => {
 // @access  Public (Signature Verified)
 exports.payHereNotify = async (req, res) => {
    try {
-      console.log('PayHere Notification Received:', req.body);
-
       const {
          merchant_id,
          order_id,
@@ -161,26 +85,23 @@ exports.payHereNotify = async (req, res) => {
          md5sig
       } = req.body;
 
-      const merchantSecret = process.env.PAYHERE_SECRET;
+      const merchantSecret = (process.env.PAYHERE_SECRET || '').trim();
+      if (!merchantSecret) {
+         return res.status(500).send('PayHere secret missing');
+      }
       const hashedSecret = crypto.createHash('md5').update(merchantSecret).digest('hex').toUpperCase();
-
-      // Verify Signature
-      // md5sig = md5(merchant_id + order_id + payhere_amount + payhere_currency + status_code + md5(merchant_secret).toUpperCase()).toUpperCase()
-      const signatureSource = merchant_id + order_id + payhere_amount + payhere_currency + status_code + hashedSecret;
+      const signatureSource = `${merchant_id}${order_id}${payhere_amount}${payhere_currency}${status_code}${hashedSecret}`;
       const localMd5sig = crypto.createHash('md5').update(signatureSource).digest('hex').toUpperCase();
 
-      if (localMd5sig !== md5sig) {
+      if (localMd5sig !== String(md5sig || '').toUpperCase()) {
          console.warn('PayHere Signature Mismatch');
          return res.status(400).send('Invalid Signature');
       }
 
-      // Status Code 2 means success
-      if (status_code == 2) {
+      if (String(status_code) === '2') {
          await finalizeOrder(order_id, payment_id, 'PayHere');
       }
-
       res.status(200).send('OK');
-
    } catch (err) {
       console.error('PayHere Notify Error:', err);
       res.status(500).send('Internal Server Error');
@@ -192,54 +113,79 @@ exports.payHereNotify = async (req, res) => {
 // @access  Public (Signature Verified)
 exports.kokoNotify = async (req, res) => {
    try {
-      console.log('Koko Notification Received:', req.body);
-
-      const {
-         orderId,
-         trnId,
-         status,
-         signature
-      } = req.body;
-
+      const { orderId, trnId, status, signature } = req.body;
       if (!orderId || !signature) {
-         console.warn('Koko Notification missing critical parameters');
          return res.status(400).send('Missing parameters');
       }
 
-      // dataString to verify is orderId + trnId + status
-      const dataString = orderId + trnId + status;
-      const publicKey = process.env.KOKO_PUBLIC_KEY?.replace(/\\n/g, '\n');
-
+      const dataString = `${orderId}${trnId}${status}`;
+      const publicKey = normalizePemKey(process.env.KOKO_PUBLIC_KEY);
       if (!publicKey) {
-         console.error('[KOKO NOTIFY] Public key missing from environment');
-         return res.status(500).send('Server configuration error');
+         return res.status(500).send('Koko public key missing from environment');
       }
 
-      // Verify RSA Signature
-      try {
-         const verifier = crypto.createVerify('SHA256');
-         verifier.update(dataString);
-         const isVerified = verifier.verify({
-            key: publicKey,
-            padding: crypto.constants.RSA_PKCS1_PADDING
-         }, signature, 'base64');
+      const verifier = crypto.createVerify('SHA256');
+      verifier.update(dataString);
+      const isVerified = verifier.verify(
+         { key: publicKey, padding: crypto.constants.RSA_PKCS1_PADDING },
+         signature,
+         'base64'
+      );
 
-         if (!isVerified) {
-            console.warn(`[KOKO NOTIFY] Signature Mismatch for Order: ${orderId}`);
-            return res.status(400).send('Invalid Signature');
-         }
-      } catch (verifyErr) {
-         console.error('[KOKO NOTIFY] RSA Verification Error:', verifyErr.message);
-         return res.status(400).send('Signature Verification Failed');
+      if (!isVerified) {
+         return res.status(400).send('Invalid Signature');
       }
 
       if (status === 'SUCCESS') {
          await finalizeOrder(orderId, trnId, 'Koko');
       }
-
       res.status(200).send('OK');
    } catch (err) {
       console.error('Koko Notify Error:', err);
       res.status(500).send('Internal Server Error');
    }
 };
+
+// @desc    Non-production Sandbox Simulation Confirmation (when keys aren't configured locally)
+// @route   POST /api/payments/dev-complete
+// @access  Public (Disabled in Production)
+exports.completeSandboxPayment = async (req, res) => {
+   if (process.env.NODE_ENV === 'production') {
+      return res.status(403).json({ success: false, message: 'Sandbox payment simulation is disabled in production.' });
+   }
+   try {
+      const { orderId, provider = 'PayHere' } = req.body || {};
+      if (!orderId) return res.status(400).json({ success: false, message: 'Order ID is required' });
+      const result = await finalizeOrder(orderId, `SANDBOX-${Date.now().toString().slice(-6)}`, provider);
+      if (!result.success) return res.status(404).json({ success: false, message: result.message });
+      res.status(200).json({ success: true, data: result.data });
+   } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Safe Payment Return Status Lookup
+// @route   GET /api/payments/status/:orderId
+// @access  Public
+exports.getPaymentOrderStatus = async (req, res) => {
+   try {
+      const order = await findOrderAny(req.params.orderId);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      res.status(200).json({
+         success: true,
+         data: {
+            _id: order._id,
+            orderNumber: order.orderNumber || `#LS-${String(order._id).slice(-6).toUpperCase()}`,
+            isPaid: Boolean(order.isPaid),
+            status: order.status,
+            paymentMethod: order.paymentMethod,
+            totalPrice: order.totalPrice
+         }
+      });
+   } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
+   }
+};
+
+exports.createCheckoutSession = async (req, res) => res.status(410).json({ success: false, message: 'Deprecated' });
+exports.stripeWebhook = async (req, res) => res.status(410).json({ success: false, message: 'Deprecated' });

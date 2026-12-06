@@ -1,22 +1,21 @@
 const express = require('express');
 const router = express.Router();
 const {
-   createCheckoutSession,
-   stripeWebhook,
+   getPaymentConfig,
    initiatePayHerePayment,
+   initiateKokoPayment,
    payHereNotify,
-   kokoNotify
+   kokoNotify,
+   completeSandboxPayment,
+   getPaymentOrderStatus
 } = require('../controllers/paymentController');
 
-// Stripe
-router.post('/create-checkout-session', createCheckoutSession);
-router.post('/webhook', stripeWebhook);
-
-// PayHere
+router.get('/config', getPaymentConfig);
+router.get('/status/:orderId', getPaymentOrderStatus);
 router.post('/payhere/initiate', initiatePayHerePayment);
-router.post('/payhere/notify', payHereNotify); // Webhook, public
-
-// Koko Pay
-router.post('/koko/notify', kokoNotify); // Webhook, public
+router.post('/payhere/notify', payHereNotify);
+router.post('/koko/initiate', initiateKokoPayment);
+router.post('/koko/notify', kokoNotify);
+router.post('/dev-complete', completeSandboxPayment);
 
 module.exports = router;

@@ -17,7 +17,7 @@ export function TermsAndConditions() {
                },
                {
                   h: '2. Orders & Payment',
-                  p: 'Orders constitute an offer to purchase and are confirmed upon dispatch. Online payments are encrypted via PayHere and Koko Pay; Cash on Delivery is verified prior to courier dispatch.'
+                  p: 'Orders constitute an offer to purchase and are confirmed upon verification. All online payments are encrypted and processed via PayHere or Koko Pay.'
                },
                {
                   h: '3. Intellectual Property',

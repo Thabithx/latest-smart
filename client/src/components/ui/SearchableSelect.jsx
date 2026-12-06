@@ -40,24 +40,24 @@ export function SearchableSelect({ options, value, onChange, placeholder, name, 
                if (next) setTimeout(() => inputRef.current?.focus(), 60);
             }}
             className={cn(
-               "flex min-h-[48px] w-full rounded-none border border-white/20 bg-[#1C1C1C] px-4 py-3 text-base md:text-sm font-medium transition-colors items-center justify-between text-left",
-               isOpen && "border-[#D71920]"
+               "ls-opaque-surface ls-thick-border flex min-h-[48px] w-full rounded-none border-2 bg-[#161616] px-4 py-3 text-base md:text-sm font-medium transition-colors items-center justify-between text-left",
+               isOpen && "!border-[#D71920]"
             )}
          >
-            <span className={cn(value ? "text-white" : "text-white/35")}>
+            <span className={cn(value ? "text-white" : "text-white/45")}>
                {value || placeholder}
             </span>
-            <ChevronDown size={16} className={cn("text-white/50 transition-transform duration-200", isOpen && "rotate-180")} />
+            <ChevronDown size={16} className={cn("text-white/60 transition-transform duration-200", isOpen && "rotate-180")} />
          </button>
 
          {isOpen && (
-            <div className="absolute z-[100] w-full bg-[#161616] border border-[#D71920] border-t-0 shadow-2xl overflow-hidden">
-               <div className="p-3 border-b border-white/15 flex items-center gap-2 sticky top-0 bg-[#161616]">
-                  <Search size={15} className="text-white/40 shrink-0" />
+            <div className="ls-opaque-surface absolute z-[120] w-full bg-[#161616] border-2 border-[#D71920] border-t-0 shadow-2xl overflow-hidden">
+               <div className="ls-opaque-surface p-3 border-b-2 border-white/20 flex items-center gap-2 sticky top-0 bg-[#161616]">
+                  <Search size={15} className="text-white/50 shrink-0" />
                   <input
                      ref={inputRef}
                      type="text"
-                     className="w-full bg-transparent text-sm font-medium text-white outline-none placeholder:text-white/35"
+                     className="w-full bg-transparent text-sm font-medium text-white outline-none placeholder:text-white/40"
                      placeholder="Search city or area..."
                      value={search}
                      onChange={(e) => setSearch(e.target.value)}
@@ -67,7 +67,7 @@ export function SearchableSelect({ options, value, onChange, placeholder, name, 
                      <button
                         type="button"
                         aria-label="Clear city search"
-                        className="p-1 text-white/40 hover:text-white"
+                        className="p-1 text-white/50 hover:text-white"
                         onClick={(e) => {
                            e.stopPropagation();
                            setSearch('');
@@ -78,7 +78,7 @@ export function SearchableSelect({ options, value, onChange, placeholder, name, 
                   )}
                </div>
 
-               <div className="max-h-60 overflow-y-auto">
+               <div className="ls-opaque-surface max-h-60 overflow-y-auto bg-[#161616]">
                   {filteredOptions.length > 0 ? (
                      filteredOptions.map((option) => (
                         <button
@@ -86,15 +86,15 @@ export function SearchableSelect({ options, value, onChange, placeholder, name, 
                            key={option}
                            onClick={() => handleSelect(option)}
                            className={cn(
-                              "w-full text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-white/10 text-white/80 hover:text-white",
-                              value === option && "bg-[#D71920]/15 text-white border-l-2 border-[#D71920]"
+                              "w-full text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[#D71920]/15 text-white",
+                              value === option && "bg-[#D71920]/20 text-white border-l-4 border-[#D71920]"
                            )}
                         >
                            {option}
                         </button>
                      ))
                   ) : (
-                     <div className="px-4 py-6 text-center text-xs text-white/45">
+                     <div className="px-4 py-6 text-center text-xs text-white/55">
                         No areas found
                      </div>
                   )}
