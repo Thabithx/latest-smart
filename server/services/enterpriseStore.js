@@ -11,7 +11,8 @@ const Category = require('../models/Category');
 const Models = require('../models/EnterpriseModels');
 const { DEFAULT_ROLES, getEffectivePermissions, recordAuditLog } = require('../middleware/rbac');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const BASE_DIR = typeof __dirname !== 'undefined' ? __dirname : '.';
+const DATA_DIR = path.join(BASE_DIR, '..', 'data');
 const STATE_FILE = path.join(DATA_DIR, 'enterprise-state.json');
 
 const MODEL_MAP = {
