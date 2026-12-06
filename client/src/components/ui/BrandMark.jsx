@@ -3,9 +3,9 @@ import { useTheme } from '../../context/ThemeContext';
 import { cn } from '../../utils/cn';
 
 /**
- * Dimensional 3D upside-down V ('^') red crystal chevron prism replacing only the 'A' in LATEST.
- * Sized to match uppercase letter cap height (~0.725em) with extruded 3D flanks, inner bevel reveal,
- * satin brushed grain texture, and signature flowing white wave hairlines.
+ * Slim, dimensional 3D upside-down V ('^') red crystal chevron prism replacing only the 'A' in LATEST.
+ * Sized to match uppercase letter cap height (~0.725em) with thinner structural legs, 3D extruded bevels,
+ * brushed enamel micro-grain texture, and signature white wave hairlines.
  */
 function RedPrismA() {
    const uid = useId().replace(/:/g, '');
@@ -22,107 +22,101 @@ function RedPrismA() {
    return (
       <svg
          aria-hidden="true"
-         viewBox="0 0 60 52"
-         className="inline-block h-[0.725em] w-auto -mx-[0.015em] shrink-0 align-baseline drop-shadow-[0_1.5px_2.5px_rgba(35,0,0,0.28)]"
+         viewBox="0 0 50 52"
+         className="inline-block h-[0.725em] w-auto -ml-[0.015em] -mr-[0.075em] shrink-0 align-baseline drop-shadow-[0_1.5px_2px_rgba(35,0,0,0.24)]"
          fill="none"
       >
          <defs>
-            {/* Lit front-left leg gradient */}
-            <linearGradient id={leftArmGrad} x1="8%" y1="4%" x2="88%" y2="96%">
+            <linearGradient id={leftArmGrad} x1="10%" y1="4%" x2="88%" y2="96%">
                <stop offset="0%" stopColor="#FF544B" />
-               <stop offset="30%" stopColor="#E11B1F" />
-               <stop offset="75%" stopColor="#A60509" />
+               <stop offset="32%" stopColor="#E11B1F" />
+               <stop offset="76%" stopColor="#A60509" />
                <stop offset="100%" stopColor="#7A0205" />
             </linearGradient>
 
-            {/* Rich shaded front-right leg gradient */}
-            <linearGradient id={rightArmGrad} x1="10%" y1="6%" x2="94%" y2="94%">
+            <linearGradient id={rightArmGrad} x1="12%" y1="6%" x2="94%" y2="94%">
                <stop offset="0%" stopColor="#C41015" />
-               <stop offset="50%" stopColor="#860307" />
+               <stop offset="52%" stopColor="#860307" />
                <stop offset="100%" stopColor="#4F0103" />
             </linearGradient>
 
-            {/* Extruded 3D outer right flank */}
             <linearGradient id={depthBevelGrad} x1="0%" y1="0%" x2="100%" y2="100%">
                <stop offset="0%" stopColor="#720306" />
-               <stop offset="55%" stopColor="#3B0002" />
+               <stop offset="58%" stopColor="#3B0002" />
                <stop offset="100%" stopColor="#1B0001" />
             </linearGradient>
 
-            {/* Inner hollow 3D reveal on underside of left leg */}
             <linearGradient id={innerDepthGrad} x1="0%" y1="0%" x2="100%" y2="100%">
                <stop offset="0%" stopColor="#5C0204" />
                <stop offset="100%" stopColor="#260001" />
             </linearGradient>
 
-            {/* Upper-apex specular glass gleam */}
             <linearGradient id={sheenGrad} x1="0%" y1="0%" x2="100%" y2="100%">
                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
                <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.06" />
                <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
             </linearGradient>
 
-            {/* Satin brushed enamel micro-texture */}
-            <pattern id={grainPattern} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
-               <line x1="0" y1="0" x2="0" y2="4" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="0.65" />
-               <line x1="2" y1="0" x2="2" y2="4" stroke="#180000" strokeOpacity="0.14" strokeWidth="0.6" />
+            <pattern id={grainPattern} width="3.5" height="3.5" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+               <line x1="0" y1="0" x2="0" y2="3.5" stroke="#FFFFFF" strokeOpacity="0.09" strokeWidth="0.6" />
+               <line x1="1.8" y1="0" x2="1.8" y2="3.5" stroke="#180000" strokeOpacity="0.14" strokeWidth="0.55" />
             </pattern>
 
             <clipPath id={clipFace}>
-               <polygon points="1.5,51.5 27.5,0.8 50.5,51.5 37.8,51.5 27.5,25.5 14.5,51.5" />
+               <polygon points="1.8,51.5 23.2,0.8 43.2,51.5 34.8,51.5 23.2,18.2 10.2,51.5" />
             </clipPath>
             <clipPath id={clipLeft}>
-               <polygon points="1.5,51.5 27.5,0.8 27.5,25.5 14.5,51.5" />
+               <polygon points="1.8,51.5 23.2,0.8 23.2,18.2 10.2,51.5" />
             </clipPath>
             <clipPath id={clipRight}>
-               <polygon points="27.5,0.8 50.5,51.5 37.8,51.5 27.5,25.5" />
+               <polygon points="23.2,0.8 43.2,51.5 34.8,51.5 23.2,18.2" />
             </clipPath>
          </defs>
 
-         {/* Inner 3D hollow bevel reveal inside left arm cut */}
-         <polygon points="14.5,51.5 27.5,25.5 30.8,29.8 19.8,51.5" fill={`url(#${innerDepthGrad})`} />
+         {/* Inner 3D hollow depth reveal inside left chevron leg */}
+         <polygon points="10.2,51.5 23.2,18.2 25.4,22.2 13.6,51.5" fill={`url(#${innerDepthGrad})`} />
 
-         {/* Extruded 3D outer right flank depth */}
-         <polygon points="27.5,0.8 33.4,4.2 58.2,51.5 50.5,51.5" fill={`url(#${depthBevelGrad})`} />
+         {/* Slim extruded 3D right outer flank */}
+         <polygon points="23.2,0.8 27.6,3.4 48.2,51.5 43.2,51.5" fill={`url(#${depthBevelGrad})`} />
 
          {/* Illuminated Front Left Chevron Leg */}
-         <polygon points="1.5,51.5 27.5,0.8 27.5,25.5 14.5,51.5" fill={`url(#${leftArmGrad})`} />
+         <polygon points="1.8,51.5 23.2,0.8 23.2,18.2 10.2,51.5" fill={`url(#${leftArmGrad})`} />
 
          {/* Shaded Front Right Chevron Leg */}
-         <polygon points="27.5,0.8 50.5,51.5 37.8,51.5 27.5,25.5" fill={`url(#${rightArmGrad})`} />
+         <polygon points="23.2,0.8 43.2,51.5 34.8,51.5 23.2,18.2" fill={`url(#${rightArmGrad})`} />
 
-         {/* Brushed Satin Texture & Apex Glass Sheen */}
+         {/* Satin Micro-Texture & Apex Specular Sheen */}
          <g clipPath={`url(#${clipFace})`}>
-            <rect x="0" y="0" width="60" height="52" fill={`url(#${grainPattern})`} />
-            <polygon points="1.5,51.5 27.5,0.8 27.5,25.5 8.5,38.0" fill={`url(#${sheenGrad})`} />
+            <rect x="0" y="0" width="50" height="52" fill={`url(#${grainPattern})`} />
+            <polygon points="1.8,51.5 23.2,0.8 23.2,18.2 7.5,35.5" fill={`url(#${sheenGrad})`} />
          </g>
 
-         {/* Signature Ribbon-Loop Wave Artwork Wrapped Around Both Chevron Arms */}
+         {/* Delicate White Flowing Wave Hairlines Inside Chevron Arms */}
          <g clipPath={`url(#${clipLeft})`} stroke="#FFFFFF" strokeLinecap="round" fill="none">
-            <path d="M5 36 C 14 29, 22 33, 25 22 C 26 16, 17 14, 15 20" strokeOpacity="0.82" strokeWidth="1.2" />
-            <path d="M1 47 C 11 40, 17 44, 21 37" strokeOpacity="0.65" strokeWidth="1.0" />
-            <path d="M19 10 C 23 15, 25 18, 28 21" strokeOpacity="0.72" strokeWidth="0.95" />
+            <path d="M4 38 C 11 32, 16 33, 19 23 C 20 17, 15 15, 13 20" strokeOpacity="0.82" strokeWidth="1.05" />
+            <path d="M2 48 C 8 42, 12 44, 15 39" strokeOpacity="0.65" strokeWidth="0.9" />
+            <path d="M16 10 C 19 14, 21 16, 23.5 18" strokeOpacity="0.72" strokeWidth="0.85" />
          </g>
 
          <g clipPath={`url(#${clipRight})`} stroke="#FFFFFF" strokeLinecap="round" fill="none">
-            <path d="M27 21 C 34 25, 42 20, 44 30 C 46 39, 36 42, 41 51" strokeOpacity="0.62" strokeWidth="1.15" />
-            <path d="M29 11 C 34 15, 40 16, 41 24" strokeOpacity="0.5" strokeWidth="0.95" />
-            <path d="M34 38 C 40 35, 46 39, 50 47" strokeOpacity="0.54" strokeWidth="0.95" />
+            <path d="M23 15 C 29 19, 34 17, 36 27 C 38 35, 31 39, 36 49" strokeOpacity="0.62" strokeWidth="1.0" />
+            <path d="M25 8 C 29 12, 33 13, 34 20" strokeOpacity="0.5" strokeWidth="0.85" />
+            <path d="M31 37 C 35 35, 39 39, 43 47" strokeOpacity="0.54" strokeWidth="0.85" />
          </g>
 
-         {/* Crisp 3D Apex & Facet Ridge Specular Catchlights */}
+         {/* Razor-sharp 3D Bevel Ridge & Apex Catchlights */}
          <path
-            d="M1.8 51.2 L27.5 1.1 L27.5 25.4"
+            d="M2.0 51.2 L23.2 1.1 L23.2 18.2"
             stroke="#FFE5E3"
             strokeOpacity="0.82"
-            strokeWidth="1.1"
+            strokeWidth="1.0"
             strokeLinejoin="round"
          />
          <path
-            d="M27.5 1.1 L50.3 51.2 M27.5 1.1 L33.2 4.3 L57.8 51.2 M14.7 51.2 L27.5 25.5 L37.9 51.2"
+            d="M23.2 1.1 L43.0 51.2 M23.2 1.1 L27.5 3.5 L47.8 51.2 M10.3 51.2 L23.2 18.2 L34.9 51.2"
             stroke="#FFA39C"
             strokeOpacity="0.45"
-            strokeWidth="0.85"
+            strokeWidth="0.8"
             strokeLinejoin="round"
          />
       </svg>

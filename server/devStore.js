@@ -855,6 +855,39 @@ function bulkUpdateProducts({ ids = [], action, status }) {
    return { modifiedCount };
 }
 
+function bulkSpreadsheetUpdate(rows = []) {
+   const updated = [];
+   for (const row of rows) {
+      const idx = products.findIndex((p) => p._id === row._id);
+      if (idx === -1) continue;
+      if (row.price !== undefined) products[idx].price = Number(row.price);
+      if (row.compareAtPrice !== undefined) products[idx].compareAtPrice = Number(row.compareAtPrice);
+      if (row.cost !== undefined) products[idx].cost = Number(row.cost);
+      if (row.stock !== undefined) products[idx].stock = Math.max(0, Number(row.stock));
+      if (row.status) products[idx].status = row.status;
+      if (row.sku !== undefined) products[idx].sku = row.sku;
+      if (row.vendor !== undefined) products[idx].vendor = row.vendor;
+      updated.push(products[idx]);
+   }
+   return updated;
+}
+
+function importProducts(items = []) {
+   return items.map((item) => createProduct({
+      name: item.name || item.Title || 'Imported Piece',
+      description: item.description || item.Description || 'Latest Smart apparel release',
+      price: Number(item.price || item.Price || 4500),
+      compareAtPrice: Number(item.compareAtPrice || 0),
+      cost: Number(item.cost || item.Cost || 2200),
+      sku: item.sku || item.SKU || `LS-${Date.now().toString(36).toUpperCase()}`,
+      vendor: item.vendor || item.Vendor || 'Latest Smart',
+      productType: item.productType || item.Type || 'Apparel',
+      status: ['active', 'draft', 'archived'].includes(item.status) ? item.status : 'draft',
+      stock: Math.max(0, Number(item.stock || 10)),
+      images: item.image ? [item.image] : ['/images/products/tee-black.jpg']
+   }));
+}
+
 function createCategory(payload) {
    const cat = {
       _id: `dev-cat-${Date.now().toString(36)}`,
@@ -1116,6 +1149,39 @@ function batchUpdateOrderStatus(orderIds = [], status) {
    return { modifiedCount };
 }
 
+function bulkSpreadsheetUpdate(rows = []) {
+   const updated = [];
+   for (const row of rows) {
+      const idx = products.findIndex((p) => p._id === row._id);
+      if (idx === -1) continue;
+      if (row.price !== undefined) products[idx].price = Number(row.price);
+      if (row.compareAtPrice !== undefined) products[idx].compareAtPrice = Number(row.compareAtPrice);
+      if (row.cost !== undefined) products[idx].cost = Number(row.cost);
+      if (row.stock !== undefined) products[idx].stock = Math.max(0, Number(row.stock));
+      if (row.status) products[idx].status = row.status;
+      if (row.sku !== undefined) products[idx].sku = row.sku;
+      if (row.vendor !== undefined) products[idx].vendor = row.vendor;
+      updated.push(products[idx]);
+   }
+   return updated;
+}
+
+function importProducts(items = []) {
+   return items.map((item) => createProduct({
+      name: item.name || item.Title || 'Imported Piece',
+      description: item.description || item.Description || 'Latest Smart apparel release',
+      price: Number(item.price || item.Price || 4500),
+      compareAtPrice: Number(item.compareAtPrice || 0),
+      cost: Number(item.cost || item.Cost || 2200),
+      sku: item.sku || item.SKU || `LS-${Date.now().toString(36).toUpperCase()}`,
+      vendor: item.vendor || item.Vendor || 'Latest Smart',
+      productType: item.productType || item.Type || 'Apparel',
+      status: ['active', 'draft', 'archived'].includes(item.status) ? item.status : 'draft',
+      stock: Math.max(0, Number(item.stock || 10)),
+      images: item.image ? [item.image] : ['/images/products/tee-black.jpg']
+   }));
+}
+
 function markOrderPaid(id, method = null) {
    const order = findDevOrder(id);
    if (!order) return null;
@@ -1286,14 +1352,78 @@ function refundOrder(id, { amount, reason = 'Customer request', restock = true }
    return order;
 }
 
-function addOrderNote(id, message, updateStaffNote = true) {
+function addOrderNote(id, message, updateStaffNote = true, meta = {}) {
    const order = findDevOrder(id);
    if (!order) return null;
    if (updateStaffNote) order.staffNote = message;
+   const visibility = meta.visibility || 'internal';
    order.timeline.unshift({
+      _id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       message,
+      author: meta.author || 'Admin',
+      type: visibility === 'customer' ? 'customer_note' : 'note',
+      visibility,
+      attachmentUrl: meta.attachmentUrl || '',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function editOrderTimelineNote(id, noteId, message) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   const note = (order.timeline || []).find((n) => String(n._id) === String(noteId));
+   if (!note) return null;
+   note.message = message;
+   note.editedAt = new Date().toISOString();
+   return order;
+}
+
+function deleteOrderTimelineNote(id, noteId) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   const before = (order.timeline || []).length;
+   order.timeline = (order.timeline || []).filter((n) => String(n._id) !== String(noteId));
+   if (order.timeline.length === before) return null;
+   return order;
+}
+
+function assignOrderStaff(id, { assignedStaff, packerName } = {}) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   if (assignedStaff !== undefined) order.assignedStaff = assignedStaff;
+   if (packerName !== undefined) order.packerName = packerName;
+   order.timeline.unshift({
+      _id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      message: `Assigned ${assignedStaff || packerName || 'staff'} to order`,
       author: 'Admin',
-      type: 'note',
+      type: 'status',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
+
+function editOrderItems(id, { orderItems = [], shippingPrice, discountAmount } = {}) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   order.orderItems = orderItems.map((it) => ({
+      name: it.name,
+      qty: Math.max(1, Number(it.qty || 1)),
+      price: Number(it.price || 0),
+      image: it.image || '',
+      size: it.size || 'One Size',
+      color: it.color || 'Default',
+      product: it.product || ''
+   }));
+   order.itemsPrice = order.orderItems.reduce((s, it) => s + Number(it.price) * Number(it.qty), 0);
+   if (shippingPrice !== undefined) order.shippingPrice = Number(shippingPrice || 0);
+   if (discountAmount !== undefined) order.discountAmount = Number(discountAmount || 0);
+   order.totalPrice = Math.max(0, order.itemsPrice + Number(order.shippingPrice || 0) - Number(order.discountAmount || 0));
+   order.timeline.unshift({
+      _id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      message: `Order line items edited (New total LKR ${order.totalPrice.toLocaleString()})`,
+      author: 'Admin',
+      type: 'status',
       createdAt: new Date().toISOString()
    });
    return order;
@@ -1475,14 +1605,51 @@ function validateDiscount(code, subtotal = 0) {
    return { valid: true, discount: found, discountAmount };
 }
 
+function createCustomer(payload = {}) {
+   const normalized = String(payload.email || '').trim().toLowerCase();
+   const created = {
+      _id: `dev-cust-${Date.now().toString(36)}`,
+      name: payload.name || `${payload.firstName || ''} ${payload.lastName || ''}`.trim() || 'New Customer',
+      email: normalized || `customer-${Date.now().toString(36)}@latestsmart.lk`,
+      phone: payload.phone || '',
+      city: payload.city || 'Colombo',
+      role: 'user',
+      tags: Array.isArray(payload.tags) ? payload.tags : [],
+      marketingConsent: Boolean(payload.marketingConsent),
+      notes: payload.note ? [{ _id: `cn-${Date.now()}`, message: payload.note, author: 'Admin', createdAt: new Date().toISOString() }] : [],
+      addresses: payload.address
+         ? [{ _id: `addr-${Date.now()}`, label: 'Primary', address: payload.address, city: payload.city || 'Colombo', phone: payload.phone || '', isDefault: true }]
+         : [],
+      createdAt: new Date().toISOString()
+   };
+   devCustomers.unshift(created);
+   return created;
+}
+
+function updateCustomer(id, payload = {}) {
+   const idx = devCustomers.findIndex((u) => u._id === id);
+   if (idx === -1) return null;
+   devCustomers[idx] = { ...devCustomers[idx], ...payload, updatedAt: new Date().toISOString() };
+   return devCustomers[idx];
+}
+
 function getCustomers() {
    return devCustomers.map((u) => {
-      const userOrders = devOrders.filter((o) => o.email.toLowerCase() === u.email.toLowerCase() && o.status !== 'draft');
+      const userOrders = devOrders.filter((o) => o.email.toLowerCase() === (u.email || '').toLowerCase() && o.status !== 'draft');
       const totalSpent = userOrders.reduce((s, o) => s + Number(o.totalPrice || 0), 0);
+      const ordersCount = userOrders.length;
+      const aov = ordersCount > 0 ? Math.round(totalSpent / ordersCount) : 0;
+      const lastPurchaseAt = userOrders[0]?.createdAt || null;
       return {
          ...u,
-         ordersCount: userOrders.length,
+         phone: u.phone || userOrders[0]?.shippingAddress?.phone || '',
+         tags: u.tags || [],
+         notes: u.notes || [],
+         addresses: u.addresses || [],
+         ordersCount,
          totalSpent,
+         averageOrderValue: aov,
+         lastPurchaseAt,
          orders: userOrders
       };
    });
@@ -1683,15 +1850,117 @@ const devAuthUsers = [
       name: 'Latest Smart Admin',
       email: 'admin@luzzio.com',
       password: 'password123',
-      role: 'admin',
+      role: 'owner',
+      status: 'active',
+      phone: '0764800541',
+      twoFactorEnabled: false,
+      lastLoginAt: new Date().toISOString(),
+      loginHistory: [{ ip: '127.0.0.1', userAgent: 'Admin Workstation', loggedInAt: new Date().toISOString() }],
       shippingAddress: {
          address: 'New Bus Stand, Near BOC Bank',
          city: 'Anuradhapura',
          postalCode: '50000',
          phone: '0764800541'
       }
+   },
+   {
+      _id: 'dev-staff-2',
+      name: 'Dilshan Fernando',
+      email: 'packer@latestsmart.lk',
+      password: 'password123',
+      role: 'packing_staff',
+      status: 'active',
+      phone: '0772233110',
+      twoFactorEnabled: false,
+      lastLoginAt: daysAgo(1),
+      loginHistory: [],
+      shippingAddress: { address: 'Anuradhapura Dispatch', city: 'Anuradhapura', postalCode: '50000', phone: '0772233110' }
+   },
+   {
+      _id: 'dev-staff-3',
+      name: 'Nimali Jayawardena',
+      email: 'finance@latestsmart.lk',
+      password: 'password123',
+      role: 'accountant',
+      status: 'active',
+      phone: '0719988221',
+      twoFactorEnabled: false,
+      lastLoginAt: daysAgo(2),
+      loginHistory: [],
+      shippingAddress: { address: 'Colombo Finance Desk', city: 'Colombo', postalCode: '00300', phone: '0719988221' }
    }
 ];
+
+function getStaffMembers() {
+   return devAuthUsers
+      .filter((u) => u.role !== 'user')
+      .map(({ password: _p, ...safe }) => safe);
+}
+
+function createStaffMember(payload = {}) {
+   const normalized = String(payload.email || '').trim().toLowerCase();
+   if (!normalized || devAuthUsers.some((u) => u.email.toLowerCase() === normalized)) {
+      return { error: 'A staff account with that email already exists' };
+   }
+   const created = {
+      _id: `dev-staff-${Date.now().toString(36)}`,
+      name: payload.name || 'Staff Member',
+      email: normalized,
+      password: payload.password || 'password123',
+      role: payload.role || 'order_manager',
+      status: payload.status || 'active',
+      phone: payload.phone || '',
+      customPermissions: payload.customPermissions || {},
+      twoFactorEnabled: false,
+      loginHistory: [],
+      createdAt: new Date().toISOString()
+   };
+   devAuthUsers.push(created);
+   const { password: _p, ...safe } = created;
+   return { staff: safe };
+}
+
+function updateStaffMember(id, patch = {}) {
+   const idx = devAuthUsers.findIndex((u) => u._id === id);
+   if (idx === -1) return null;
+   devAuthUsers[idx] = { ...devAuthUsers[idx], ...patch };
+   const { password: _p, ...safe } = devAuthUsers[idx];
+   return safe;
+}
+
+function deleteStaffMember(id) {
+   if (id === 'dev-admin-1') return false;
+   const idx = devAuthUsers.findIndex((u) => u._id === id);
+   if (idx === -1) return false;
+   devAuthUsers.splice(idx, 1);
+   return true;
+}
+
+function deleteOrder(id) {
+   const idx = devOrders.findIndex((o) => o._id === id);
+   if (idx === -1) return false;
+   devOrders.splice(idx, 1);
+   return true;
+}
+
+function updateOrderPacking(id, { packingStatus, packerName, assignedStaff } = {}) {
+   const order = findDevOrder(id);
+   if (!order) return null;
+   if (packingStatus) {
+      order.packingStatus = packingStatus;
+      if (packingStatus === 'packing' && !order.packingStartedAt) order.packingStartedAt = new Date().toISOString();
+      if (packingStatus === 'packed') order.packedAt = new Date().toISOString();
+   }
+   if (packerName !== undefined) order.packerName = packerName;
+   if (assignedStaff !== undefined) order.assignedStaff = assignedStaff;
+   order.timeline.unshift({
+      message: `Packing updated: ${order.packingStatus || 'pending'}${order.packerName ? ` (Packer: ${order.packerName})` : ''}`,
+      author: packerName || 'Admin',
+      type: 'fulfillment',
+      createdAt: new Date().toISOString()
+   });
+   return order;
+}
 
 function authenticateDevUser(email, password) {
    const normalized = String(email || '').trim().toLowerCase();
@@ -1752,6 +2021,8 @@ module.exports = {
    deleteProduct,
    adjustInventory,
    bulkUpdateProducts,
+   bulkSpreadsheetUpdate,
+   importProducts,
    getOrders,
    createOrder,
    getOrdersByUser,
@@ -1766,6 +2037,10 @@ module.exports = {
    updateFulfillmentTracking,
    refundOrder,
    addOrderNote,
+   editOrderTimelineNote,
+   deleteOrderTimelineNote,
+   assignOrderStaff,
+   editOrderItems,
    updateOrderStaffNote,
    updateOrderTracking,
    updateOrderAddress,
@@ -1780,7 +2055,15 @@ module.exports = {
    deleteDiscount,
    validateDiscount,
    getCustomers,
+   createCustomer,
+   updateCustomer,
    deleteCustomer,
+   getStaffMembers,
+   createStaffMember,
+   updateStaffMember,
+   deleteStaffMember,
+   deleteOrder,
+   updateOrderPacking,
    getSettings,
    updateSettings,
    getDashboardStats,

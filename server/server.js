@@ -99,6 +99,7 @@ const fadarRoutes = require('./routes/fadarRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
 const settingsRoutes = require('./routes/settingsRoutes');
 const discountRoutes = require('./routes/discountRoutes');
+const enterpriseRoutes = require('./routes/enterpriseRoutes');
 const feedController = require('./controllers/feedController');
 
 app.get('/facebook-product-feed', feedController.getFacebookFeed);
@@ -120,6 +121,7 @@ app.use('/api/fadar', fadarRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/discounts', discountRoutes);
+app.use('/api/enterprise', enterpriseRoutes);
 
 // Base route
 app.get('/', (req, res) => {

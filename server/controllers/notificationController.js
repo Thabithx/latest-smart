@@ -1,13 +1,57 @@
 const Notification = require('../models/Notification');
+const { isDevStore } = require('../config/database');
 
-// Helper function to create notification
-exports.createNotification = async (userId, type, title, message, relatedId = null, relatedModel = null) => {
-   try {
-      const notification = new Notification({
-         user: userId,
+const devNotifications = [
+   {
+      _id: 'notif-admin-1',
+      user: 'dev-admin-1',
+      isAdminAlert: true,
+      type: 'new_order',
+      title: 'New Paid Order #LS-1005',
+      message: 'Kaveesha Perera placed an order for LKR 10,700 via Koko Pay — awaiting packing & Fadar dispatch.',
+      targetUrl: '/admin/orders?open=6751a0000000000000001005',
+      isRead: false,
+      createdAt: new Date().toISOString()
+   },
+   {
+      _id: 'notif-admin-2',
+      user: 'dev-admin-1',
+      isAdminAlert: true,
+      type: 'low_stock',
+      title: 'Low Stock Alert',
+      message: 'Atelier Camp-Collar Overshirt (Size S) has only 5 units remaining.',
+      targetUrl: '/admin/inventory',
+      isRead: false,
+      createdAt: new Date(Date.now() - 3600000).toISOString()
+   }
+];
+
+exports.createNotification = async (userId, type, title, message, relatedId = null, relatedModel = null, extra = {}) => {
+   if (isDevStore()) {
+      const created = {
+         _id: `notif-${Date.now().toString(36)}`,
+         user: userId || 'dev-admin-1',
+         isAdminAlert: Boolean(extra.isAdminAlert),
          type,
          title,
          message,
+         targetUrl: extra.targetUrl || '',
+         relatedId,
+         relatedModel: relatedModel || '',
+         isRead: false,
+         createdAt: new Date().toISOString()
+      };
+      devNotifications.unshift(created);
+      return created;
+   }
+   try {
+      const notification = new Notification({
+         user: userId,
+         isAdminAlert: Boolean(extra.isAdminAlert),
+         type,
+         title,
+         message,
+         targetUrl: extra.targetUrl || '',
          relatedId,
          relatedModel
       });
@@ -19,26 +63,25 @@ exports.createNotification = async (userId, type, title, message, relatedId = nu
    }
 };
 
-// @desc    Get user notifications
-// @route   GET /api/notifications
-// @access  Private
 exports.getNotifications = async (req, res) => {
    try {
-      const { unreadOnly } = req.query;
-
-      const filter = { user: req.user.id };
-      if (unreadOnly === 'true') {
-         filter.isRead = false;
+      const { unreadOnly, adminOnly } = req.query;
+      if (isDevStore()) {
+         let list = adminOnly === 'true'
+            ? devNotifications.filter((n) => n.isAdminAlert || n.user === req.user.id)
+            : devNotifications.filter((n) => n.user === req.user.id || (req.user.role !== 'user' && n.isAdminAlert));
+         if (unreadOnly === 'true') list = list.filter((n) => !n.isRead);
+         const unreadCount = list.filter((n) => !n.isRead).length;
+         return res.status(200).json({ success: true, count: list.length, unreadCount, data: list });
       }
 
-      const notifications = await Notification.find(filter)
-         .sort({ createdAt: -1 })
-         .limit(50); // Limit to last 50 notifications
+      const filter = adminOnly === 'true'
+         ? { $or: [{ isAdminAlert: true }, { user: req.user.id }] }
+         : { user: req.user.id };
+      if (unreadOnly === 'true') filter.isRead = false;
 
-      const unreadCount = await Notification.countDocuments({
-         user: req.user.id,
-         isRead: false
-      });
+      const notifications = await Notification.find(filter).sort({ createdAt: -1 }).limit(80);
+      const unreadCount = await Notification.countDocuments({ ...filter, isRead: false });
 
       res.status(200).json({
          success: true,
@@ -47,127 +90,69 @@ exports.getNotifications = async (req, res) => {
          data: notifications
       });
    } catch (error) {
-      console.error('Get notifications error:', error);
-      res.status(500).json({
-         success: false,
-         message: 'Failed to fetch notifications',
-         error: error.message
-      });
+      res.status(500).json({ success: false, message: 'Failed to fetch notifications', error: error.message });
    }
 };
 
-// @desc    Mark notification as read
-// @route   PUT /api/notifications/:id/read
-// @access  Private
 exports.markAsRead = async (req, res) => {
    try {
-      const notification = await Notification.findOne({
-         _id: req.params.id,
-         user: req.user.id
-      });
-
-      if (!notification) {
-         return res.status(404).json({
-            success: false,
-            message: 'Notification not found'
-         });
+      if (isDevStore()) {
+         const found = devNotifications.find((n) => n._id === req.params.id);
+         if (!found) return res.status(404).json({ success: false, message: 'Notification not found' });
+         found.isRead = req.body?.isRead !== undefined ? Boolean(req.body.isRead) : true;
+         return res.status(200).json({ success: true, data: found });
       }
-
-      notification.isRead = true;
+      const notification = await Notification.findById(req.params.id);
+      if (!notification) return res.status(404).json({ success: false, message: 'Notification not found' });
+      notification.isRead = req.body?.isRead !== undefined ? Boolean(req.body.isRead) : true;
       await notification.save();
-
-      res.status(200).json({
-         success: true,
-         message: 'Notification marked as read',
-         data: notification
-      });
+      res.status(200).json({ success: true, data: notification });
    } catch (error) {
-      console.error('Mark notification as read error:', error);
-      res.status(500).json({
-         success: false,
-         message: 'Failed to mark notification as read',
-         error: error.message
-      });
+      res.status(500).json({ success: false, message: error.message });
    }
 };
 
-// @desc    Mark all notifications as read
-// @route   PUT /api/notifications/read-all
-// @access  Private
 exports.markAllAsRead = async (req, res) => {
    try {
-      await Notification.updateMany(
-         { user: req.user.id, isRead: false },
-         { isRead: true }
-      );
-
-      res.status(200).json({
-         success: true,
-         message: 'All notifications marked as read'
-      });
+      if (isDevStore()) {
+         devNotifications.forEach((n) => { n.isRead = true; });
+         return res.status(200).json({ success: true, message: 'All notifications marked as read' });
+      }
+      await Notification.updateMany({ $or: [{ user: req.user.id }, { isAdminAlert: true }], isRead: false }, { isRead: true });
+      res.status(200).json({ success: true, message: 'All notifications marked as read' });
    } catch (error) {
-      console.error('Mark all as read error:', error);
-      res.status(500).json({
-         success: false,
-         message: 'Failed to mark all notifications as read',
-         error: error.message
-      });
+      res.status(500).json({ success: false, message: error.message });
    }
 };
 
-// @desc    Delete notification
-// @route   DELETE /api/notifications/:id
-// @access  Private
 exports.deleteNotification = async (req, res) => {
    try {
-      const notification = await Notification.findOne({
-         _id: req.params.id,
-         user: req.user.id
-      });
-
-      if (!notification) {
-         return res.status(404).json({
-            success: false,
-            message: 'Notification not found'
-         });
+      if (isDevStore()) {
+         const idx = devNotifications.findIndex((n) => n._id === req.params.id);
+         if (idx === -1) return res.status(404).json({ success: false, message: 'Notification not found' });
+         devNotifications.splice(idx, 1);
+         return res.status(200).json({ success: true, message: 'Notification deleted' });
       }
-
+      const notification = await Notification.findById(req.params.id);
+      if (!notification) return res.status(404).json({ success: false, message: 'Notification not found' });
       await notification.deleteOne();
-
-      res.status(200).json({
-         success: true,
-         message: 'Notification deleted'
-      });
+      res.status(200).json({ success: true, message: 'Notification deleted' });
    } catch (error) {
-      console.error('Delete notification error:', error);
-      res.status(500).json({
-         success: false,
-         message: 'Failed to delete notification',
-         error: error.message
-      });
+      res.status(500).json({ success: false, message: error.message });
    }
 };
 
-// @desc    Delete all read notifications
-// @route   DELETE /api/notifications/clear-read
-// @access  Private
 exports.clearReadNotifications = async (req, res) => {
    try {
-      await Notification.deleteMany({
-         user: req.user.id,
-         isRead: true
-      });
-
-      res.status(200).json({
-         success: true,
-         message: 'Read notifications cleared'
-      });
+      if (isDevStore()) {
+         for (let i = devNotifications.length - 1; i >= 0; i -= 1) {
+            if (devNotifications[i].isRead) devNotifications.splice(i, 1);
+         }
+         return res.status(200).json({ success: true, message: 'Read notifications cleared' });
+      }
+      await Notification.deleteMany({ $or: [{ user: req.user.id }, { isAdminAlert: true }], isRead: true });
+      res.status(200).json({ success: true, message: 'Read notifications cleared' });
    } catch (error) {
-      console.error('Clear read notifications error:', error);
-      res.status(500).json({
-         success: false,
-         message: 'Failed to clear notifications',
-         error: error.message
-      });
+      res.status(500).json({ success: false, message: error.message });
    }
 };

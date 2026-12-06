@@ -5,6 +5,7 @@ const Settings = require('../models/Settings');
 const User = require('../models/User');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
+const enterpriseStore = require('../services/enterpriseStore');
 const sendEmail = require('../utils/sendEmail');
 const { trackingUpdateTemplate } = require('../utils/emailTemplates');
 
@@ -52,6 +53,14 @@ function syncMongoFulfillmentState(order) {
    else order.fulfillmentStatus = 'fulfilled';
 }
 
+async function recordFadarAttemptLog(entry) {
+   try {
+      await enterpriseStore.createCollectionItem('fadarLogs', entry);
+   } catch (e) {
+      console.error('[FADAR LOG ERROR]:', e.message);
+   }
+}
+
 async function bookFadarParcelForOrder(orderId, options = {}) {
    const {
       weight = 1,
@@ -65,7 +74,9 @@ async function bookFadarParcelForOrder(orderId, options = {}) {
       exchange = false,
       items = null,
       notifyCustomer = true,
-      forceSandbox = false
+      forceSandbox = false,
+      allowRetry = false,
+      additionalFulfillment = false
    } = options;
 
    const weightVal = Number(weight) > 0 ? Number(weight) : 1;
@@ -75,6 +86,13 @@ async function bookFadarParcelForOrder(orderId, options = {}) {
       if (!order) {
          const err = new Error('Order not found');
          err.statusCode = 404;
+         throw err;
+      }
+
+      const activeFadar = (order.fulfillments || []).find((f) => f.carrier === 'Fadar Express' && f.status !== 'cancelled' && f.trackingNumber);
+      if ((activeFadar || order.fadar_order_id) && !allowRetry && !additionalFulfillment) {
+         const err = new Error(`Fadar parcel already booked (${activeFadar?.trackingNumber || order.fadar_tracking_number || order.fadar_order_id}). Use Retry or Create Additional Fulfilment.`);
+         err.statusCode = 409;
          throw err;
       }
 
@@ -107,6 +125,20 @@ async function bookFadarParcelForOrder(orderId, options = {}) {
          items
       });
 
+      await recordFadarAttemptLog({
+         orderId: String(order._id),
+         orderNumber: order.orderNumber || `#LS-${String(order._id).slice(-4).toUpperCase()}`,
+         waybill,
+         fadarMode: 'sandbox',
+         codAmount: calculatedCod,
+         weight: weightVal,
+         recipientName: `${order.shippingAddress?.firstName || ''} ${order.shippingAddress?.lastName || ''}`.trim(),
+         city: order.shippingAddress?.city || '',
+         status: 'success',
+         errorMessage: '',
+         actor: options.actorName || 'Admin'
+      });
+
       return {
          order: updated,
          waybill,
@@ -120,6 +152,13 @@ async function bookFadarParcelForOrder(orderId, options = {}) {
    if (!order) {
       const err = new Error('Order not found');
       err.statusCode = 404;
+      throw err;
+   }
+
+   const activeFadar = (order.fulfillments || []).find((f) => f.carrier === 'Fadar Express' && f.status !== 'cancelled' && f.trackingNumber);
+   if ((activeFadar || order.fadar_order_id) && !allowRetry && !additionalFulfillment) {
+      const err = new Error(`Fadar parcel already booked (${activeFadar?.trackingNumber || order.fadar_tracking_number || order.fadar_order_id}). Use Retry or Create Additional Fulfilment.`);
+      err.statusCode = 409;
       throw err;
    }
 
@@ -237,6 +276,20 @@ async function bookFadarParcelForOrder(orderId, options = {}) {
 
    const savedOrder = await order.save();
 
+   await recordFadarAttemptLog({
+      orderId: String(order._id),
+      orderNumber: order.orderNumber || `#LS-${String(order._id).slice(-4).toUpperCase()}`,
+      waybill: fadarId,
+      fadarMode,
+      codAmount: calculatedCod,
+      weight: weightVal,
+      recipientName: `${order.shippingAddress?.firstName || ''} ${order.shippingAddress?.lastName || ''}`.trim(),
+      city: order.shippingAddress?.city || '',
+      status: 'success',
+      errorMessage: '',
+      actor: options.actorName || 'Admin'
+   });
+
    if (notifyCustomer && fadarMode === 'live') {
       setImmediate(async () => {
          try {
@@ -297,7 +350,7 @@ exports.createFadarParcel = async (req, res) => {
          return res.status(400).json({ success: false, message: 'Order ID is required' });
       }
 
-      const result = await bookFadarParcelForOrder(orderId, req.body);
+      const result = await bookFadarParcelForOrder(orderId, { ...req.body, actorName: req.user?.name || 'Admin' });
       res.status(200).json({
          success: true,
          message: `Fadar Express parcel ${result.waybill} booked successfully`,
@@ -310,6 +363,19 @@ exports.createFadarParcel = async (req, res) => {
    } catch (err) {
       const statusCode = err.statusCode || 500;
       console.error('[FADAR CREATE PARCEL ERROR]:', err.message);
+      await recordFadarAttemptLog({
+         orderId: String(req.body?.orderId || ''),
+         orderNumber: '',
+         waybill: '',
+         fadarMode: req.body?.forceSandbox ? 'sandbox' : 'live',
+         codAmount: Number(req.body?.codAmount || 0),
+         weight: Number(req.body?.weight || 1),
+         recipientName: req.body?.recipientName || '',
+         city: req.body?.recipientCity || '',
+         status: 'failed',
+         errorMessage: err.message,
+         actor: req.user?.name || 'Admin'
+      });
       res.status(statusCode).json({
          success: false,
          message: err.message || 'Failed to book Fadar Express parcel'

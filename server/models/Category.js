@@ -30,6 +30,26 @@ const categorySchema = new mongoose.Schema({
       type: Number,
       default: 0
    },
+   collectionType: {
+      type: String,
+      enum: ['manual', 'automated'],
+      default: 'manual'
+   },
+   rules: [
+      {
+         field: String, // 'tag' | 'price' | 'vendor' | 'productType'
+         operator: String, // 'equals' | 'contains' | 'gt' | 'lt'
+         value: String
+      }
+   ],
+   isPublished: {
+      type: Boolean,
+      default: true
+   },
+   productIds: {
+      type: [String],
+      default: []
+   },
    createdAt: {
       type: Date,
       default: Date.now

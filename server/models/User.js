@@ -1,6 +1,18 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
+const STAFF_ROLES = [
+   'owner',
+   'admin',
+   'store_manager',
+   'order_manager',
+   'packing_staff',
+   'customer_care',
+   'accountant',
+   'marketing_staff',
+   'user'
+];
+
 const userSchema = new mongoose.Schema({
    name: {
       type: String,
@@ -15,6 +27,10 @@ const userSchema = new mongoose.Schema({
          'Please add a valid email'
       ]
    },
+   phone: {
+      type: String,
+      default: ''
+   },
    password: {
       type: String,
       required: [true, 'Please add a password'],
@@ -23,9 +39,55 @@ const userSchema = new mongoose.Schema({
    },
    role: {
       type: String,
-      enum: ['user', 'admin'],
+      enum: STAFF_ROLES,
       default: 'user'
    },
+   customPermissions: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {}
+   },
+   status: {
+      type: String,
+      enum: ['active', 'suspended', 'invited'],
+      default: 'active'
+   },
+   tags: {
+      type: [String],
+      default: []
+   },
+   marketingConsent: {
+      type: Boolean,
+      default: false
+   },
+   notes: [
+      {
+         message: String,
+         author: String,
+         createdAt: { type: Date, default: Date.now }
+      }
+   ],
+   addresses: [
+      {
+         label: { type: String, default: 'Primary' },
+         address: { type: String, default: '' },
+         city: { type: String, default: '' },
+         postalCode: { type: String, default: '' },
+         phone: { type: String, default: '' },
+         isDefault: { type: Boolean, default: false }
+      }
+   ],
+   twoFactorEnabled: {
+      type: Boolean,
+      default: false
+   },
+   lastLoginAt: Date,
+   loginHistory: [
+      {
+         ip: String,
+         userAgent: String,
+         loggedInAt: { type: Date, default: Date.now }
+      }
+   ],
    createdAt: {
       type: Date,
       default: Date.now
@@ -40,7 +102,6 @@ const userSchema = new mongoose.Schema({
    }
 });
 
-// Encrypt password using bcrypt
 userSchema.pre('save', async function (next) {
    if (this.email) {
       this.email = this.email.trim().toLowerCase();
@@ -55,20 +116,14 @@ userSchema.pre('save', async function (next) {
    next();
 });
 
-// Match user entered password to hashed password in database
 userSchema.methods.matchPassword = async function (enteredPassword) {
    return await bcrypt.compare(enteredPassword, this.password);
 };
 
-// Generate and hash password token
 userSchema.methods.getResetPasswordToken = function () {
-   // Generate a 6-digit code
    const resetToken = Math.floor(100000 + Math.random() * 900000).toString();
-
-   // Set token and expiry
    this.resetPasswordToken = resetToken;
    this.resetPasswordExpire = Date.now() + 10 * 60 * 1000;
-
    return resetToken;
 };
 

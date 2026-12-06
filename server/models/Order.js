@@ -132,6 +132,55 @@ const orderSchema = new mongoose.Schema({
       type: Boolean,
       default: false
    },
+   assignedStaff: {
+      type: String,
+      default: ''
+   },
+   packerName: {
+      type: String,
+      default: ''
+   },
+   packingStatus: {
+      type: String,
+      enum: ['pending', 'packing', 'packed'],
+      default: 'pending'
+   },
+   packingStartedAt: Date,
+   packedAt: Date,
+   taxPrice: {
+      type: Number,
+      default: 0
+   },
+   codSettlementStatus: {
+      type: String,
+      enum: ['unsettled', 'partial', 'settled', 'discrepancy', 'not_applicable'],
+      default: 'unsettled'
+   },
+   codSettledAmount: {
+      type: Number,
+      default: 0
+   },
+   courierCharge: {
+      type: Number,
+      default: 0
+   },
+   exchangeOrderId: {
+      type: String,
+      default: ''
+   },
+   returnedFromOrderId: {
+      type: String,
+      default: ''
+   },
+   customerNotes: [
+      {
+         message: String,
+         isCustomerFacing: { type: Boolean, default: false },
+         attachment: { type: String, default: '' },
+         author: { type: String, default: 'Admin' },
+         createdAt: { type: Date, default: Date.now }
+      }
+   ],
    invoiceSentAt: {
       type: Date
    },

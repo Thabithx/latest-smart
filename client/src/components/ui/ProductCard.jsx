@@ -231,12 +231,12 @@ export function ProductCard({ product }) {
                      aria-label={`Quick add ${product.name}`}
                      aria-expanded={quickOpen}
                      className={cn(
-                        "h-7 px-2 sm:px-2.5 border text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.12em] inline-flex items-center gap-1 shrink-0 transition-colors whitespace-nowrap",
+                        "hidden lg:inline-flex h-7 px-2.5 border text-[10px] font-semibold uppercase tracking-[0.12em] items-center gap-1 shrink-0 transition-colors whitespace-nowrap",
                         addedSize
                            ? "ls-keep-white bg-[#E53935] border-[#E53935] text-white"
                            : quickOpen
                               ? (isWhiteMode ? "ls-keep-dark ls-keep-white bg-[#141414] border-[#141414] text-white" : "bg-white border-white text-[#4E0002]")
-                              : (isWhiteMode ? "bg-white/80 border-black/15 text-[#141414] hover:bg-[#141414] hover:text-white" : "bg-[#380002]/80 border-white/25 text-white hover:bg-white hover:text-[#4E0002]")
+                              : (isWhiteMode ? "backdrop-blur-md bg-white/60 border-black/15 text-[#141414] shadow-[0_2px_10px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.8)] hover:bg-[#141414] hover:text-white" : "bg-[#380002]/80 border-white/25 text-white hover:bg-white hover:text-[#4E0002]")
                      )}
                   >
                      {addedSize ? (
@@ -257,6 +257,40 @@ export function ProductCard({ product }) {
                   </span>
                )}
             </div>
+
+            {/* Mobile Direct 1-Tap Quick Size Row (no hover required on touchscreens) */}
+            {anyInStock && (
+               <div className="lg:hidden pt-1 flex items-center gap-1" role="group" aria-label={`Quick add size for ${product.name}`}>
+                  {addedSize ? (
+                     <div className="w-full h-7 flex items-center justify-center gap-1 bg-[#E53935] ls-keep-white text-white text-[10px] font-bold uppercase tracking-wider">
+                        <Check size={11} /> Added Size {addedSize}
+                     </div>
+                  ) : (
+                     sizes.slice(0, 5).map((size) => {
+                        const available = isSizeInStock(size);
+                        return (
+                           <button
+                              key={size}
+                              type="button"
+                              disabled={!available}
+                              onClick={() => handleOneTapBuy(size)}
+                              aria-label={`Quick add size ${size} to bag`}
+                              className={cn(
+                                 "flex-1 h-7 px-1 text-[10px] font-semibold uppercase border transition-colors rounded-none",
+                                 available
+                                    ? (isWhiteMode
+                                       ? "backdrop-blur-md bg-white/65 border-black/15 text-[#141414] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] active:bg-[#141414] active:text-white"
+                                       : "ls-keep-white bg-[#380002]/85 border-white/25 text-white active:bg-white active:text-[#4E0002]")
+                                    : "opacity-35 line-through cursor-not-allowed border-black/10"
+                              )}
+                           >
+                              {size}
+                           </button>
+                        );
+                     })
+                  )}
+               </div>
+            )}
          </div>
       </article>
    );

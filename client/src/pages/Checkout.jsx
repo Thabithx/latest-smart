@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Input } from '../components/ui/Input';
 import { SRI_LANKA_LOCATIONS } from '../constants/sl-locations';
@@ -47,6 +47,19 @@ export function Checkout() {
    const [errorMsg, setErrorMsg] = useState('');
    const [paymentMethod, setPaymentMethod] = useState('PayHere');
    const [showMobileSummary, setShowMobileSummary] = useState(false);
+   const [shippingRules, setShippingRules] = useState([]);
+   const [promoInput, setPromoInput] = useState('');
+   const [appliedPromo, setAppliedPromo] = useState(null);
+   const [promoMsg, setPromoMsg] = useState('');
+
+   useEffect(() => {
+      api.get('/enterprise/public/cms')
+         .then((res) => {
+            const rules = res.data?.data?.shippingRules || [];
+            setShippingRules(rules);
+         })
+         .catch(() => {});
+   }, []);
 
    const validCart = cart.filter((item) => item && item.product);
 
@@ -55,8 +68,47 @@ export function Checkout() {
       return acc + price * item.quantity;
    }, 0);
 
-   const shippingPrice = subtotal >= 10000 ? 0 : 390;
-   const totalPrice = subtotal + shippingPrice;
+   const matchedRule = shippingRules.find((r) =>
+      formData.city && String(r.zone || '').toLowerCase().includes(String(formData.city).toLowerCase())
+   ) || shippingRules[0];
+
+   const freeLimit = matchedRule?.freeThreshold > 0 ? Number(matchedRule.freeThreshold) : 10000;
+   const baseRate = matchedRule?.rate > 0 ? Number(matchedRule.rate) : 390;
+   const rawShipping = subtotal >= freeLimit ? 0 : baseRate;
+   const shippingPrice = appliedPromo?.freeShipping ? 0 : rawShipping;
+   const discountAmount = Number(appliedPromo?.discountAmount || 0);
+   const totalPrice = Math.max(0, subtotal - discountAmount + shippingPrice);
+
+   const applyPromoCode = async () => {
+      if (!promoInput.trim()) return;
+      setPromoMsg('');
+      try {
+         const res = await api.post('/discounts/validate', {
+            code: promoInput.trim(),
+            subtotal,
+            items: validCart.map((it) => ({
+               product: it.product._id,
+               categories: it.product.categories || [],
+               price: it.product.salePrice > 0 ? it.product.salePrice : it.product.price,
+               qty: it.quantity
+            }))
+         });
+         if (res.data?.valid) {
+            setAppliedPromo({
+               code: res.data.discount?.code || promoInput.trim().toUpperCase(),
+               discountAmount: Number(res.data.discountAmount || 0),
+               freeShipping: Boolean(res.data.freeShipping)
+            });
+            setPromoMsg('Discount applied');
+         } else {
+            setAppliedPromo(null);
+            setPromoMsg(res.data?.message || 'Invalid code');
+         }
+      } catch (err) {
+         setAppliedPromo(null);
+         setPromoMsg(err.response?.data?.message || 'Invalid discount code');
+      }
+   };
 
    const handleInputChange = (e) => {
       setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -113,6 +165,8 @@ export function Checkout() {
             paymentMethod,
             itemsPrice: subtotal,
             shippingPrice,
+            discountCode: appliedPromo?.code || '',
+            discountAmount,
             totalPrice
          });
 
@@ -446,11 +500,33 @@ export function Checkout() {
                         })}
                      </div>
 
+                     <div className="pt-4 border-t border-white/15 space-y-2">
+                        <div className="flex gap-2">
+                           <input
+                              type="text"
+                              value={promoInput}
+                              onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                              placeholder="Promo / Gift code"
+                              className="flex-1 h-10 px-3 bg-[#1C1C1C] border border-white/15 text-xs text-white placeholder:text-white/40 outline-none focus:border-[#D71920]"
+                           />
+                           <button type="button" onClick={applyPromoCode} className="px-4 h-10 border border-white/25 text-xs font-bold uppercase tracking-wider text-white hover:bg-white hover:text-black transition-colors">
+                              Apply
+                           </button>
+                        </div>
+                        {promoMsg && <p className={`text-[11px] font-medium ${appliedPromo ? 'text-emerald-400' : 'text-rose-400'}`}>{promoMsg}</p>}
+                     </div>
+
                      <div className="space-y-3 pt-4 border-t border-white/15 text-sm">
                         <div className="flex justify-between text-white/65">
                            <span>Subtotal</span>
                            <span className="font-semibold text-white">LKR {subtotal.toLocaleString()}</span>
                         </div>
+                        {discountAmount > 0 && (
+                           <div className="flex justify-between text-emerald-400">
+                              <span>Discount ({appliedPromo?.code})</span>
+                              <span className="font-semibold">- LKR {discountAmount.toLocaleString()}</span>
+                           </div>
+                        )}
                         <div className="flex justify-between text-white/65">
                            <span>Delivery</span>
                            <span className={shippingPrice === 0 ? 'text-emerald-400 font-bold' : 'font-semibold text-white'}>

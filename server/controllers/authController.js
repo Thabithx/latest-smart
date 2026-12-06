@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const { linkGuestOrders } = require('./orderController');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
+const { getEffectivePermissions } = require('../middleware/rbac');
 
 // Generate JWT
 const generateToken = (id) => {
@@ -87,8 +88,8 @@ exports.login = async (req, res) => {
 
       if (isDevStore()) {
          const devUser = devStore.authenticateDevUser(normalizedEmail, password);
-         if (!devUser) {
-            return res.status(401).json({ success: false, message: 'Invalid credentials' });
+         if (!devUser || devUser.status === 'suspended') {
+            return res.status(401).json({ success: false, message: 'Invalid credentials or suspended account' });
          }
          return res.json({
             success: true,
@@ -96,6 +97,7 @@ exports.login = async (req, res) => {
             name: devUser.name,
             email: devUser.email,
             role: devUser.role,
+            permissions: getEffectivePermissions(devUser),
             token: generateToken(devUser._id)
          });
       }
@@ -118,6 +120,7 @@ exports.login = async (req, res) => {
             name: user.name,
             email: user.email,
             role: user.role,
+            permissions: getEffectivePermissions(user),
             token: generateToken(user._id)
          });
       } else {
@@ -142,6 +145,7 @@ exports.getProfile = async (req, res) => {
             name: devUser.name,
             email: devUser.email,
             role: devUser.role,
+            permissions: getEffectivePermissions(devUser),
             shippingAddress: devUser.shippingAddress
          });
       }
@@ -153,7 +157,8 @@ exports.getProfile = async (req, res) => {
             _id: user.id,
             name: user.name,
             email: user.email,
-            role: user.role
+            role: user.role,
+            permissions: getEffectivePermissions(user)
          });
       } else {
          res.status(404).json({ success: false, message: 'User not found' });

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
    Plus,
    Search,
@@ -7,13 +8,17 @@ import {
    ExternalLink,
    X,
    Upload,
+   Download,
    Loader2,
    GripVertical,
    CheckSquare,
-   Square
+   Square,
+   Table2
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import api from '../../services/api';
+import { ShopifyModal } from '../../components/admin/EnterprisePrimitives';
+import { downloadCsv, parseCsvText } from '../../utils/adminFormatters';
 import { DndContext, closestCenter, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -602,14 +607,17 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories }) => {
 };
 
 const AdminProducts = () => {
+   const [searchParams] = useSearchParams();
    const [products, setProducts] = useState([]);
    const [categories, setCategories] = useState([]);
    const [loading, setLoading] = useState(true);
    const [statusTab, setStatusTab] = useState('all'); // 'all' | 'active' | 'draft' | 'archived'
-   const [searchTerm, setSearchTerm] = useState('');
+   const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '');
    const [selectedIds, setSelectedIds] = useState([]);
    const [isModalOpen, setIsModalOpen] = useState(false);
    const [editingProduct, setEditingProduct] = useState(null);
+   const [bulkEditOpen, setBulkEditOpen] = useState(false);
+   const [bulkRows, setBulkRows] = useState([]);
 
    const fetchData = async () => {
       setLoading(true);
@@ -630,6 +638,55 @@ const AdminProducts = () => {
    useEffect(() => {
       fetchData();
    }, []);
+
+   useEffect(() => {
+      if (searchParams.get('new') === '1') {
+         setEditingProduct(null);
+         setIsModalOpen(true);
+      }
+      const qVal = searchParams.get('q');
+      if (qVal) setSearchTerm(qVal);
+   }, [searchParams]);
+
+   const openBulkSpreadsheet = () => {
+      const target = selectedIds.length ? products.filter((p) => selectedIds.includes(p._id)) : filteredProducts;
+      setBulkRows(target.map((p) => ({
+         _id: p._id,
+         name: p.name,
+         price: p.price || 0,
+         compareAtPrice: p.compareAtPrice || 0,
+         cost: p.costPerItem || p.cost || 0,
+         stock: p.stock || 0,
+         status: p.status || 'active',
+         sku: p.sku || ''
+      })));
+      setBulkEditOpen(true);
+   };
+
+   const saveBulkSpreadsheet = async () => {
+      try {
+         await api.patch('/products/bulk-edit', { rows: bulkRows });
+         setBulkEditOpen(false);
+         fetchData();
+      } catch (err) {
+         alert('Bulk spreadsheet save failed: ' + (err.response?.data?.message || err.message));
+      }
+   };
+
+   const handleCsvImport = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      const parsed = parseCsvText(text);
+      if (!parsed.length) return alert('CSV appears empty.');
+      try {
+         const res = await api.post('/products/import', { products: parsed });
+         alert(`Imported ${res.data?.importedCount || parsed.length} product(s)`);
+         fetchData();
+      } catch (err) {
+         alert('CSV import failed: ' + (err.response?.data?.message || err.message));
+      }
+   };
 
    const filteredProducts = useMemo(() => {
       return products.filter((p) => {
@@ -679,16 +736,40 @@ const AdminProducts = () => {
                <h1 className="text-xl font-semibold text-[#1A1A1A]">Products</h1>
                <p className="text-xs text-[#616161] mt-0.5">Manage store inventory, variant stock, pricing, and visibility.</p>
             </div>
-            <button
-               type="button"
-               onClick={() => {
-                  setEditingProduct(null);
-                  setIsModalOpen(true);
-               }}
-               className="px-3.5 py-2 rounded-lg bg-[#008060] hover:bg-[#006E52] text-white text-xs font-semibold inline-flex items-center gap-1.5"
-            >
-               <Plus size={14} /> Add product
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+               <label className="px-3 py-2 rounded-lg border border-[#DCDCDC] bg-white hover:bg-[#F5F5F5] text-xs font-medium cursor-pointer inline-flex items-center gap-1.5">
+                  <Upload size={13} /> Import CSV
+                  <input type="file" accept=".csv" className="hidden" onChange={handleCsvImport} />
+               </label>
+               <button
+                  type="button"
+                  onClick={() => downloadCsv(
+                     'products.csv',
+                     ['Title', 'SKU', 'Vendor', 'Type', 'Price', 'Stock', 'Status'],
+                     filteredProducts.map((p) => [p.name, p.sku, p.vendor, p.productType, p.price, p.stock, p.status || 'active'])
+                  )}
+                  className="px-3 py-2 rounded-lg border border-[#DCDCDC] bg-white hover:bg-[#F5F5F5] text-xs font-medium inline-flex items-center gap-1.5"
+               >
+                  <Download size={13} /> Export CSV
+               </button>
+               <button
+                  type="button"
+                  onClick={openBulkSpreadsheet}
+                  className="px-3 py-2 rounded-lg border border-[#DCDCDC] bg-white hover:bg-[#F5F5F5] text-xs font-medium inline-flex items-center gap-1.5"
+               >
+                  <Table2 size={13} /> Bulk Edit
+               </button>
+               <button
+                  type="button"
+                  onClick={() => {
+                     setEditingProduct(null);
+                     setIsModalOpen(true);
+                  }}
+                  className="px-3.5 py-2 rounded-lg bg-[#008060] hover:bg-[#006E52] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+               >
+                  <Plus size={14} /> Add product
+               </button>
+            </div>
          </div>
 
          <div className="bg-white border border-[#E3E3E3] rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
@@ -870,6 +951,55 @@ const AdminProducts = () => {
             onSave={handleSaveProduct}
             categories={categories}
          />
+
+         <ShopifyModal
+            open={bulkEditOpen}
+            onClose={() => setBulkEditOpen(false)}
+            title="Spreadsheet Bulk Product Editor"
+            subtitle="Edit pricing, SKU, stock, and status in bulk across products."
+            maxWidth="max-w-5xl"
+            footer={(
+               <>
+                  <button type="button" onClick={() => setBulkEditOpen(false)} className="px-3.5 py-2 rounded-lg border text-xs">Cancel</button>
+                  <button type="button" onClick={saveBulkSpreadsheet} className="px-4 py-2 rounded-lg bg-[#008060] text-white text-xs font-semibold">Save All Changes</button>
+               </>
+            )}
+         >
+            <div className="overflow-x-auto max-h-[60vh]">
+               <table className="w-full text-left text-xs min-w-[760px]">
+                  <thead className="bg-[#FAFAFA] border-b text-[#616161]">
+                     <tr>
+                        <th className="py-2 px-2">Title</th>
+                        <th className="py-2 px-2">SKU</th>
+                        <th className="py-2 px-2">Price</th>
+                        <th className="py-2 px-2">Compare At</th>
+                        <th className="py-2 px-2">Cost</th>
+                        <th className="py-2 px-2">Stock</th>
+                        <th className="py-2 px-2">Status</th>
+                     </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                     {bulkRows.map((r, i) => (
+                        <tr key={r._id}>
+                           <td className="py-1.5 px-2 font-medium max-w-[200px] truncate">{r.name}</td>
+                           <td className="py-1.5 px-2"><input value={r.sku} onChange={(e) => setBulkRows((p) => p.map((x, idx) => (idx === i ? { ...x, sku: e.target.value } : x)))} className="w-28 px-2 py-1 border rounded" /></td>
+                           <td className="py-1.5 px-2"><input type="number" value={r.price} onChange={(e) => setBulkRows((p) => p.map((x, idx) => (idx === i ? { ...x, price: e.target.value } : x)))} className="w-24 px-2 py-1 border rounded" /></td>
+                           <td className="py-1.5 px-2"><input type="number" value={r.compareAtPrice} onChange={(e) => setBulkRows((p) => p.map((x, idx) => (idx === i ? { ...x, compareAtPrice: e.target.value } : x)))} className="w-24 px-2 py-1 border rounded" /></td>
+                           <td className="py-1.5 px-2"><input type="number" value={r.cost} onChange={(e) => setBulkRows((p) => p.map((x, idx) => (idx === i ? { ...x, cost: e.target.value } : x)))} className="w-24 px-2 py-1 border rounded" /></td>
+                           <td className="py-1.5 px-2"><input type="number" value={r.stock} onChange={(e) => setBulkRows((p) => p.map((x, idx) => (idx === i ? { ...x, stock: e.target.value } : x)))} className="w-20 px-2 py-1 border rounded" /></td>
+                           <td className="py-1.5 px-2">
+                              <select value={r.status} onChange={(e) => setBulkRows((p) => p.map((x, idx) => (idx === i ? { ...x, status: e.target.value } : x)))} className="px-2 py-1 border rounded">
+                                 <option value="active">active</option>
+                                 <option value="draft">draft</option>
+                                 <option value="archived">archived</option>
+                              </select>
+                           </td>
+                        </tr>
+                     ))}
+                  </tbody>
+               </table>
+            </div>
+         </ShopifyModal>
       </div>
    );
 };

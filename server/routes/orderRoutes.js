@@ -21,7 +21,11 @@ const {
    updateOrderTags,
    duplicateOrder,
    sendOrderInvoice,
-   voidOrder
+   voidOrder,
+   assignOrderStaff,
+   editOrderItems,
+   editOrderTimelineNote,
+   deleteOrderTimelineNote
 } = require('../controllers/orderController');
 const { protect, admin } = require('../middleware/authMiddleware');
 
@@ -54,5 +58,8 @@ router.route('/:id/tags').put(admin, updateOrderTags);
 router.route('/:id/duplicate').post(admin, duplicateOrder);
 router.route('/:id/send-invoice').post(admin, sendOrderInvoice);
 router.route('/:id/void').put(admin, voidOrder);
+router.route('/:id/assign').put(admin, assignOrderStaff);
+router.route('/:id/items').put(admin, editOrderItems);
+router.route('/:id/note/:noteId').put(admin, editOrderTimelineNote).delete(admin, deleteOrderTimelineNote);
 
 module.exports = router;

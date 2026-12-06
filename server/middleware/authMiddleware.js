@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
+const { isStaffRole } = require('./rbac');
 
 const protect = async (req, res, next) => {
    let token;
@@ -11,10 +12,7 @@ const protect = async (req, res, next) => {
       req.headers.authorization.startsWith('Bearer')
    ) {
       try {
-         // Get token from header
          token = req.headers.authorization.split(' ')[1];
-
-         // Verify token
          const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
          if (isDevStore()) {
@@ -24,18 +22,13 @@ const protect = async (req, res, next) => {
             return next();
          }
 
-         // Get user from the token
          req.user = await User.findById(decoded.id).select('-password');
-
          if (!req.user) {
             throw new Error('User not found');
          }
-
          next();
       } catch (error) {
          console.error('Auth protect error:', error);
-
-         // If it's a database connection error, return 503
          if (error.name === 'MongooseServerSelectionError' || error.message.includes('ENOTFOUND') || error.message.includes('buffering timed out')) {
             return res.status(503).json({
                success: false,
@@ -43,7 +36,6 @@ const protect = async (req, res, next) => {
                error: error.message
             });
          }
-
          res.status(401).json({
             success: false,
             message: 'Not authorized, token failed',
@@ -58,10 +50,10 @@ const protect = async (req, res, next) => {
 };
 
 const admin = (req, res, next) => {
-   if (req.user && req.user.role === 'admin') {
+   if (req.user && isStaffRole(req.user.role) && req.user.status !== 'suspended') {
       next();
    } else {
-      res.status(401).json({ success: false, message: 'Not authorized as an admin' });
+      res.status(401).json({ success: false, message: 'Not authorized as admin staff' });
    }
 };
 

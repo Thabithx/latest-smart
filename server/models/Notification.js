@@ -4,11 +4,21 @@ const notificationSchema = new mongoose.Schema({
    user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true
+      required: false
+   },
+   isAdminAlert: {
+      type: Boolean,
+      default: false
    },
    type: {
       type: String,
-      enum: ['order_status', 'contact_reply', 'general'],
+      enum: [
+         'order_status', 'contact_reply', 'general',
+         'new_order', 'payment_received', 'payment_failed', 'order_cancelled',
+         'low_stock', 'out_of_stock', 'return_requested', 'refund_completed',
+         'fadar_failed', 'parcel_dispatched', 'parcel_delivered', 'delivery_failed',
+         'cod_settled', 'supplier_due'
+      ],
       required: true
    },
    title: {
@@ -21,13 +31,16 @@ const notificationSchema = new mongoose.Schema({
       required: true,
       trim: true
    },
+   targetUrl: {
+      type: String,
+      default: ''
+   },
    relatedId: {
-      type: mongoose.Schema.Types.ObjectId,
-      refPath: 'relatedModel'
+      type: mongoose.Schema.Types.Mixed
    },
    relatedModel: {
       type: String,
-      enum: ['Order', 'ContactMessage', null]
+      default: ''
    },
    isRead: {
       type: Boolean,
@@ -39,8 +52,7 @@ const notificationSchema = new mongoose.Schema({
    }
 });
 
-// Index for faster queries
 notificationSchema.index({ user: 1, createdAt: -1 });
-notificationSchema.index({ user: 1, isRead: 1 });
+notificationSchema.index({ isAdminAlert: 1, isRead: 1 });
 
 module.exports = mongoose.model('Notification', notificationSchema);

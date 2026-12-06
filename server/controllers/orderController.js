@@ -1033,13 +1033,13 @@ exports.refundOrder = async (req, res) => {
 // @access  Private/Admin
 exports.addOrderNote = async (req, res) => {
    try {
-      const { message } = req.body;
+      const { message, visibility = 'internal', attachmentUrl = '' } = req.body;
       if (!message?.trim()) {
          return res.status(400).json({ success: false, message: 'Note cannot be empty' });
       }
 
       if (isDevStore()) {
-         const updated = devStore.addOrderNote(req.params.id, message.trim(), false);
+         const updated = devStore.addOrderNote(req.params.id, message.trim(), false, { visibility, attachmentUrl, author: req.user?.name || 'Admin' });
          if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
          return res.status(200).json({ success: true, data: updated });
       }
@@ -1051,9 +1051,124 @@ exports.addOrderNote = async (req, res) => {
       order.timeline.unshift({
          message: message.trim(),
          author: req.user?.name || 'Admin',
-         type: 'note'
+         type: visibility === 'customer' ? 'customer_note' : 'note',
+         visibility,
+         attachmentUrl
       });
 
+      const updated = await order.save();
+      res.status(200).json({ success: true, data: updated });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Edit timeline note
+// @route   PUT /api/orders/:id/note/:noteId
+// @access  Private/Admin
+exports.editOrderTimelineNote = async (req, res) => {
+   try {
+      const message = String(req.body?.message || '').trim();
+      if (!message) return res.status(400).json({ success: false, message: 'Note message is required' });
+      if (isDevStore()) {
+         const updated = devStore.editOrderTimelineNote(req.params.id, req.params.noteId, message);
+         if (!updated) return res.status(404).json({ success: false, message: 'Order or note not found' });
+         return res.status(200).json({ success: true, data: updated });
+      }
+      const order = await Order.findById(req.params.id);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      const note = order.timeline?.id(req.params.noteId);
+      if (!note) return res.status(404).json({ success: false, message: 'Note not found' });
+      note.message = message;
+      note.editedAt = new Date();
+      const updated = await order.save();
+      res.status(200).json({ success: true, data: updated });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Delete timeline note
+// @route   DELETE /api/orders/:id/note/:noteId
+// @access  Private/Admin
+exports.deleteOrderTimelineNote = async (req, res) => {
+   try {
+      if (isDevStore()) {
+         const updated = devStore.deleteOrderTimelineNote(req.params.id, req.params.noteId);
+         if (!updated) return res.status(404).json({ success: false, message: 'Order or note not found' });
+         return res.status(200).json({ success: true, data: updated });
+      }
+      const order = await Order.findById(req.params.id);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      order.timeline = (order.timeline || []).filter((n) => String(n._id) !== String(req.params.noteId));
+      const updated = await order.save();
+      res.status(200).json({ success: true, data: updated });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Assign employee / packer to an order
+// @route   PUT /api/orders/:id/assign
+// @access  Private/Admin
+exports.assignOrderStaff = async (req, res) => {
+   try {
+      const { assignedStaff = '', packerName = '' } = req.body || {};
+      if (isDevStore()) {
+         const updated = devStore.assignOrderStaff(req.params.id, { assignedStaff, packerName });
+         if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
+         return res.status(200).json({ success: true, data: updated });
+      }
+      const order = await Order.findById(req.params.id);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      if (assignedStaff !== undefined) order.assignedStaff = assignedStaff;
+      if (packerName !== undefined) order.packerName = packerName;
+      order.timeline.unshift({
+         message: `Assigned ${assignedStaff || packerName || 'staff'} to order`,
+         author: req.user?.name || 'Admin',
+         type: 'status'
+      });
+      const updated = await order.save();
+      res.status(200).json({ success: true, data: updated });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Edit line items on draft or unfulfilled order and recalculate totals
+// @route   PUT /api/orders/:id/items
+// @access  Private/Admin
+exports.editOrderItems = async (req, res) => {
+   try {
+      const { orderItems = [], shippingPrice, discountAmount } = req.body || {};
+      if (!Array.isArray(orderItems) || orderItems.length === 0) {
+         return res.status(400).json({ success: false, message: 'Order must contain at least one item' });
+      }
+      if (isDevStore()) {
+         const updated = devStore.editOrderItems(req.params.id, { orderItems, shippingPrice, discountAmount });
+         if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
+         return res.status(200).json({ success: true, data: updated });
+      }
+      const order = await Order.findById(req.params.id);
+      if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      order.orderItems = orderItems.map((it) => ({
+         name: it.name,
+         qty: Math.max(1, Number(it.qty || 1)),
+         price: Number(it.price || 0),
+         image: it.image || '',
+         size: it.size || 'One Size',
+         color: it.color || 'Default',
+         product: it.product && !String(it.product).startsWith('custom-') ? it.product : undefined
+      }));
+      order.itemsPrice = order.orderItems.reduce((s, it) => s + Number(it.price) * Number(it.qty), 0);
+      if (shippingPrice !== undefined) order.shippingPrice = Number(shippingPrice || 0);
+      if (discountAmount !== undefined) order.discountAmount = Number(discountAmount || 0);
+      order.totalPrice = Math.max(0, order.itemsPrice + Number(order.shippingPrice || 0) - Number(order.discountAmount || 0));
+      order.timeline.unshift({
+         message: `Order line items edited (New total LKR ${order.totalPrice.toLocaleString()})`,
+         author: req.user?.name || 'Admin',
+         type: 'status'
+      });
       const updated = await order.save();
       res.status(200).json({ success: true, data: updated });
    } catch (err) {

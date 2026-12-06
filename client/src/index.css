@@ -174,14 +174,35 @@
   }
 
   .btn-brand {
-    @apply inline-flex items-center justify-center gap-2 bg-[#E53935] text-white px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] rounded-none hover:bg-[#C62828] active:scale-[0.99] transition-colors duration-200 border border-[#E53935];
+    @apply inline-flex items-center justify-center gap-2 bg-[#E53935] text-white px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] rounded-none hover:bg-[#C62828] active:scale-[0.99] transition-all duration-200 border border-[#E53935];
+  }
+
+  html[data-theme="white"] .btn-brand {
+    background: rgba(229, 57, 53, 0.84);
+    backdrop-filter: blur(12px) saturate(150%);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    box-shadow: 0 8px 24px rgba(229, 57, 53, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+
+  html[data-theme="white"] .btn-brand:hover {
+    background: rgba(198, 40, 40, 0.94);
+    box-shadow: 0 10px 28px rgba(198, 40, 40, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.4);
   }
 
   .btn-brand-outline {
     background: var(--ls-surface-solid);
     color: var(--ls-ink);
     border: 1px solid var(--ls-border);
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] rounded-none hover:bg-[#141414] hover:text-white active:scale-[0.99] transition-colors duration-200;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] rounded-none hover:bg-[#141414] hover:text-white active:scale-[0.99] transition-all duration-200;
+  }
+
+  html[data-theme="white"] .btn-brand-outline {
+    background: rgba(255, 255, 255, 0.56);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(20, 20, 20, 0.14);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.78);
   }
 
   html[data-theme="crimson"] .btn-brand-outline:hover {
@@ -278,8 +299,21 @@ html[data-theme="white"] .ls-storefront :is(
   background-color: rgba(20, 20, 20, 0.055) !important;
 }
 
-html[data-theme="white"] .ls-storefront [class*="hover:text-white"]:hover:not([data-on-photo="true"]):not(.ls-keep-dark):not(.btn-brand):not([class*="hover:bg-[#141414]"]):not([class*="bg-[#E53935]"]):not([class*="bg-[#D71920]"]) {
+html[data-theme="white"] .ls-storefront :is(
+  [class*="hover:text-white"]
+):hover:not([data-on-photo="true"]):not(.ls-keep-dark):not(.btn-brand):not([class*="hover:bg-[#141414]"]):not([class*="bg-[#E53935]"]):not([class*="bg-[#D71920]"]) {
   color: #000000 !important;
+}
+
+html[data-theme="white"] .ls-storefront .btn-brand-outline:hover,
+html[data-theme="white"] .ls-storefront [class*="hover:bg-[#141414]"]:hover {
+  background-color: #141414 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="white"] .ls-storefront [class*="hover:bg-[#E53935]"]:hover {
+  background-color: #E53935 !important;
+  color: #ffffff !important;
 }
 
 html[data-theme="white"] .ls-storefront .bg-white.text-\[\#1C1C1C\]:not([data-on-photo="true"]):not([data-on-photo="true"] *),

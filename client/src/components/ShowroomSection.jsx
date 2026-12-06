@@ -16,6 +16,7 @@ import {
    ArrowUpRight
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useTheme } from '../context/ThemeContext';
 import { BrandMark } from './ui/BrandMark';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import { cn } from '../utils/cn';
@@ -224,6 +225,7 @@ export function ShowroomSection({ products = [] }) {
 
    const currentFloorIdx = SHOWROOM_FLOORS.findIndex((f) => f.id === activeStage);
    const hotspotProducts = resolveProductsForHotspot(selectedHotspot);
+   const { isWhiteMode } = useTheme();
 
    return (
       <section
@@ -304,7 +306,12 @@ export function ShowroomSection({ products = [] }) {
                            <button
                               type="button"
                               onClick={() => jumpToStage('visit')}
-                              className="ls-keep-dark ls-keep-white inline-flex items-center justify-center gap-2 bg-[#141414]/85 text-white px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] hover:bg-white hover:text-[#141414] transition-colors border border-white/30"
+                              className={cn(
+                                 "inline-flex items-center justify-center gap-2 px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] transition-all border backdrop-blur-md",
+                                 isWhiteMode
+                                    ? "ls-keep-white bg-white/65 text-[#141414] border-white/70 shadow-[0_6px_22px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.8)] hover:bg-white/90"
+                                    : "ls-keep-dark ls-keep-white bg-[#4E0002]/92 text-white border-white/35 hover:bg-white hover:text-[#4E0002]"
+                              )}
                            >
                               Address &amp; Hours
                            </button>
@@ -366,7 +373,14 @@ export function ShowroomSection({ products = [] }) {
                                     </p>
                                  </div>
 
-                                 <div className="ls-keep-dark ls-keep-white pointer-events-auto flex items-center gap-1 border border-white/25 bg-[#161616]/85">
+                                 <div
+                                    className={cn(
+                                       "pointer-events-auto flex items-center gap-1 border backdrop-blur-md",
+                                       isWhiteMode
+                                          ? "ls-keep-white bg-white/65 border-white/60 text-[#141414] shadow-[0_4px_16px_rgba(0,0,0,0.1),inset_0_1px_0_rgba(255,255,255,0.8)]"
+                                          : "ls-keep-dark ls-keep-white bg-[#4E0002]/90 border-white/25 text-white"
+                                    )}
+                                 >
                                     <button
                                        type="button"
                                        onClick={() => {
@@ -374,7 +388,10 @@ export function ShowroomSection({ products = [] }) {
                                           jumpToStage(prev);
                                        }}
                                        aria-label="Previous showroom space"
-                                       className="w-9 h-9 flex items-center justify-center text-white/75 hover:text-white hover:bg-[#222222]"
+                                       className={cn(
+                                          "w-9 h-9 flex items-center justify-center transition-colors",
+                                          isWhiteMode ? "text-[#141414]/80 hover:text-[#141414] hover:bg-black/5" : "text-white/80 hover:text-white hover:bg-white/10"
+                                       )}
                                     >
                                        <ChevronLeft size={16} />
                                     </button>
@@ -388,7 +405,10 @@ export function ShowroomSection({ products = [] }) {
                                           jumpToStage(next);
                                        }}
                                        aria-label="Next showroom space"
-                                       className="w-9 h-9 flex items-center justify-center text-white/75 hover:text-white hover:bg-[#222222] border-l border-white/15"
+                                       className={cn(
+                                          "w-9 h-9 flex items-center justify-center transition-colors border-l",
+                                          isWhiteMode ? "border-black/15 text-[#141414]/80 hover:text-[#141414] hover:bg-black/5" : "border-white/20 text-white/80 hover:text-white hover:bg-white/10"
+                                       )}
                                     >
                                        <ChevronRight size={16} />
                                     </button>
@@ -517,9 +537,16 @@ export function ShowroomSection({ products = [] }) {
                                                          setQuickAddedSpotId(item._id);
                                                          setTimeout(() => setQuickAddedSpotId((c) => (c === item._id ? '' : c)), 1600);
                                                       }}
-                                                      className="px-2 py-1 border border-white/25 bg-white text-[#141414] hover:bg-white/90 text-[10px] font-semibold uppercase tracking-wider inline-flex items-center gap-1 transition-colors"
+                                                      className={cn(
+                                                         "px-2.5 py-1 border text-[10px] font-semibold uppercase tracking-wider inline-flex items-center gap-1 transition-colors",
+                                                         justAdded
+                                                            ? "bg-[#E53935] border-[#E53935] text-white"
+                                                            : isWhiteMode
+                                                               ? "bg-white text-[#141414] border-white hover:bg-[#E53935] hover:text-white hover:border-[#E53935]"
+                                                               : "bg-white text-[#4E0002] border-white hover:bg-[#E53935] hover:text-white hover:border-[#E53935]"
+                                                      )}
                                                    >
-                                                      {justAdded ? <><Check size={11} className="text-[#E53935]" /> Added</> : <><ShoppingBag size={11} /> Quick Add</>}
+                                                      {justAdded ? <><Check size={11} /> Added</> : <><ShoppingBag size={11} /> Quick Add</>}
                                                    </button>
                                                    <Link
                                                       to={`/products/${item._id}`}
@@ -574,9 +601,13 @@ export function ShowroomSection({ products = [] }) {
 
                         <button
                            type="button"
-                           data-on-photo="true"
                            onClick={() => setShowMap((prev) => !prev)}
-                           className="ls-keep-dark ls-keep-white absolute top-4 left-4 z-10 px-3.5 py-2 bg-[#161616]/90 border border-white/25 text-[11px] font-semibold uppercase tracking-wider text-white hover:bg-white hover:text-[#1C1C1C] transition-colors"
+                           className={cn(
+                              "absolute top-4 left-4 z-10 px-3.5 py-2 border text-[11px] font-semibold uppercase tracking-wider transition-all backdrop-blur-md",
+                              isWhiteMode
+                                 ? "ls-keep-white bg-white/70 border-white/75 text-[#141414] shadow-[0_6px_20px_rgba(0,0,0,0.1),inset_0_1px_0_rgba(255,255,255,0.85)] hover:bg-white/90"
+                                 : "ls-keep-dark ls-keep-white bg-[#4E0002]/92 border-white/30 text-white hover:bg-white hover:text-[#4E0002]"
+                           )}
                         >
                            {showMap ? 'Show Showroom Photo' : 'Switch to Live Map'}
                         </button>
@@ -665,10 +696,15 @@ export function ShowroomSection({ products = [] }) {
                )}
             </AnimatePresence>
 
-            {/* Minimal Floating Floor Navigation */}
+            {/* Minimal Floating Floor Navigation — White glassmorphism + Red selected text */}
             <nav
                aria-label="Showroom floor navigation"
-               className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100%-1.5rem)] overflow-x-auto no-scrollbar bg-[#161616]/90 backdrop-blur-md border border-white/15 flex items-center divide-x divide-white/10 shadow-2xl"
+               className={cn(
+                  "absolute bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100%-1.5rem)] overflow-x-auto no-scrollbar backdrop-blur-xl border flex items-center divide-x shadow-2xl transition-colors",
+                  isWhiteMode
+                     ? "ls-keep-white bg-white/72 border-white/65 divide-black/10 shadow-[0_8px_28px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.85)]"
+                     : "ls-keep-dark ls-keep-white bg-[#3E0002]/90 border-white/25 divide-white/15"
+               )}
             >
                {[
                   { id: 'entrance', label: 'Entrance' },
@@ -684,7 +720,9 @@ export function ShowroomSection({ products = [] }) {
                         aria-current={isActive ? 'step' : undefined}
                         className={cn(
                            "relative px-3.5 sm:px-4 h-10 text-[11px] font-medium uppercase tracking-[0.14em] whitespace-nowrap transition-colors",
-                           isActive ? "text-white bg-[#1F1F1F]" : "text-white/50 hover:text-white"
+                           isWhiteMode
+                              ? (isActive ? "bg-white/90 text-[#D71920] font-bold" : "text-[#141414]/65 hover:text-[#141414] hover:bg-white/45")
+                              : (isActive ? "bg-white/95 text-[#D71920] font-bold" : "text-white/75 hover:text-white hover:bg-white/10")
                         )}
                      >
                         {tab.label}

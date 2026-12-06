@@ -3,9 +3,9 @@ const User = require('../models/User');
 const Product = require('../models/Product');
 const Visit = require('../models/Visit');
 const { isDevStore } = require('../config/database');
-const devStore = require('../devStore');
+const { computeExtendedDashboard } = require('../services/enterpriseStore');
 
-// @desc    Get admin dashboard stats (Shopify Home & Analytics)
+// @desc    Get admin dashboard stats (Shopify Home & Extended Enterprise Telemetry)
 // @route   GET /api/admin/stats
 // @access  Private/Admin
 exports.getDashboardStats = async (req, res) => {
@@ -13,10 +13,8 @@ exports.getDashboardStats = async (req, res) => {
       const { range = 'all' } = req.query;
 
       if (isDevStore()) {
-         return res.status(200).json({
-            success: true,
-            data: devStore.getDashboardStats(range)
-         });
+         const data = await computeExtendedDashboard(range);
+         return res.status(200).json({ success: true, data });
       }
 
       let startDate = new Date(0);
@@ -102,9 +100,11 @@ exports.getDashboardStats = async (req, res) => {
          percent: grossRevenue > 0 ? Math.round((amount / grossRevenue) * 100) : 0
       }));
 
+      const extended = await computeExtendedDashboard(range);
       res.status(200).json({
          success: true,
          data: {
+            ...extended,
             range,
             grossRevenue,
             netSales,

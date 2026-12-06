@@ -102,12 +102,75 @@ const productSchema = new mongoose.Schema({
       type: [String],
       default: []
    },
+   styles: {
+      type: [String],
+      default: []
+   },
+   fits: {
+      type: [String],
+      default: []
+   },
    variants: [
       {
+         variantId: { type: String, default: '' },
          size: { type: String, required: true },
-         stock: { type: Number, default: 0 }
+         color: { type: String, default: '' },
+         style: { type: String, default: '' },
+         fit: { type: String, default: '' },
+         material: { type: String, default: '' },
+         sku: { type: String, default: '' },
+         barcode: { type: String, default: '' },
+         price: { type: Number, default: 0 },
+         cost: { type: Number, default: 0 },
+         weight: { type: Number, default: 0.4 },
+         image: { type: String, default: '' },
+         stock: { type: Number, default: 0 },
+         available: { type: Number, default: 0 },
+         reserved: { type: Number, default: 0 },
+         committed: { type: Number, default: 0 },
+         incoming: { type: Number, default: 0 },
+         damaged: { type: Number, default: 0 },
+         reorderThreshold: { type: Number, default: 5 },
+         active: { type: Boolean, default: true }
       }
    ],
+   videoUrl: {
+      type: String,
+      default: ''
+   },
+   supplierId: {
+      type: String,
+      default: ''
+   },
+   weight: {
+      type: Number,
+      default: 0.4
+   },
+   dimensions: {
+      length: { type: Number, default: 30 },
+      width: { type: Number, default: 25 },
+      height: { type: Number, default: 5 }
+   },
+   taxable: {
+      type: Boolean,
+      default: true
+   },
+   taxCategory: {
+      type: String,
+      default: 'Apparel Standard'
+   },
+   shippingCategory: {
+      type: String,
+      default: 'Standard Parcel'
+   },
+   reorderThreshold: {
+      type: Number,
+      default: 5
+   },
+   salesCount: {
+      type: Number,
+      default: 0
+   },
    sizeChart: {
       type: String
    },

@@ -5,11 +5,13 @@ const {
    createDiscount,
    updateDiscount,
    deleteDiscount,
-   validateDiscount
+   validateDiscount,
+   getAutomaticDiscounts
 } = require('../controllers/discountController');
 const { protect, admin } = require('../middleware/authMiddleware');
 
 router.post('/validate', validateDiscount);
+router.get('/automatic', getAutomaticDiscounts);
 
 router.use(protect, admin);
 router.route('/').get(getDiscounts).post(createDiscount);

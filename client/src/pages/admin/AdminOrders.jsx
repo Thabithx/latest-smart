@@ -33,6 +33,7 @@ import { SRI_LANKA_LOCATIONS } from '../../constants/sl-locations';
 import OrderFulfillModal from '../../components/admin/OrderFulfillModal';
 import OrderRefundModal from '../../components/admin/OrderRefundModal';
 import OrderPrintModal from '../../components/admin/OrderPrintDocuments';
+import { TablePagination } from '../../components/admin/EnterprisePrimitives';
 
 const STATUS_BADGE = {
    draft: 'bg-slate-100 text-slate-700',
@@ -579,10 +580,16 @@ const CreateOrderModal = ({ isOpen, onClose, onCreated, defaultDraft = false }) 
    );
 };
 
-export const OrderDetailDrawer = ({ order, onClose, onOrderUpdated, onOpenNewOrder }) => {
+export const OrderDetailDrawer = ({ order, onClose, onOrderUpdated, onUpdated, onOpenNewOrder }) => {
    const [noteInput, setNoteInput] = useState('');
+   const [noteVisibility, setNoteVisibility] = useState('internal');
+   const [editingTimelineId, setEditingTimelineId] = useState('');
+   const [editingTimelineMsg, setEditingTimelineMsg] = useState('');
    const [editingNote, setEditingNote] = useState(false);
    const [staffNoteDraft, setStaffNoteDraft] = useState('');
+   const [assigneeInput, setAssigneeInput] = useState('');
+   const [editingItems, setEditingItems] = useState(false);
+   const [itemsDraft, setItemsDraft] = useState([]);
    const [editingAddress, setEditingAddress] = useState(false);
    const [addressData, setAddressData] = useState({});
    const [tagInput, setTagInput] = useState('');
@@ -595,9 +602,14 @@ export const OrderDetailDrawer = ({ order, onClose, onOrderUpdated, onOpenNewOrd
    const [trackingDraft, setTrackingDraft] = useState('');
    const [busy, setBusy] = useState(false);
 
+   const applyOrderUpdate = onOrderUpdated || onUpdated || (() => {});
+
    useEffect(() => {
       if (order) {
          setStaffNoteDraft(order.staffNote || '');
+         setAssigneeInput(order.assignedStaff || order.packerName || '');
+         setItemsDraft((order.orderItems || []).map((it) => ({ ...it })));
+         setEditingItems(false);
          setEditingNote(false);
          setEditingAddress(false);
          setPrintMenuOpen(false);
@@ -620,7 +632,7 @@ export const OrderDetailDrawer = ({ order, onClose, onOrderUpdated, onOpenNewOrd
       try {
          const res = await fn();
          if (res?.data?.data) {
-            onOrderUpdated(res.data.data);
+            applyOrderUpdate(res.data.data);
             if (onSuccessMsg) onSuccessMsg(res.data);
          }
       } catch (err) {
@@ -1034,13 +1046,34 @@ export const OrderDetailDrawer = ({ order, onClose, onOrderUpdated, onOpenNewOrd
                      {/* Fallback Items View if cancelled / no fulfillment split */}
                      {activeFulfillments.length === 0 && unfulfilledItems.length === 0 && (
                         <div className="bg-white border border-[#E3E3E3] rounded-xl p-5 space-y-3">
-                           <h3 className="text-sm font-semibold text-[#1A1A1A]">Order Items</h3>
-                           {(order.orderItems || []).map((item, idx) => (
-                              <div key={idx} className="flex items-center justify-between text-xs py-2 border-t border-[#F1F1F1]">
-                                 <span>{item.name} ({item.size}) × {item.qty}</span>
-                                 <span className="font-semibold">LKR {(item.price * item.qty).toLocaleString()}</span>
+                           <div className="flex items-center justify-between">
+                              <h3 className="text-sm font-semibold text-[#1A1A1A]">Order Items</h3>
+                              <button type="button" onClick={() => setEditingItems((v) => !v)} className="text-xs font-medium text-[#008060] hover:underline">
+                                 {editingItems ? 'Cancel Edit' : 'Edit Items'}
+                              </button>
+                           </div>
+                           {editingItems ? (
+                              <div className="space-y-2">
+                                 {itemsDraft.map((it, idx) => (
+                                    <div key={idx} className="grid grid-cols-12 gap-2 items-center text-xs">
+                                       <span className="col-span-6 font-medium truncate">{it.name} ({it.size})</span>
+                                       <input type="number" min={1} value={it.qty} onChange={(e) => setItemsDraft((p) => p.map((r, i) => (i === idx ? { ...r, qty: Number(e.target.value || 1) } : r)))} className="col-span-2 h-8 px-2 border rounded" />
+                                       <input type="number" min={0} value={it.price} onChange={(e) => setItemsDraft((p) => p.map((r, i) => (i === idx ? { ...r, price: Number(e.target.value || 0) } : r)))} className="col-span-3 h-8 px-2 border rounded" />
+                                       <button type="button" onClick={() => setItemsDraft((p) => p.filter((_, i) => i !== idx))} className="col-span-1 text-rose-600 font-bold">×</button>
+                                    </div>
+                                 ))}
+                                 <button type="button" disabled={busy || itemsDraft.length === 0} onClick={() => { runAction(() => api.put(`/orders/${order._id}/items`, { orderItems: itemsDraft })); setEditingItems(false); }} className="px-3 py-1.5 rounded bg-[#008060] text-white text-xs font-semibold">
+                                    Save Updated Line Items
+                                 </button>
                               </div>
-                           ))}
+                           ) : (
+                              (order.orderItems || []).map((item, idx) => (
+                                 <div key={idx} className="flex items-center justify-between text-xs py-2 border-t border-[#F1F1F1]">
+                                    <span>{item.name} ({item.size}) × {item.qty}</span>
+                                    <span className="font-semibold">LKR {(item.price * item.qty).toLocaleString()}</span>
+                                 </div>
+                              ))
+                           )}
                         </div>
                      )}
 
@@ -1128,19 +1161,23 @@ export const OrderDetailDrawer = ({ order, onClose, onOrderUpdated, onOpenNewOrd
                               e.preventDefault();
                               if (!noteInput.trim()) return;
                               runAction(async () => {
-                                 const res = await api.post(`/orders/${order._id}/note`, { message: noteInput });
+                                 const res = await api.post(`/orders/${order._id}/note`, { message: noteInput, visibility: noteVisibility });
                                  setNoteInput('');
                                  return res;
                               });
                            }}
-                           className="flex gap-2"
+                           className="flex flex-wrap gap-2"
                         >
+                           <select value={noteVisibility} onChange={(e) => setNoteVisibility(e.target.value)} className="h-9 px-2.5 rounded-lg border border-[#DCDCDC] bg-[#FAFAFA] text-xs font-medium">
+                              <option value="internal">Internal Note</option>
+                              <option value="customer">Customer Note</option>
+                           </select>
                            <input
                               type="text"
-                              placeholder="Leave a comment or staff note..."
+                              placeholder="Leave an internal or customer-facing note..."
                               value={noteInput}
                               onChange={(e) => setNoteInput(e.target.value)}
-                              className="flex-1 h-9 px-3 rounded-lg border border-[#DCDCDC] text-xs focus:outline-none focus:border-[#008060]"
+                              className="flex-1 min-w-[180px] h-9 px-3 rounded-lg border border-[#DCDCDC] text-xs focus:outline-none focus:border-[#008060]"
                            />
                            <button
                               type="submit"
@@ -1153,12 +1190,33 @@ export const OrderDetailDrawer = ({ order, onClose, onOrderUpdated, onOpenNewOrd
 
                         <div className="space-y-3 pl-3 border-l-2 border-[#E3E3E3]">
                            {(order.timeline || []).map((ev, idx) => (
-                              <div key={idx} className="relative pl-3 text-xs">
+                              <div key={ev._id || idx} className="relative pl-3 text-xs group">
                                  <span className={cn("w-2.5 h-2.5 rounded-full absolute -left-[18px] top-1 ring-2 ring-white", TIMELINE_DOT[ev.type] || 'bg-[#8C9196]')} />
-                                 <p className="text-[#1A1A1A] font-medium">{ev.message}</p>
-                                 <p className="text-[11px] text-[#8C9196]">
-                                    {ev.author} · {new Date(ev.createdAt).toLocaleString()}
-                                 </p>
+                                 {editingTimelineId === ev._id && ev._id ? (
+                                    <div className="flex gap-2">
+                                       <input type="text" value={editingTimelineMsg} onChange={(e) => setEditingTimelineMsg(e.target.value)} className="flex-1 h-7 px-2 border rounded" />
+                                       <button type="button" onClick={() => { runAction(() => api.put(`/orders/${order._id}/note/${ev._id}`, { message: editingTimelineMsg })); setEditingTimelineId(''); }} className="px-2 rounded bg-[#008060] text-white">Save</button>
+                                       <button type="button" onClick={() => setEditingTimelineId('')} className="px-2 rounded border">Cancel</button>
+                                    </div>
+                                 ) : (
+                                    <div className="flex items-start justify-between gap-2">
+                                       <div>
+                                          <p className="text-[#1A1A1A] font-medium">
+                                             {ev.visibility === 'customer' && <span className="mr-1.5 px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-semibold">Customer</span>}
+                                             {ev.message}
+                                          </p>
+                                          <p className="text-[11px] text-[#8C9196]">
+                                             {ev.author} · {new Date(ev.createdAt).toLocaleString()}
+                                          </p>
+                                       </div>
+                                       {ev._id && (ev.type === 'note' || ev.type === 'customer_note') && (
+                                          <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 transition-opacity">
+                                             <button type="button" onClick={() => { setEditingTimelineId(ev._id); setEditingTimelineMsg(ev.message); }} className="text-[#008060] hover:underline text-[10px]">Edit</button>
+                                             <button type="button" onClick={() => runAction(() => api.delete(`/orders/${order._id}/note/${ev._id}`))} className="text-rose-600 hover:underline text-[10px]">Delete</button>
+                                          </div>
+                                       )}
+                                    </div>
+                                 )}
                               </div>
                            ))}
                         </div>
@@ -1167,6 +1225,34 @@ export const OrderDetailDrawer = ({ order, onClose, onOrderUpdated, onOpenNewOrd
 
                   {/* Right Sidebar */}
                   <div className="space-y-4">
+                     {/* Staff Assignment & Packing Status */}
+                     <div className="bg-white border border-[#E3E3E3] rounded-xl p-4 space-y-2.5 text-xs">
+                        <div className="flex items-center justify-between">
+                           <h3 className="text-sm font-semibold text-[#1A1A1A]">Staff & Packing</h3>
+                           <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium capitalize">{order.packingStatus || 'not_started'}</span>
+                        </div>
+                        <div className="flex gap-1.5">
+                           <input
+                              type="text"
+                              value={assigneeInput}
+                              onChange={(e) => setAssigneeInput(e.target.value)}
+                              placeholder="Assign employee / packer..."
+                              className="flex-1 h-8 px-2.5 rounded border border-[#DCDCDC]"
+                           />
+                           <button type="button" disabled={busy} onClick={() => runAction(() => api.put(`/orders/${order._id}/assign`, { assignedStaff: assigneeInput, packerName: assigneeInput }))} className="px-2.5 h-8 rounded bg-[#1A1A1A] text-white font-medium">
+                              Assign
+                           </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                           <button type="button" disabled={busy} onClick={() => runAction(() => api.put(`/enterprise/orders/${order._id}/packing`, { packingStatus: 'packing', packerName: assigneeInput }))} className="py-1.5 rounded border border-[#DCDCDC] hover:bg-[#F6F6F7] font-medium">
+                              Start Packing
+                           </button>
+                           <button type="button" disabled={busy} onClick={() => runAction(() => api.put(`/enterprise/orders/${order._id}/packing`, { packingStatus: 'packed', packerName: assigneeInput }))} className="py-1.5 rounded bg-[#008060] text-white font-medium">
+                              Mark Packed
+                           </button>
+                        </div>
+                     </div>
+
                      {/* Permanent Order Notes */}
                      <div className="bg-white border border-[#E3E3E3] rounded-xl p-4 space-y-2 text-xs">
                         <div className="flex items-center justify-between">
@@ -1382,7 +1468,7 @@ export const OrderDetailDrawer = ({ order, onClose, onOrderUpdated, onOpenNewOrd
             initialMode={fulfillModal.mode}
             order={order}
             onClose={() => setFulfillModal({ open: false, mode: 'fadar' })}
-            onFulfilled={(updated) => onOrderUpdated(updated)}
+            onFulfilled={(updated) => applyOrderUpdate(updated)}
             onOpenPrint={(ord, type) => openPrint(type, ord)}
          />
 
@@ -1390,7 +1476,7 @@ export const OrderDetailDrawer = ({ order, onClose, onOrderUpdated, onOpenNewOrd
             isOpen={refundOpen}
             order={order}
             onClose={() => setRefundOpen(false)}
-            onRefunded={(updated) => onOrderUpdated(updated)}
+            onRefunded={(updated) => applyOrderUpdate(updated)}
          />
 
          <OrderPrintModal
@@ -1407,8 +1493,15 @@ const AdminOrders = () => {
    const [searchParams, setSearchParams] = useSearchParams();
    const [orders, setOrders] = useState([]);
    const [loading, setLoading] = useState(true);
-   const [searchTerm, setSearchTerm] = useState('');
-   const [tab, setTab] = useState('all'); // 'all' | 'unfulfilled' | 'unpaid' | 'open' | 'fulfilled' | 'archived' | 'cancelled'
+   const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '');
+   const [tab, setTab] = useState(searchParams.get('tab') || 'all');
+   const [paymentFilter, setPaymentFilter] = useState('all');
+   const [courierFilter, setCourierFilter] = useState('all');
+   const [sortBy, setSortBy] = useState('newest');
+   const [page, setPage] = useState(1);
+   const [pageSize, setPageSize] = useState(20);
+   const [savedViews, setSavedViews] = useState([]);
+   const [visibleCols, setVisibleCols] = useState(['order', 'date', 'customer', 'phone', 'payment', 'fulfillment', 'items', 'carrier', 'assignee', 'total', 'action']);
    const [selectedOrder, setSelectedOrder] = useState(null);
    const [quickFulfillOrder, setQuickFulfillOrder] = useState(null);
    const [selectedIds, setSelectedIds] = useState([]);
@@ -1420,8 +1513,12 @@ const AdminOrders = () => {
    const fetchOrders = async () => {
       setLoading(true);
       try {
-         const res = await api.get('/orders?excludeStatus=draft&limit=200');
+         const [res, viewsRes] = await Promise.all([
+            api.get('/orders?excludeStatus=draft&limit=500'),
+            api.get('/enterprise/saved-views').catch(() => ({ data: { data: [] } }))
+         ]);
          setOrders(res.data?.data || []);
+         setSavedViews((viewsRes.data?.data || []).filter((v) => v.module === 'orders'));
       } catch (err) {
          console.error('Error fetching orders:', err);
       } finally {
@@ -1435,6 +1532,9 @@ const AdminOrders = () => {
 
    // Support deep-link ?open=<orderId> and optional &action=fulfill
    useEffect(() => {
+      const urlTab = searchParams.get('tab');
+      if (urlTab) setTab(urlTab);
+      if (searchParams.get('create') === '1') setCreateOpen(true);
       const openId = searchParams.get('open');
       if (openId && orders.length > 0) {
          const found = orders.find((o) => o._id === openId);
@@ -1448,13 +1548,18 @@ const AdminOrders = () => {
    }, [searchParams, orders]);
 
    const filteredOrders = useMemo(() => {
-      return orders.filter((o) => {
+      const list = orders.filter((o) => {
          if (tab === 'open' && (o.isArchived || o.status === 'cancelled' || o.status === 'returned')) return false;
-         if (tab === 'unfulfilled' && (o.fulfillmentStatus === 'fulfilled' || o.isDelivered || o.isArchived)) return false;
-         if (tab === 'unpaid' && (o.isPaid || o.isArchived)) return false;
+         if (tab === 'unfulfilled' && (o.fulfillmentStatus === 'fulfilled' || o.fulfillmentStatus === 'partial' || o.isDelivered || o.isArchived)) return false;
+         if (tab === 'partial' && o.fulfillmentStatus !== 'partial') return false;
          if (tab === 'fulfilled' && o.fulfillmentStatus !== 'fulfilled' && !o.isDelivered) return false;
+         if (tab === 'unpaid' && (o.isPaid || o.isArchived)) return false;
+         if (tab === 'paid' && !o.isPaid) return false;
          if (tab === 'archived' && !o.isArchived) return false;
-         if (tab === 'cancelled' && o.status !== 'cancelled' && o.status !== 'returned') return false;
+         if (tab === 'cancelled' && o.status !== 'cancelled') return false;
+         if (tab === 'returned' && o.status !== 'returned') return false;
+         if (paymentFilter !== 'all' && o.paymentMethod !== paymentFilter) return false;
+         if (courierFilter !== 'all' && (o.carrier || 'Unassigned') !== courierFilter) return false;
 
          const q = searchTerm.trim().toLowerCase();
          if (!q) return true;
@@ -1464,11 +1569,26 @@ const AdminOrders = () => {
             o._id.toLowerCase().includes(q) ||
             name.includes(q) ||
             (o.email || '').toLowerCase().includes(q) ||
+            (o.shippingAddress?.phone || '').toLowerCase().includes(q) ||
             (o.trackingNumber || '').toLowerCase().includes(q) ||
-            (o.shippingAddress?.city || '').toLowerCase().includes(q)
+            (o.fadar_tracking_number || '').toLowerCase().includes(q) ||
+            (o.shippingAddress?.city || '').toLowerCase().includes(q) ||
+            (o.orderItems || []).some((it) => (it.name || '').toLowerCase().includes(q))
          );
       });
-   }, [orders, tab, searchTerm]);
+      if (sortBy === 'oldest') list.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+      else if (sortBy === 'highest') list.sort((a, b) => Number(b.totalPrice || 0) - Number(a.totalPrice || 0));
+      else if (sortBy === 'lowest') list.sort((a, b) => Number(a.totalPrice || 0) - Number(b.totalPrice || 0));
+      else list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      return list;
+   }, [orders, tab, searchTerm, paymentFilter, courierFilter, sortBy]);
+
+   const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
+   const paginatedOrders = useMemo(() => {
+      const safePage = Math.min(page, totalPages);
+      const start = (safePage - 1) * pageSize;
+      return filteredOrders.slice(start, start + pageSize);
+   }, [filteredOrders, page, pageSize, totalPages]);
 
    const selectedOrdersList = useMemo(
       () => filteredOrders.filter((o) => selectedIds.includes(o._id)),
@@ -1594,15 +1714,18 @@ const AdminOrders = () => {
                      { id: 'all', label: 'All' },
                      { id: 'open', label: 'Open' },
                      { id: 'unfulfilled', label: 'Unfulfilled' },
-                     { id: 'unpaid', label: 'Unpaid' },
+                     { id: 'partial', label: 'Partially fulfilled' },
                      { id: 'fulfilled', label: 'Fulfilled' },
-                     { id: 'archived', label: 'Archived' },
-                     { id: 'cancelled', label: 'Cancelled' }
+                     { id: 'unpaid', label: 'Unpaid' },
+                     { id: 'paid', label: 'Paid' },
+                     { id: 'cancelled', label: 'Cancelled' },
+                     { id: 'returned', label: 'Returned' },
+                     { id: 'archived', label: 'Archived' }
                   ].map((t) => (
                      <button
                         key={t.id}
                         type="button"
-                        onClick={() => setTab(t.id)}
+                        onClick={() => { setTab(t.id); setPage(1); }}
                         className={cn(
                            "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap",
                            tab === t.id ? "bg-[#EBEBEB] text-[#1A1A1A] font-semibold" : "text-[#616161] hover:bg-[#F6F6F7]"
@@ -1611,17 +1734,61 @@ const AdminOrders = () => {
                         {t.label}
                      </button>
                   ))}
+                  {savedViews.map((v) => (
+                     <span key={v._id} className="inline-flex items-center gap-1 px-2 py-1 rounded bg-indigo-50 text-indigo-800 text-[11px] font-medium whitespace-nowrap">
+                        <button type="button" onClick={() => { setTab(v.tab || 'all'); setPaymentFilter(v.paymentFilter || 'all'); setSearchTerm(v.searchTerm || ''); setPage(1); }}>
+                           {v.name}
+                        </button>
+                        <button type="button" onClick={async () => { await api.delete(`/enterprise/saved-views/${v._id}`).catch(() => {}); setSavedViews((p) => p.filter((x) => x._id !== v._id)); }} className="hover:text-rose-600">×</button>
+                     </span>
+                  ))}
+                  <button
+                     type="button"
+                     onClick={async () => {
+                        const name = window.prompt('Save current filter tab as custom view:');
+                        if (!name?.trim()) return;
+                        try {
+                           const res = await api.post('/enterprise/saved-views', { name: name.trim(), module: 'orders', tab, paymentFilter, searchTerm });
+                           if (res.data?.data) setSavedViews((p) => [res.data.data, ...p]);
+                        } catch (err) {
+                           console.error(err);
+                        }
+                     }}
+                     className="px-2 py-1 rounded border border-dashed border-[#C4C4C4] text-[11px] font-medium text-[#616161] hover:text-[#1A1A1A] whitespace-nowrap"
+                  >
+                     + Save view
+                  </button>
                </div>
 
-               <div className="relative w-full sm:w-72">
-                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8C9196]" />
-                  <input
-                     type="search"
-                     placeholder="Filter order #, customer, city, waybill..."
-                     value={searchTerm}
-                     onChange={(e) => setSearchTerm(e.target.value)}
-                     className="w-full h-8 pl-8 pr-3 rounded-lg border border-[#DCDCDC] text-xs focus:outline-none focus:border-[#008060]"
-                  />
+               <div className="flex flex-wrap items-center gap-2">
+                  <select value={paymentFilter} onChange={(e) => { setPaymentFilter(e.target.value); setPage(1); }} className="h-8 px-2 rounded-lg border border-[#DCDCDC] bg-white text-xs">
+                     <option value="all">All Methods</option>
+                     <option value="COD">COD</option>
+                     <option value="PayHere">PayHere</option>
+                     <option value="Koko">Koko</option>
+                  </select>
+                  <select value={courierFilter} onChange={(e) => { setCourierFilter(e.target.value); setPage(1); }} className="h-8 px-2 rounded-lg border border-[#DCDCDC] bg-white text-xs">
+                     <option value="all">All Couriers</option>
+                     <option value="Fadar Express">Fadar Express</option>
+                     <option value="Showroom Pickup">Showroom Pickup</option>
+                     <option value="Unassigned">Unassigned</option>
+                  </select>
+                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="h-8 px-2 rounded-lg border border-[#DCDCDC] bg-white text-xs">
+                     <option value="newest">Newest First</option>
+                     <option value="oldest">Oldest First</option>
+                     <option value="highest">Highest Value</option>
+                     <option value="lowest">Lowest Value</option>
+                  </select>
+                  <div className="relative w-full sm:w-64">
+                     <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8C9196]" />
+                     <input
+                        type="search"
+                        placeholder="Filter order #, phone, tracking..."
+                        value={searchTerm}
+                        onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+                        className="w-full h-8 pl-8 pr-3 rounded-lg border border-[#DCDCDC] text-xs focus:outline-none focus:border-[#008060]"
+                     />
+                  </div>
                </div>
             </div>
 
@@ -1643,14 +1810,32 @@ const AdminOrders = () => {
                         onClick={() => setBatchPrint({ open: true, type: 'fadar_label', orders: selectedOrdersList })}
                         className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium inline-flex items-center gap-1"
                      >
-                        <Printer size={12} /> Print Fadar labels
+                        <Printer size={12} /> Fadar labels
                      </button>
                      <button
                         type="button"
                         onClick={() => setBatchPrint({ open: true, type: 'packing_slip', orders: selectedOrdersList })}
                         className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium inline-flex items-center gap-1"
                      >
-                        <Printer size={12} /> Print packing slips
+                        <Printer size={12} /> Packing slips
+                     </button>
+                     <button
+                        type="button"
+                        onClick={() => setBatchPrint({ open: true, type: 'invoice', orders: selectedOrdersList })}
+                        className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium inline-flex items-center gap-1"
+                     >
+                        <Printer size={12} /> Invoices
+                     </button>
+                     <button type="button" disabled={batchBusy} onClick={async () => {
+                        const staffName = window.prompt('Assign selected orders to staff/packer:');
+                        if (!staffName?.trim()) return;
+                        setBatchBusy(true);
+                        await Promise.all(selectedIds.map((id) => api.put(`/orders/${id}/assign`, { assignedStaff: staffName.trim(), packerName: staffName.trim() })));
+                        setBatchBusy(false);
+                        setSelectedIds([]);
+                        fetchOrders();
+                     }} className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium">
+                        Assign Staff
                      </button>
                      <button type="button" disabled={batchBusy} onClick={() => handleBulkStatus('paid')} className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium">
                         Mark paid
@@ -1668,6 +1853,34 @@ const AdminOrders = () => {
                </div>
             )}
 
+            <div className="px-4 py-2 border-b border-[#F3F3F3] bg-[#FAFAFA] flex flex-wrap items-center gap-2 text-[11px] text-[#616161]">
+               <span className="font-semibold">Columns:</span>
+               {[
+                  { key: 'order', label: 'Order' },
+                  { key: 'date', label: 'Date' },
+                  { key: 'customer', label: 'Customer' },
+                  { key: 'phone', label: 'Phone' },
+                  { key: 'payment', label: 'Payment' },
+                  { key: 'fulfillment', label: 'Fulfillment' },
+                  { key: 'items', label: 'Items' },
+                  { key: 'carrier', label: 'Courier' },
+                  { key: 'assignee', label: 'Staff' },
+                  { key: 'total', label: 'Total' }
+               ].map((c) => {
+                  const on = visibleCols.includes(c.key);
+                  return (
+                     <button
+                        key={c.key}
+                        type="button"
+                        onClick={() => setVisibleCols((p) => (on ? p.filter((k) => k !== c.key) : [...p, c.key]))}
+                        className={`px-2 py-0.5 rounded border ${on ? 'bg-[#1A1A1A] text-white border-[#1A1A1A]' : 'bg-white text-[#616161] border-[#DCDCDC]'}`}
+                     >
+                        {c.label}
+                     </button>
+                  );
+               })}
+            </div>
+
             <div className="overflow-x-auto">
                <table className="w-full text-left text-xs min-w-[1000px]">
                   <thead className="bg-[#FAFAFA] text-[#616161] border-b border-[#EFEFEF]">
@@ -1679,28 +1892,30 @@ const AdminOrders = () => {
                                  : <Square size={15} />}
                            </button>
                         </th>
-                        <th className="px-3 py-3 font-medium">Order</th>
-                        <th className="px-3 py-3 font-medium">Date</th>
-                        <th className="px-3 py-3 font-medium">Customer</th>
-                        <th className="px-3 py-3 font-medium">Payment</th>
-                        <th className="px-3 py-3 font-medium">Fulfillment</th>
-                        <th className="px-3 py-3 font-medium">Items</th>
-                        <th className="px-3 py-3 font-medium">Delivery / Fadar</th>
-                        <th className="px-3 py-3 font-medium text-right">Total</th>
+                        {visibleCols.includes('order') && <th className="px-3 py-3 font-medium">Order</th>}
+                        {visibleCols.includes('date') && <th className="px-3 py-3 font-medium">Date</th>}
+                        {visibleCols.includes('customer') && <th className="px-3 py-3 font-medium">Customer</th>}
+                        {visibleCols.includes('phone') && <th className="px-3 py-3 font-medium">Phone</th>}
+                        {visibleCols.includes('payment') && <th className="px-3 py-3 font-medium">Payment</th>}
+                        {visibleCols.includes('fulfillment') && <th className="px-3 py-3 font-medium">Fulfillment</th>}
+                        {visibleCols.includes('items') && <th className="px-3 py-3 font-medium">Items</th>}
+                        {visibleCols.includes('carrier') && <th className="px-3 py-3 font-medium">Delivery / Fadar</th>}
+                        {visibleCols.includes('assignee') && <th className="px-3 py-3 font-medium">Staff</th>}
+                        {visibleCols.includes('total') && <th className="px-3 py-3 font-medium text-right">Total</th>}
                         <th className="px-4 py-3 font-medium text-right">Action</th>
                      </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F1F1]">
                      {loading ? (
                         <tr>
-                           <td colSpan="10" className="py-12 text-center text-[#6D7175]">Loading orders...</td>
+                           <td colSpan="12" className="py-12 text-center text-[#6D7175]">Loading orders...</td>
                         </tr>
-                     ) : filteredOrders.length === 0 ? (
+                     ) : paginatedOrders.length === 0 ? (
                         <tr>
-                           <td colSpan="10" className="py-12 text-center text-[#6D7175]">No matching orders found.</td>
+                           <td colSpan="12" className="py-12 text-center text-[#6D7175]">No matching orders found.</td>
                         </tr>
                      ) : (
-                        filteredOrders.map((order) => {
+                        paginatedOrders.map((order) => {
                            const isChecked = selectedIds.includes(order._id);
                            const totalUnits = (order.orderItems || []).reduce((s, it) => s + Number(it.qty || 1), 0);
                            const waybill = order.fadar_tracking_number || order.trackingNumber;
@@ -1724,56 +1939,82 @@ const AdminOrders = () => {
                                        ? <CheckSquare size={15} className="text-[#008060]" />
                                        : <Square size={15} className="text-[#C4C4C4]" />}
                                  </td>
-                                 <td className="px-3 py-3 font-semibold text-[#1A1A1A]">
-                                    {order.orderNumber || `#LS-${order._id.slice(-4).toUpperCase()}`}
-                                 </td>
-                                 <td className="px-3 py-3 text-[#616161] whitespace-nowrap">
-                                    {new Date(order.createdAt).toLocaleDateString()}
-                                 </td>
-                                 <td className="px-3 py-3 text-[#303030]">
-                                    <div className="font-medium text-[#1A1A1A]">
-                                       {order.shippingAddress?.firstName
-                                          ? `${order.shippingAddress.firstName} ${order.shippingAddress.lastName || ''}`
-                                          : order.email}
-                                    </div>
-                                    <div className="text-[11px] text-[#6D7175]">
-                                       {order.shippingAddress?.city || ''} · {order.channel || 'Online Store'}
-                                    </div>
-                                 </td>
-                                 <td className="px-3 py-3">
-                                    <span className={cn(
-                                       "px-2 py-0.5 rounded-full text-[11px] font-medium capitalize",
-                                       order.financialStatus === 'refunded' || order.financialStatus === 'voided'
-                                          ? 'bg-rose-50 text-rose-700'
-                                          : order.isPaid
-                                             ? 'bg-emerald-50 text-emerald-700'
-                                             : 'bg-amber-50 text-amber-800'
-                                    )}>
-                                       {order.isPaid ? 'Paid' : 'Pending'}
-                                    </span>
-                                 </td>
-                                 <td className="px-3 py-3">
-                                    <span className={cn("px-2 py-0.5 rounded-full text-[11px] font-medium capitalize", STATUS_BADGE[order.status] || 'bg-slate-100 text-slate-700')}>
-                                       {order.fulfillmentStatus || order.status}
-                                    </span>
-                                 </td>
-                                 <td className="px-3 py-3 text-[#616161] whitespace-nowrap">
-                                    {totalUnits} {totalUnits === 1 ? 'item' : 'items'}
-                                 </td>
-                                 <td className="px-3 py-3 whitespace-nowrap">
-                                    {waybill ? (
-                                       <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">
-                                          {waybill}
+                                 {visibleCols.includes('order') && (
+                                    <td className="px-3 py-3 font-semibold text-[#1A1A1A]">
+                                       {order.orderNumber || `#LS-${order._id.slice(-4).toUpperCase()}`}
+                                    </td>
+                                 )}
+                                 {visibleCols.includes('date') && (
+                                    <td className="px-3 py-3 text-[#616161] whitespace-nowrap">
+                                       {new Date(order.createdAt).toLocaleDateString()}
+                                    </td>
+                                 )}
+                                 {visibleCols.includes('customer') && (
+                                    <td className="px-3 py-3 text-[#303030]">
+                                       <div className="font-medium text-[#1A1A1A]">
+                                          {order.shippingAddress?.firstName
+                                             ? `${order.shippingAddress.firstName} ${order.shippingAddress.lastName || ''}`
+                                             : order.email}
+                                       </div>
+                                       <div className="text-[11px] text-[#6D7175]">
+                                          {order.shippingAddress?.city || ''} · {order.paymentMethod || 'COD'}
+                                       </div>
+                                    </td>
+                                 )}
+                                 {visibleCols.includes('phone') && (
+                                    <td className="px-3 py-3 text-[#616161] font-mono text-[11px]">
+                                       {order.shippingAddress?.phone || '—'}
+                                    </td>
+                                 )}
+                                 {visibleCols.includes('payment') && (
+                                    <td className="px-3 py-3">
+                                       <span className={cn(
+                                          "px-2 py-0.5 rounded-full text-[11px] font-medium capitalize",
+                                          order.financialStatus === 'refunded' || order.financialStatus === 'voided'
+                                             ? 'bg-rose-50 text-rose-700'
+                                             : order.isPaid
+                                                ? 'bg-emerald-50 text-emerald-700'
+                                                : 'bg-amber-50 text-amber-800'
+                                       )}>
+                                          {order.isPaid ? 'Paid' : 'Pending'}
                                        </span>
-                                    ) : (
-                                       <span className="text-[11px] text-[#8C9196]">
-                                          {order.carrier || 'Unassigned'}
+                                    </td>
+                                 )}
+                                 {visibleCols.includes('fulfillment') && (
+                                    <td className="px-3 py-3">
+                                       <span className={cn("px-2 py-0.5 rounded-full text-[11px] font-medium capitalize", STATUS_BADGE[order.status] || 'bg-slate-100 text-slate-700')}>
+                                          {order.fulfillmentStatus || order.status}
                                        </span>
-                                    )}
-                                 </td>
-                                 <td className="px-3 py-3 text-right font-semibold text-[#1A1A1A] tabular-nums whitespace-nowrap">
-                                    LKR {Number(order.totalPrice || 0).toLocaleString()}
-                                 </td>
+                                    </td>
+                                 )}
+                                 {visibleCols.includes('items') && (
+                                    <td className="px-3 py-3 text-[#616161] whitespace-nowrap">
+                                       {totalUnits} {totalUnits === 1 ? 'item' : 'items'}
+                                    </td>
+                                 )}
+                                 {visibleCols.includes('carrier') && (
+                                    <td className="px-3 py-3 whitespace-nowrap">
+                                       {waybill ? (
+                                          <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">
+                                             {waybill}
+                                          </span>
+                                       ) : (
+                                          <span className="text-[11px] text-[#8C9196]">
+                                             {order.carrier || 'Unassigned'}
+                                          </span>
+                                       )}
+                                    </td>
+                                 )}
+                                 {visibleCols.includes('assignee') && (
+                                    <td className="px-3 py-3 text-[#616161] text-[11px]">
+                                       {order.assignedStaff || order.packerName || 'Unassigned'}
+                                    </td>
+                                 )}
+                                 {visibleCols.includes('total') && (
+                                    <td className="px-3 py-3 text-right font-semibold text-[#1A1A1A] tabular-nums whitespace-nowrap">
+                                       LKR {Number(order.totalPrice || 0).toLocaleString()}
+                                    </td>
+                                 )}
                                  <td className="px-4 py-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                                     <div className="inline-flex items-center gap-1.5">
                                        {canFulfill && (
@@ -1802,6 +2043,14 @@ const AdminOrders = () => {
                   </tbody>
                </table>
             </div>
+            <TablePagination
+               page={page}
+               totalPages={totalPages}
+               totalItems={filteredOrders.length}
+               pageSize={pageSize}
+               onPageChange={setPage}
+               onPageSizeChange={(sz) => { setPageSize(sz); setPage(1); }}
+            />
          </div>
 
          <CreateOrderModal

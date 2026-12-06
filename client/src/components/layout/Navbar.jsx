@@ -193,9 +193,9 @@ export function Navbar() {
          </div>
 
          <header className="sticky top-0 z-[90] ls-wave-header border-b transition-colors duration-300">
-            <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 grid grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 relative flex items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] gap-2 sm:gap-3">
                {/* Left: Mobile Menu + Compact Desktop Category Links */}
-               <div className="flex items-center min-w-0">
+               <div className="flex items-center min-w-0 z-10">
                   <button
                      ref={openBtnRef}
                      type="button"
@@ -229,15 +229,15 @@ export function Navbar() {
                   </nav>
                </div>
 
-               {/* Center: Latest Smart BrandMark */}
-               <div className="flex justify-center shrink-0">
+               {/* Center: True Viewport-Centered Latest Smart BrandMark on Mobile & Desktop */}
+               <div className="absolute left-1/2 -translate-x-1/2 lg:static lg:translate-x-0 flex justify-center shrink-0 pointer-events-auto">
                   <Link to="/" aria-label="Latest Smart Home" className="whitespace-nowrap px-1 sm:px-2">
-                     <BrandMark className="text-[19px] sm:text-2xl" />
+                     <BrandMark className="text-[18px] sm:text-2xl" />
                   </Link>
                </div>
 
                {/* Right: Utility Tools (Theme Toggle + Search + Account + Shopping Bag) */}
-               <div className="flex items-center justify-end gap-0 sm:gap-1.5 min-w-0">
+               <div className="flex items-center justify-end gap-0 sm:gap-1.5 min-w-0 z-10">
                   <button
                      type="button"
                      onClick={toggleTheme}

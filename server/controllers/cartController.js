@@ -1,45 +1,57 @@
 const Cart = require('../models/Cart');
-const Product = require('../models/Product');
+const { isDevStore } = require('../config/database');
+const devStore = require('../devStore');
 
-// @desc    Get current user cart
-// @route   GET /api/cart
-// @access  Private
+const devCarts = new Map();
+
+function hydrateDevCart(userId) {
+   const entry = devCarts.get(userId) || { _id: `dev-cart-${userId}`, user: userId, items: [] };
+   const products = devStore.getProducts({ status: 'all' });
+   return {
+      ...entry,
+      items: entry.items
+         .map((it) => ({
+            ...it,
+            product: products.find((p) => p._id === it.productId) || it.productSnapshot || null
+         }))
+         .filter((it) => it.product)
+   };
+}
+
 exports.getCart = async (req, res) => {
    try {
+      if (isDevStore()) {
+         return res.status(200).json({ success: true, data: hydrateDevCart(req.user.id) });
+      }
       let cart = await Cart.findOne({ user: req.user.id }).populate('items.product');
-
       if (!cart) {
          cart = await Cart.create({ user: req.user.id, items: [] });
       }
-
-      res.status(200).json({
-         success: true,
-         data: cart
-      });
+      res.status(200).json({ success: true, data: cart });
    } catch (err) {
       res.status(500).json({ success: false, message: err.message });
    }
 };
 
-// @desc    Add item to cart
-// @route   POST /api/cart
-// @access  Private
 exports.addItemToCart = async (req, res) => {
    try {
-      const { productId, quantity, size, color } = req.body;
-      console.log('ADDING TO CART - REQ BODY:', req.body);
-
-      let cart = await Cart.findOne({ user: req.user.id });
-
-      if (!cart) {
-         cart = new Cart({ user: req.user.id, items: [] });
-      }
-
+      const { productId, quantity = 1, size, color } = req.body;
       const colorToSave = color || 'Noir';
 
-      // Check if product already in cart with same size and color
+      if (isDevStore()) {
+         const cur = devCarts.get(req.user.id) || { _id: `dev-cart-${req.user.id}`, user: req.user.id, items: [] };
+         const idx = cur.items.findIndex((i) => i.productId === productId && i.size === size && i.color === colorToSave);
+         if (idx > -1) cur.items[idx].quantity += Number(quantity || 1);
+         else cur.items.push({ productId, quantity: Number(quantity || 1), size, color: colorToSave });
+         devCarts.set(req.user.id, cur);
+         return res.status(200).json({ success: true, data: hydrateDevCart(req.user.id) });
+      }
+
+      let cart = await Cart.findOne({ user: req.user.id });
+      if (!cart) cart = new Cart({ user: req.user.id, items: [] });
+
       const itemIndex = cart.items.findIndex(
-         item => item.product.toString() === productId && item.size === size && (item.color || 'Noir') === colorToSave
+         (item) => item.product.toString() === productId && item.size === size && (item.color || 'Noir') === colorToSave
       );
 
       if (itemIndex > -1) {
@@ -50,95 +62,80 @@ exports.addItemToCart = async (req, res) => {
 
       cart.updatedAt = Date.now();
       await cart.save();
-
       const updatedCart = await Cart.findById(cart._id).populate('items.product');
-
-      res.status(200).json({
-         success: true,
-         data: updatedCart
-      });
+      res.status(200).json({ success: true, data: updatedCart });
    } catch (err) {
       res.status(500).json({ success: false, message: err.message });
    }
 };
 
-// @desc    Update cart item quantity
-// @route   PUT /api/cart
-// @access  Private
 exports.updateCartItem = async (req, res) => {
    try {
       const { productId, size, color, quantity } = req.body;
       const colorToMatch = color || 'Noir';
-      const cart = await Cart.findOne({ user: req.user.id });
 
-      if (!cart) {
-         return res.status(404).json({ success: false, message: 'Cart not found' });
+      if (isDevStore()) {
+         const cur = devCarts.get(req.user.id);
+         if (!cur) return res.status(404).json({ success: false, message: 'Cart not found' });
+         const idx = cur.items.findIndex((i) => i.productId === productId && i.size === size && i.color === colorToMatch);
+         if (idx === -1) return res.status(404).json({ success: false, message: 'Item not found in cart' });
+         cur.items[idx].quantity = quantity;
+         return res.status(200).json({ success: true, data: hydrateDevCart(req.user.id) });
       }
+
+      const cart = await Cart.findOne({ user: req.user.id });
+      if (!cart) return res.status(404).json({ success: false, message: 'Cart not found' });
 
       const itemIndex = cart.items.findIndex(
-         item => item.product.toString() === productId && item.size === size && (item.color || 'Noir') === colorToMatch
+         (item) => item.product.toString() === productId && item.size === size && (item.color || 'Noir') === colorToMatch
       );
-
-      if (itemIndex === -1) {
-         return res.status(404).json({ success: false, message: 'Item not found in cart' });
-      }
+      if (itemIndex === -1) return res.status(404).json({ success: false, message: 'Item not found in cart' });
 
       cart.items[itemIndex].quantity = quantity;
       cart.updatedAt = Date.now();
       await cart.save();
-
       const updatedCart = await Cart.findById(cart._id).populate('items.product');
-
-      res.status(200).json({
-         success: true,
-         data: updatedCart
-      });
+      res.status(200).json({ success: true, data: updatedCart });
    } catch (err) {
       res.status(500).json({ success: false, message: err.message });
    }
 };
 
-// @desc    Remove item from cart
-// @route   DELETE /api/cart/:productId/:size
-// @access  Private
 exports.removeItemFromCart = async (req, res) => {
    try {
       const { productId, size, color } = req.params;
       const colorToMatch = color || 'Noir';
-      const cart = await Cart.findOne({ user: req.user.id });
 
-      if (!cart) {
-         return res.status(404).json({ success: false, message: 'Cart not found' });
+      if (isDevStore()) {
+         const cur = devCarts.get(req.user.id);
+         if (!cur) return res.status(404).json({ success: false, message: 'Cart not found' });
+         cur.items = cur.items.filter((i) => !(i.productId === productId && i.size === size && i.color === colorToMatch));
+         return res.status(200).json({ success: true, data: hydrateDevCart(req.user.id) });
       }
 
-      cart.items = cart.items.filter(
-         item => !(item.product.toString() === productId && item.size === size && (item.color || 'Noir') === colorToMatch)
-      );
+      const cart = await Cart.findOne({ user: req.user.id });
+      if (!cart) return res.status(404).json({ success: false, message: 'Cart not found' });
 
+      cart.items = cart.items.filter(
+         (item) => !(item.product.toString() === productId && item.size === size && (item.color || 'Noir') === colorToMatch)
+      );
       cart.updatedAt = Date.now();
       await cart.save();
-
       const updatedCart = await Cart.findById(cart._id).populate('items.product');
-
-      res.status(200).json({
-         success: true,
-         data: updatedCart
-      });
+      res.status(200).json({ success: true, data: updatedCart });
    } catch (err) {
       res.status(500).json({ success: false, message: err.message });
    }
 };
 
-// @desc    Clear entire cart
-// @route   DELETE /api/cart
-// @access  Private
 exports.clearCart = async (req, res) => {
    try {
+      if (isDevStore()) {
+         devCarts.set(req.user.id, { _id: `dev-cart-${req.user.id}`, user: req.user.id, items: [] });
+         return res.status(200).json({ success: true, data: hydrateDevCart(req.user.id) });
+      }
       const updatedCart = await Cart.findOneAndUpdate({ user: req.user.id }, { items: [] }, { new: true }).populate('items.product');
-      res.status(200).json({
-         success: true,
-         data: updatedCart
-      });
+      res.status(200).json({ success: true, data: updatedCart });
    } catch (err) {
       res.status(500).json({ success: false, message: err.message });
    }

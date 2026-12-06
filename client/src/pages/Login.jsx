@@ -22,7 +22,7 @@ export function Login() {
 
       if (result.success) {
          const user = JSON.parse(localStorage.getItem('user'));
-         if (user?.role === 'admin') {
+         if (user?.role && user.role !== 'user') {
             navigate('/admin');
          } else {
             navigate('/profile');

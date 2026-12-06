@@ -7,6 +7,8 @@ const {
    deleteProduct,
    adjustInventory,
    bulkUpdateProducts,
+   bulkSpreadsheetUpdate,
+   importProducts,
    createProductReview,
    deleteProductReview
 } = require('../controllers/productController');
@@ -19,6 +21,8 @@ router.route('/')
    .post(protect, admin, createProduct);
 
 router.patch('/bulk', protect, admin, bulkUpdateProducts);
+router.patch('/bulk-edit', protect, admin, bulkSpreadsheetUpdate);
+router.post('/import', protect, admin, importProducts);
 router.patch('/:id/inventory', protect, admin, adjustInventory);
 
 router.route('/:id')

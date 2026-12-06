@@ -1,6 +1,7 @@
 const Product = require('../models/Product');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
+const { isStaffRole } = require('../middleware/rbac');
 
 // Performance: In-memory cache for high-traffic read operations
 const cache = {
@@ -262,6 +263,76 @@ exports.bulkUpdateProducts = async (req, res) => {
    }
 };
 
+// @desc    Spreadsheet inline bulk update (Shopify Bulk Editor)
+// @route   PATCH /api/products/bulk-edit
+// @access  Private/Admin
+exports.bulkSpreadsheetUpdate = async (req, res) => {
+   try {
+      const { rows = [] } = req.body;
+      if (!Array.isArray(rows) || rows.length === 0) {
+         return res.status(400).json({ success: false, message: 'No rows submitted' });
+      }
+      if (isDevStore()) {
+         const updated = devStore.bulkSpreadsheetUpdate(rows);
+         return res.status(200).json({ success: true, modifiedCount: updated.length, data: updated });
+      }
+      const updated = [];
+      for (const row of rows) {
+         const patch = {};
+         if (row.price !== undefined) patch.price = Number(row.price);
+         if (row.compareAtPrice !== undefined) patch.compareAtPrice = Number(row.compareAtPrice);
+         if (row.cost !== undefined) patch.cost = Number(row.cost);
+         if (row.stock !== undefined) patch.stock = Math.max(0, Number(row.stock));
+         if (row.status) patch.status = row.status;
+         if (row.sku !== undefined) patch.sku = row.sku;
+         if (row.vendor !== undefined) patch.vendor = row.vendor;
+         const doc = await Product.findByIdAndUpdate(row._id, patch, { new: true });
+         if (doc) updated.push(doc);
+      }
+      clearCache();
+      res.status(200).json({ success: true, modifiedCount: updated.length, data: updated });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Import products from parsed CSV rows
+// @route   POST /api/products/import
+// @access  Private/Admin
+exports.importProducts = async (req, res) => {
+   try {
+      const { products: items = [] } = req.body;
+      if (!Array.isArray(items) || items.length === 0) {
+         return res.status(400).json({ success: false, message: 'No product rows found' });
+      }
+      if (isDevStore()) {
+         const created = devStore.importProducts(items);
+         return res.status(201).json({ success: true, importedCount: created.length, data: created });
+      }
+      const created = [];
+      for (const item of items) {
+         const doc = await Product.create({
+            name: item.name || item.Title || 'Imported Piece',
+            description: item.description || item.Description || 'Latest Smart apparel release',
+            price: Number(item.price || item.Price || 4500),
+            compareAtPrice: Number(item.compareAtPrice || 0),
+            cost: Number(item.cost || item.Cost || 2200),
+            sku: item.sku || item.SKU || `LS-${Date.now().toString(36).toUpperCase()}`,
+            vendor: item.vendor || item.Vendor || 'Latest Smart',
+            productType: item.productType || item.Type || 'Apparel',
+            status: ['active', 'draft', 'archived'].includes(item.status) ? item.status : 'draft',
+            stock: Math.max(0, Number(item.stock || 10)),
+            images: item.image ? [item.image] : ['/images/products/tee-black.jpg']
+         });
+         created.push(doc);
+      }
+      clearCache();
+      res.status(201).json({ success: true, importedCount: created.length, data: created });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
 // @desc    Delete product
 // @route   DELETE /api/products/:id
 // @access  Private/Admin
@@ -305,7 +376,7 @@ exports.createProductReview = async (req, res) => {
             name,
             email,
             images,
-            isVerified: req.user ? req.user.role === 'admin' : false
+            isVerified: req.user ? isStaffRole(req.user.role) : false
          });
          if (!review) {
             return res.status(404).json({ success: false, message: 'Product not found' });
@@ -326,7 +397,7 @@ exports.createProductReview = async (req, res) => {
          comment,
          images: images || [],
          user: req.user ? req.user._id : null,
-         isVerified: req.user ? req.user.role === 'admin' : false,
+         isVerified: req.user ? isStaffRole(req.user.role) : false,
          createdAt: new Date()
       };
 

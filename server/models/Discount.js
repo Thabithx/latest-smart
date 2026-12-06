@@ -15,13 +15,54 @@ const discountSchema = new mongoose.Schema({
    },
    type: {
       type: String,
-      enum: ['percentage', 'fixed_amount', 'free_shipping'],
+      enum: ['percentage', 'fixed_amount', 'free_shipping', 'buy_x_get_y'],
       default: 'percentage'
    },
    value: {
       type: Number,
       default: 0,
       min: 0
+   },
+   scope: {
+      type: String,
+      enum: ['order', 'product', 'collection', 'shipping'],
+      default: 'order'
+   },
+   isAutomatic: {
+      type: Boolean,
+      default: false
+   },
+   eligibleProductIds: {
+      type: [String],
+      default: []
+   },
+   eligibleCollectionIds: {
+      type: [String],
+      default: []
+   },
+   minQuantity: {
+      type: Number,
+      default: 0
+   },
+   buyQty: {
+      type: Number,
+      default: 1
+   },
+   getQty: {
+      type: Number,
+      default: 1
+   },
+   perCustomerLimit: {
+      type: Number,
+      default: 0
+   },
+   combinable: {
+      type: Boolean,
+      default: false
+   },
+   customerSegmentId: {
+      type: String,
+      default: ''
    },
    minOrderAmount: {
       type: Number,

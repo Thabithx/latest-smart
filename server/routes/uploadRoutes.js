@@ -3,21 +3,12 @@ const router = express.Router();
 const multer = require('multer');
 const { upload: cloudinaryUpload } = require('../config/cloudinaryConfig');
 const { isR2Configured, uploadToR2 } = require('../config/r2Config');
-const { protect } = require('../middleware/authMiddleware');
+const { protect, admin } = require('../middleware/authMiddleware');
 
 const memoryUpload = multer({
    storage: multer.memoryStorage(),
    limits: { fileSize: 10 * 1024 * 1024 }
 });
-
-// Middleware to restrict access to admins only
-const admin = (req, res, next) => {
-   if (req.user && req.user.role === 'admin') {
-      next();
-   } else {
-      res.status(401).json({ success: false, message: 'Not authorized as an admin' });
-   }
-};
 
 function handleUpload(maxFiles, folder) {
    return (req, res) => {

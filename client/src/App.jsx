@@ -31,20 +31,33 @@ const ReturnPolicy = lazy(() => import('./pages/ReturnPolicy').then(module => ({
 // User Pages
 const Contact = lazy(() => import('./pages/Contact').then(module => ({ default: module.Contact })));
 const FAQ = lazy(() => import('./pages/FAQ').then(module => ({ default: module.FAQ })));
+const CmsPage = lazy(() => import('./pages/CmsPage'));
 
 // Admin Pages
 const AdminLayout = lazy(() => import('./layouts/AdminLayout'));
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
+const AdminNotifications = lazy(() => import('./pages/admin/AdminNotifications'));
 const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'));
 const AdminInventory = lazy(() => import('./pages/admin/AdminInventory'));
 const AdminCategories = lazy(() => import('./pages/admin/AdminCategories'));
+const AdminSuppliers = lazy(() => import('./pages/admin/AdminSuppliers'));
+const AdminPurchaseOrders = lazy(() => import('./pages/admin/AdminPurchaseOrders'));
+const AdminGiftCards = lazy(() => import('./pages/admin/AdminGiftCards'));
 const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'));
+const AdminDraftOrders = lazy(() => import('./pages/admin/AdminDraftOrders'));
+const AdminAbandonedCheckouts = lazy(() => import('./pages/admin/AdminAbandonedCheckouts'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
+const AdminCustomerSegments = lazy(() => import('./pages/admin/AdminCustomerSegments'));
+const AdminFulfilment = lazy(() => import('./pages/admin/AdminFulfilment'));
 const AdminDiscounts = lazy(() => import('./pages/admin/AdminDiscounts'));
+const AdminGrowth = lazy(() => import('./pages/admin/AdminGrowth'));
 const AdminAnalytics = lazy(() => import('./pages/admin/AdminAnalytics'));
+const AdminReports = lazy(() => import('./pages/admin/AdminReports'));
+const AdminFinance = lazy(() => import('./pages/admin/AdminFinance'));
+const AdminOnlineStore = lazy(() => import('./pages/admin/AdminOnlineStore'));
+const AdminManagement = lazy(() => import('./pages/admin/AdminManagement'));
 const AdminFAQ = lazy(() => import('./pages/admin/AdminFAQ'));
 const AdminContact = lazy(() => import('./pages/admin/AdminContact'));
-const AdminDraftOrders = lazy(() => import('./pages/admin/AdminDraftOrders'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 
 const Loading = () => (
@@ -114,21 +127,61 @@ function App() {
             {/* User Pages */}
             <Route path="/contact" element={<Layout><Contact /></Layout>} />
             <Route path="/faq" element={<Layout><FAQ /></Layout>} />
+            <Route path="/pages/:slug" element={<Layout><CmsPage mode="page" /></Layout>} />
+            <Route path="/journal" element={<Layout><CmsPage mode="journal" /></Layout>} />
+            <Route path="/journal/:slug" element={<Layout><CmsPage mode="journal" /></Layout>} />
 
-            {/* Admin Routes (Shopify-Style Backend) */}
-            <Route path="/admin" element={<AdminLayout><Dashboard /></AdminLayout>} />
-            <Route path="/admin/products" element={<AdminLayout><AdminProducts /></AdminLayout>} />
-            <Route path="/admin/inventory" element={<AdminLayout><AdminInventory /></AdminLayout>} />
-            <Route path="/admin/categories" element={<AdminLayout><AdminCategories /></AdminLayout>} />
-            <Route path="/admin/orders" element={<AdminLayout><AdminOrders /></AdminLayout>} />
-            <Route path="/admin/orders/drafts" element={<AdminLayout><AdminDraftOrders /></AdminLayout>} />
-            <Route path="/admin/users" element={<AdminLayout><AdminUsers /></AdminLayout>} />
-            <Route path="/admin/customers" element={<AdminLayout><AdminUsers /></AdminLayout>} />
-            <Route path="/admin/discounts" element={<AdminLayout><AdminDiscounts /></AdminLayout>} />
-            <Route path="/admin/analytics" element={<AdminLayout><AdminAnalytics /></AdminLayout>} />
-            <Route path="/admin/faq" element={<AdminLayout><AdminFAQ /></AdminLayout>} />
-            <Route path="/admin/contact" element={<AdminLayout><AdminContact /></AdminLayout>} />
-            <Route path="/admin/settings" element={<AdminLayout><AdminSettings /></AdminLayout>} />
+            {/* Admin Enterprise Routes */}
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<Dashboard />} />
+              <Route path="notifications" element={<AdminNotifications />} />
+              <Route path="orders" element={<AdminOrders />} />
+              <Route path="orders/drafts" element={<AdminDraftOrders />} />
+              <Route path="drafts" element={<AdminDraftOrders />} />
+              <Route path="abandoned-checkouts" element={<AdminAbandonedCheckouts />} />
+              <Route path="products" element={<AdminProducts />} />
+              <Route path="categories" element={<AdminCategories />} />
+              <Route path="inventory" element={<AdminInventory />} />
+              <Route path="purchase-orders" element={<AdminPurchaseOrders />} />
+              <Route path="suppliers" element={<AdminSuppliers />} />
+              <Route path="gift-cards" element={<AdminGiftCards />} />
+              <Route path="users" element={<AdminUsers />} />
+              <Route path="customers" element={<AdminUsers />} />
+              <Route path="segments" element={<AdminCustomerSegments />} />
+              <Route path="messages" element={<AdminContact />} />
+              <Route path="contact" element={<AdminContact />} />
+              <Route path="fulfilment/packing" element={<AdminFulfilment mode="packing" />} />
+              <Route path="fulfilment/shipments" element={<AdminFulfilment mode="shipments" />} />
+              <Route path="fulfilment/fadar" element={<AdminFulfilment mode="fadar" />} />
+              <Route path="fulfilment/tracking" element={<AdminFulfilment mode="tracking" />} />
+              <Route path="fulfilment/returns" element={<AdminFulfilment mode="returns" />} />
+              <Route path="fulfilment/refunds" element={<AdminFulfilment mode="refunds" />} />
+              <Route path="fulfilment/cod" element={<AdminFulfilment mode="cod" />} />
+              <Route path="discounts" element={<AdminDiscounts />} />
+              <Route path="marketing" element={<AdminGrowth mode="marketing" />} />
+              <Route path="automations" element={<AdminGrowth mode="automations" />} />
+              <Route path="analytics" element={<AdminAnalytics />} />
+              <Route path="reports" element={<AdminReports />} />
+              <Route path="finance/revenue" element={<AdminFinance mode="revenue" />} />
+              <Route path="finance/expenses" element={<AdminFinance mode="expenses" />} />
+              <Route path="finance/transactions" element={<AdminFinance mode="transactions" />} />
+              <Route path="finance/supplier-payments" element={<AdminFinance mode="supplier-payments" />} />
+              <Route path="finance/pnl" element={<AdminFinance mode="pnl" />} />
+              <Route path="store/themes" element={<AdminOnlineStore mode="themes" />} />
+              <Route path="store/pages" element={<AdminOnlineStore mode="pages" />} />
+              <Route path="store/navigation" element={<AdminOnlineStore mode="navigation" />} />
+              <Route path="store/blog" element={<AdminOnlineStore mode="blog" />} />
+              <Route path="store/files" element={<AdminOnlineStore mode="files" />} />
+              <Route path="store/seo" element={<AdminOnlineStore mode="seo" />} />
+              <Route path="store/domains" element={<AdminOnlineStore mode="domains" />} />
+              <Route path="faqs" element={<AdminFAQ />} />
+              <Route path="faq" element={<AdminFAQ />} />
+              <Route path="management/staff" element={<AdminManagement mode="staff" />} />
+              <Route path="management/roles" element={<AdminManagement mode="roles" />} />
+              <Route path="management/logs" element={<AdminManagement mode="logs" />} />
+              <Route path="settings" element={<AdminSettings />} />
+              <Route path="settings/:section" element={<AdminSettings />} />
+            </Route>
           </Routes>
         </Suspense>
       </Router>
