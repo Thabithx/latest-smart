@@ -11,6 +11,7 @@ import * as metaPixel from '../utils/metaPixel';
 import { KokoWidget } from '../components/ui/KokoWidget';
 import CountdownTimer from '../components/ui/CountdownTimer';
 import { getColorHex, getProductFallbackImage } from '../utils/colorSwatch';
+import { toOptimizedImageSrc } from '../utils/imageOptimizer';
 
 const DEFAULT_SIZE_CHART = [
    { size: 'S', chest: '104 cm', shoulder: '47 cm', length: '69 cm' },
@@ -154,7 +155,8 @@ export function ProductDetail() {
    const effectivePrice = hasSale ? product.salePrice : product.price;
    const discountPct = hasSale ? Math.round(((product.price - product.salePrice) / product.price) * 100) : 0;
    const fallbackImg = getProductFallbackImage(product);
-   const productImages = product.images?.length > 0 ? product.images : [fallbackImg];
+   const rawImages = product.images?.length > 0 ? product.images : [fallbackImg];
+   const productImages = rawImages.map((src) => toOptimizedImageSrc(src));
    const canPurchase = !isOutOfStock && (!product.sizes?.length || Boolean(selectedSize));
 
    const handleAddToCart = async () => {
@@ -223,6 +225,8 @@ export function ProductDetail() {
                            <img
                               src={img}
                               alt={`${product.name} view ${index + 1}`}
+                              loading={index === 0 ? 'eager' : 'lazy'}
+                              fetchpriority={index === 0 ? 'high' : 'low'}
                               decoding="async"
                               sizes="(max-width: 1024px) 360px, 58vw"
                               onError={(e) => { e.currentTarget.src = fallbackImg; }}
@@ -258,6 +262,7 @@ export function ProductDetail() {
                      <img
                         src={productImages[activeImageIndex] || productImages[0]}
                         alt={product.name}
+                        fetchpriority="high"
                         decoding="async"
                         onError={(e) => { e.currentTarget.src = fallbackImg; }}
                         className="w-full h-full object-cover object-top"
@@ -281,6 +286,8 @@ export function ProductDetail() {
                            <img
                               src={img}
                               alt=""
+                              loading="lazy"
+                              decoding="async"
                               onError={(e) => { e.currentTarget.src = fallbackImg; }}
                               className="w-full h-full object-cover"
                            />

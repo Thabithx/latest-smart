@@ -2,50 +2,45 @@ import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
+import { toOptimizedImageSrc } from '../../utils/imageOptimizer';
 import { cn } from '../../utils/cn';
 
 const FALLBACK_ITEMS = [
    {
-      id: 'tee',
-      title: 'Obsidian 320GSM Tee',
+      id: 'tshirt',
+      title: 'Signature Boxy Tee',
       category: 'T-Shirts',
-      tag: 'Essential Drop',
-      image: '/images/products/tee-black.jpg',
+      image: '/images/products/tee-black.webp'
    },
    {
       id: 'shirt',
-      title: 'Grey Pinstripe Tailored Shirt',
+      title: 'Tailored Mens Shirt',
       category: 'Shirts',
-      tag: 'Tailored Poplin',
-      image: '/images/products/shirt-pinstripe-front.jpg',
+      image: '/images/products/shirt-pinstripe-front.webp'
    },
    {
       id: 'tank',
-      title: 'Let With The Flow Acid-Wash Tank',
+      title: 'Acid-Wash Muscle Tank',
       category: 'Tanks',
-      tag: 'Featured Drop',
-      image: '/images/products/flow-tank-front.svg',
+      image: '/images/products/flow-tank-front.svg'
    },
    {
       id: 'hoodie',
-      title: 'Crimson Signature Hoodie',
+      title: 'Boxy Fleece Hoodie',
       category: 'Hoodies',
-      tag: 'Best Seller',
-      image: '/images/products/hoodie-crimson.jpg',
+      image: '/images/products/hoodie-crimson.webp'
    },
    {
-      id: 'jacket',
-      title: 'LA Varsity Contrast Bomber Jacket',
-      category: 'Jackets',
-      tag: 'New Drop',
-      image: '/images/products/jacket-la-front.jpg',
+      id: 'jeans',
+      title: 'Wide Baggy Denims',
+      category: 'Denims',
+      image: '/images/products/chinos-black.svg'
    },
    {
-      id: 'polo',
-      title: 'Espresso Vertical-Stripe Knit Polo',
-      category: 'Polos',
-      tag: 'Fine Knit',
-      image: '/images/products/polo-espresso-front.jpg',
+      id: 'trousers',
+      title: 'Tailored Dress Trousers',
+      category: 'Trousers',
+      image: '/images/products/chinos-black.svg'
    }
 ];
 
@@ -107,15 +102,19 @@ export function HeroFallbackShowroom({ items = FALLBACK_ITEMS, onSelectProduct }
                         type="button"
                         onClick={() => (isSelected ? onSelectProduct?.(item) : scrollToIdx(idx))}
                         className={cn(
-                           "relative w-full aspect-[3/4] overflow-hidden border transition-all duration-300 bg-[#181818]",
+                           'relative w-full aspect-[3/4] overflow-hidden border transition-all duration-300 bg-[#181818]',
                            isSelected
-                              ? "border-white/45 scale-[1.03]"
-                              : "border-white/10 opacity-60 scale-95 hover:opacity-85"
+                              ? 'border-white/45 scale-[1.03]'
+                              : 'border-white/10 opacity-60 scale-95 hover:opacity-85'
                         )}
                      >
                         <img
-                           src={item.image}
+                           src={toOptimizedImageSrc(item.image)}
                            alt={item.title}
+                           loading={idx === activeIndex ? 'eager' : 'lazy'}
+                           decoding="async"
+                           width="450"
+                           height="600"
                            className="w-full h-full object-cover"
                         />
                      </button>
@@ -139,10 +138,10 @@ export function HeroFallbackShowroom({ items = FALLBACK_ITEMS, onSelectProduct }
                   type="button"
                   onClick={() => navigate('/products')}
                   className={cn(
-                     "px-6 h-11 text-[11px] font-semibold uppercase tracking-[0.16em] inline-flex items-center gap-1.5 shrink-0 transition-colors",
+                     'px-6 h-11 text-[11px] font-semibold uppercase tracking-[0.16em] inline-flex items-center gap-1.5 shrink-0 transition-colors',
                      isWhiteMode
-                        ? "ls-keep-dark ls-keep-white bg-[#141414] hover:bg-black text-white"
-                        : "bg-white hover:bg-white/90 text-[#8E0002]"
+                        ? 'ls-keep-dark ls-keep-white bg-[#141414] hover:bg-black text-white'
+                        : 'bg-white hover:bg-white/90 text-[#8E0002]'
                   )}
                >
                   <span>Shop Collection</span>

@@ -173,14 +173,14 @@ export function Footer() {
                   <div className="space-y-4 text-xs">
                      <div className="space-y-1">
                         <p className="text-white/45 uppercase text-[10px] font-bold tracking-wider">Store Phone</p>
-                        <a href="tel:0764800541" className="text-white font-semibold hover:text-[#D71920] transition-colors">
-                           076 480 0541
+                        <a href="tel:0720902629" className="text-white font-semibold hover:text-[#D71920] transition-colors">
+                           072 090 2629
                         </a>
                      </div>
                      <div className="space-y-1">
                         <p className="text-white/45 uppercase text-[10px] font-bold tracking-wider">WhatsApp</p>
-                        <a href="tel:0781423168" className="text-white font-semibold hover:text-[#D71920] transition-colors">
-                           078 142 3168
+                        <a href="https://wa.me/94720902629" target="_blank" rel="noopener noreferrer" className="text-white font-semibold hover:text-[#D71920] transition-colors">
+                           072 090 2629
                         </a>
                      </div>
                      <div className="space-y-1">
@@ -223,18 +223,18 @@ export function Footer() {
                </div>
 
                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                  <a href="tel:0764800541" className="inline-flex items-center gap-1.5 font-medium text-white hover:text-[#D71920] transition-colors">
+                  <a href="tel:0720902629" className="inline-flex items-center gap-1.5 font-medium text-white hover:text-[#D71920] transition-colors">
                      <Phone size={12} className="text-[#D71920]" />
-                     <span>Store: 076 480 0541</span>
+                     <span>Store: 072 090 2629</span>
                   </a>
                   <a
-                     href="https://wa.me/94781423168"
+                     href="https://wa.me/94720902629"
                      target="_blank"
                      rel="noopener noreferrer"
                      className="inline-flex items-center gap-1.5 font-medium text-white hover:text-[#D71920] transition-colors"
                   >
                      <MessageCircle size={12} className="text-[#D71920]" />
-                     <span>WhatsApp: 078 142 3168</span>
+                     <span>WhatsApp: 072 090 2629</span>
                   </a>
                   <Link to="/contact" className="font-semibold uppercase tracking-wider text-white/80 hover:text-white underline underline-offset-4">
                      Contact Desk

@@ -8,13 +8,14 @@ import {
    ChevronRight,
    ArrowUpRight
 } from 'lucide-react';
-import { buildShowroomGarments } from './HeroGarmentModels';
+import { buildShowroomGarments, SHOWROOM_GARMENT_SPECS } from './HeroGarmentModels';
 import { HeroFallbackShowroom } from './HeroFallbackShowroom';
 import { useTheme } from '../../context/ThemeContext';
+import { toOptimizedImageSrc } from '../../utils/imageOptimizer';
 import { cn } from '../../utils/cn';
 
 const GARMENT_SPACES = 2.35;
-const DEFAULT_INDEX = 2; // Let With The Flow 3D Tank center stage
+const DEFAULT_INDEX = 2; // Acid-wash tank center stage
 
 function canUseWebGL() {
    try {
@@ -33,6 +34,7 @@ export default function Hero3DShowroom({ products = [] }) {
    const { isWhiteMode } = useTheme();
    const mountRef = useRef(null);
    const containerRef = useRef(null);
+   const garmentsRef = useRef([]);
 
    const [webglOk, setWebglOk] = useState(() => canUseWebGL());
    const [activeIndex, setActiveIndex] = useState(DEFAULT_INDEX);
@@ -43,12 +45,17 @@ export default function Hero3DShowroom({ products = [] }) {
       const findMatch = (targetCategory, keywords) => {
          const catLower = targetCategory.toLowerCase();
          let found = products.find((p) =>
-            keywords.some((kw) => (p.name || '').toLowerCase().includes(kw))
+            keywords.some(
+               (kw) =>
+                  (p.name || '').toLowerCase().includes(kw) ||
+                  (p.productType || '').toLowerCase().includes(kw)
+            )
          );
          if (!found) {
             found = products.find((p) =>
                p.categories?.some((c) => c.name?.toLowerCase() === catLower) ||
-               p.category?.name?.toLowerCase() === catLower
+               p.category?.name?.toLowerCase() === catLower ||
+               p.productType?.toLowerCase() === catLower
             );
          }
          if (found) {
@@ -56,7 +63,7 @@ export default function Hero3DShowroom({ products = [] }) {
                product: found,
                productId: found._id,
                title: found.name,
-               image: found.images?.[0],
+               image: toOptimizedImageSrc(found.images?.[0]),
                href: `/products/${found._id}`
             };
          }
@@ -67,18 +74,15 @@ export default function Hero3DShowroom({ products = [] }) {
          };
       };
 
-      return [
-         { id: 'tee', defaultTitle: 'Obsidian 320GSM Boxy Tee', category: 'T-Shirts', tag: '320GSM Cotton', fallbackImg: '/images/products/tee-black.jpg', ...findMatch('T-Shirts', ['boxy tee', 'obsidian 320gsm']) },
-         { id: 'shirt', defaultTitle: 'Grey Pinstripe Tailored Shirt', category: 'Shirts', tag: 'Tailored Poplin', fallbackImg: '/images/products/shirt-pinstripe-front.jpg', ...findMatch('Shirts', ['pinstripe', 'overshirt', 'camp-collar']) },
-         { id: 'tank', defaultTitle: 'Let With The Flow Acid-Wash Tank', category: 'Tanks', tag: 'Signature Piece', fallbackImg: '/images/products/flow-tank-front.svg', ...findMatch('T-Shirts', ['flow', 'tank', 'sleeveless']) },
-         { id: 'hoodie', defaultTitle: 'Crimson Signature Fleece Hoodie', category: 'Hoodies', tag: '480GSM Fleece', fallbackImg: '/images/products/hoodie-crimson.jpg', ...findMatch('Hoodies', ['hoodie', 'fleece']) },
-         { id: 'jacket', defaultTitle: 'LA Varsity Contrast Bomber Jacket', category: 'Jackets', tag: 'Outerwear', fallbackImg: '/images/products/jacket-la-front.jpg', ...findMatch('Jackets', ['varsity', 'jacket', 'bomber']) },
-         { id: 'polo', defaultTitle: 'Espresso Vertical-Stripe Knit Polo', category: 'Polos', tag: 'Fine Knit', fallbackImg: '/images/products/polo-espresso-front.jpg', ...findMatch('Premium Polos', ['espresso', 'ivory', 'polo', 'knit']) }
-      ].map((item) => ({
-         ...item,
-         title: item.title || item.defaultTitle,
-         image: item.image || item.fallbackImg
-      }));
+      return SHOWROOM_GARMENT_SPECS.map((spec) => {
+         const matched = findMatch(spec.category, spec.keywords || []);
+         return {
+            ...spec,
+            ...matched,
+            title: matched.title || spec.defaultTitle,
+            image: matched.image || spec.fallbackImg
+         };
+      });
    }, [products]);
 
    const itemCount = showroomCatalog.length;
@@ -93,7 +97,7 @@ export default function Hero3DShowroom({ products = [] }) {
       tiltX: 0,
       targetTiltX: 0,
       isDragging: false,
-      dragType: 'spin', // 'spin' | 'rail'
+      dragType: 'spin',
       dragAxisLocked: null,
       startX: 0,
       startY: 0,
@@ -106,6 +110,12 @@ export default function Hero3DShowroom({ products = [] }) {
       reducedMotion: false
    });
 
+   const ensureModelForIndex = useCallback((idx) => {
+      const garments = garmentsRef.current;
+      if (!garments?.length) return;
+      garments[idx]?.ensureLoaded?.();
+   }, []);
+
    const selectIndex = useCallback((idx) => {
       const clamped = Math.max(0, Math.min(itemCount - 1, idx));
       stateRef.current.activeIdx = clamped;
@@ -114,7 +124,8 @@ export default function Hero3DShowroom({ products = [] }) {
       stateRef.current.spinVelY = 0;
       stateRef.current.targetTiltX = 0;
       setActiveIndex(clamped);
-   }, [itemCount]);
+      ensureModelForIndex(clamped);
+   }, [itemCount, ensureModelForIndex]);
 
    const stepIndex = useCallback((delta) => {
       const next = (stateRef.current.activeIdx + delta + itemCount) % itemCount;
@@ -133,6 +144,7 @@ export default function Hero3DShowroom({ products = [] }) {
       if (!webglOk || !mountRef.current || !containerRef.current) return;
 
       const mount = mountRef.current;
+      const container = containerRef.current;
       const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       stateRef.current.reducedMotion = prefersReducedMotion;
 
@@ -141,14 +153,17 @@ export default function Hero3DShowroom({ products = [] }) {
       let rafId = 0;
       let observer = null;
       let onContextLost = null;
+      let cancelled = false;
+      let prefetchTimer = 0;
 
       try {
+         const maxDpr = window.innerWidth < 640 ? 1.5 : 1.75;
          renderer = new THREE.WebGLRenderer({
             antialias: true,
             alpha: true,
             powerPreference: 'high-performance'
          });
-         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
          renderer.setSize(mount.clientWidth || window.innerWidth || 390, mount.clientHeight || 320);
          renderer.toneMapping = THREE.ACESFilmicToneMapping;
          renderer.toneMappingExposure = 0.94;
@@ -170,26 +185,25 @@ export default function Hero3DShowroom({ products = [] }) {
       const scene = new THREE.Scene();
 
       try {
-         // Studio PMREM reflection rig for realistic hardware & textile sheen (without shadows)
          const pmremGenerator = new THREE.PMREMGenerator(renderer);
          const studioEnv = new RoomEnvironment();
          envRenderTarget = pmremGenerator.fromScene(studioEnv, 0.045);
          scene.environment = envRenderTarget.texture;
-         scene.environmentIntensity = 0.55;
+         scene.environmentIntensity = 0.52;
          studioEnv.dispose();
          pmremGenerator.dispose();
       } catch {
-         // Continue without PMREM env map if WebGL extension unavailable on older Safari GPUs
+         // Continue cleanly on older Safari GPUs without PMREM
       }
 
       let baseCamZ = 3.85;
       let isMobileStage = false;
-      const camera = new THREE.PerspectiveCamera(36, mount.clientWidth / mount.clientHeight, 0.1, 45);
+      const camera = new THREE.PerspectiveCamera(36, mount.clientWidth / Math.max(1, mount.clientHeight), 0.1, 45);
       const updateCameraForViewport = () => {
          const w = mount.clientWidth || window.innerWidth;
          const h = mount.clientHeight || window.innerHeight;
          isMobileStage = w < 640;
-         camera.aspect = w / h;
+         camera.aspect = w / Math.max(1, h);
          baseCamZ = isMobileStage ? 4.65 : w < 1024 ? 4.15 : 3.78;
          camera.position.set(0, 0.44, baseCamZ);
          camera.updateProjectionMatrix();
@@ -197,37 +211,35 @@ export default function Hero3DShowroom({ products = [] }) {
       };
       updateCameraForViewport();
 
-      // Studio softbox lighting (shadow-free)
-      const hemi = new THREE.HemisphereLight(0xf6f7fb, 0x161618, 0.46);
-      scene.add(hemi);
+      // Studio softbox lighting (zero dynamic shadows for 60fps mobile GPU)
+      scene.add(new THREE.HemisphereLight(0xf6f7fb, 0x161618, 0.48));
 
       const keyLight = new THREE.DirectionalLight(0xfff5e8, 1.45);
       keyLight.position.set(3.4, 4.6, 3.8);
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xbcc6d6, 0.46);
+      const fillLight = new THREE.DirectionalLight(0xbcc6d6, 0.48);
       fillLight.position.set(-4.2, 1.4, 2.8);
       scene.add(fillLight);
 
-      const rimLight = new THREE.SpotLight(0xdce5f5, 1.25, 16, Math.PI / 3.0, 0.8, 1.1);
+      const rimLight = new THREE.SpotLight(0xdce5f5, 1.2, 16, Math.PI / 3.0, 0.8, 1.1);
       rimLight.position.set(0, 2.8, -3.4);
       scene.add(rimLight);
 
-      const focusSpot = new THREE.SpotLight(0xffffff, 2.05, 14, Math.PI / 4.2, 0.85, 1.0);
+      const focusSpot = new THREE.SpotLight(0xffffff, 1.95, 14, Math.PI / 4.2, 0.85, 1.0);
       focusSpot.position.set(0, 3.8, 2.5);
       scene.add(focusSpot);
 
-      // Endless horizontal brushed platinum-silver hanging rail suited to both White & Red modes
       const railGroup = new THREE.Group();
       const silverRailMat = new THREE.MeshStandardMaterial({
          color: 0xd4d8e0,
          metalness: 0.90,
-         roughness: 0.20,
-         envMapIntensity: 1.25
+         roughness: 0.22,
+         envMapIntensity: 1.15
       });
 
       const railBar = new THREE.Mesh(
-         new THREE.CylinderGeometry(0.025, 0.025, 180, 24),
+         new THREE.CylinderGeometry(0.025, 0.025, 180, 18),
          silverRailMat
       );
       railBar.rotation.z = Math.PI / 2;
@@ -235,11 +247,47 @@ export default function Hero3DShowroom({ products = [] }) {
       scene.add(railBar);
 
       const garments = buildShowroomGarments();
+      garmentsRef.current = garments;
       garments.forEach((g, idx) => {
          g.group.position.set(idx * GARMENT_SPACES, 1.56, 0);
          railGroup.add(g.group);
       });
       scene.add(railGroup);
+
+      // Progressive bandwidth-conscious loading:
+      // 1) Load active garment immediately (~165KB)
+      // 2) Unless Data Saver is enabled, sequentially warm remaining models when browser is idle
+      const activeFirst = garments[stateRef.current.activeIdx] || garments[DEFAULT_INDEX];
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      const isConstrainedNetwork = Boolean(conn?.saveData || conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g');
+
+      activeFirst?.ensureLoaded?.().then(() => {
+         if (cancelled || isConstrainedNetwork) return;
+         const order = [];
+         for (let offset = 1; offset < garments.length; offset++) {
+            const right = stateRef.current.activeIdx + offset;
+            const left = stateRef.current.activeIdx - offset;
+            if (right < garments.length) order.push(right);
+            if (left >= 0) order.push(left);
+         }
+         const loadNext = async () => {
+            if (cancelled || order.length === 0) return;
+            const nextIdx = order.shift();
+            if (!garments[nextIdx]?.isLoaded?.()) {
+               await garments[nextIdx]?.ensureLoaded?.();
+            }
+            if (!cancelled && order.length > 0) {
+               prefetchTimer = window.setTimeout(loadNext, 180);
+            }
+         };
+         if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(() => {
+               if (!cancelled) loadNext();
+            }, { timeout: 1500 });
+         } else {
+            prefetchTimer = window.setTimeout(loadNext, 350);
+         }
+      });
 
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2();
@@ -371,7 +419,7 @@ export default function Hero3DShowroom({ products = [] }) {
          },
          { threshold: 0.05 }
       );
-      observer.observe(containerRef.current);
+      observer.observe(container);
 
       let prevTime = performance.now();
 
@@ -384,7 +432,7 @@ export default function Hero3DShowroom({ products = [] }) {
          const st = stateRef.current;
 
          const prevRailX = st.railX;
-         const stiffness = st.reducedMotion ? 0.35 : 0.12;
+         const stiffness = st.reducedMotion ? 0.35 : 0.14;
          st.railX += (st.targetRailX - st.railX) * stiffness;
          const railVelocity = (st.railX - prevRailX) / Math.max(dt, 0.008);
          railGroup.position.x = -st.railX;
@@ -393,7 +441,6 @@ export default function Hero3DShowroom({ products = [] }) {
             st.targetSpinY += st.spinVelY * dt;
             st.spinVelY *= Math.exp(-3.4 * dt);
          } else if (!st.isDragging && !st.reducedMotion) {
-            // Very slow continuous rotation & breeze poise when idle
             st.targetSpinY += dt * 0.105;
          }
          st.spinY = THREE.MathUtils.lerp(st.spinY, st.targetSpinY, st.reducedMotion ? 0.4 : 0.14);
@@ -406,18 +453,18 @@ export default function Hero3DShowroom({ products = [] }) {
 
             const activeScale = isMobileStage ? 1.05 : 1.18;
             const idleBase = isMobileStage ? 0.86 : 0.94;
-            const idleMin = 0.72;
-            const idleMax = isMobileStage ? 0.82 : 0.90;
-            const targetScale = isActive ? activeScale : THREE.MathUtils.clamp(idleBase - distFromCenter * 0.05, idleMin, idleMax);
+            const targetScale = isActive
+               ? activeScale
+               : THREE.MathUtils.clamp(idleBase - distFromCenter * 0.05, 0.72, isMobileStage ? 0.82 : 0.90);
             g.group.scale.setScalar(THREE.MathUtils.lerp(g.group.scale.x, targetScale, 0.12));
             g.group.position.z = 0;
 
             if (!st.reducedMotion) {
                const swingForce = -railVelocity * 0.024 - g.physics.swingAngle * 24 - g.physics.swingVel * 4.2;
                g.physics.swingVel += swingForce * dt;
-               g.physics.swingAngle = THREE.MathUtils.clamp(g.physics.swingAngle + g.physics.swingVel * dt, -0.26, 0.26);
+               g.physics.swingAngle = THREE.MathUtils.clamp(g.physics.swingAngle + g.physics.swingVel * dt, -0.24, 0.24);
 
-               const idleSway = Math.sin(now * 0.0014 + idx * 1.4) * 0.018 + Math.sin(now * 0.0023 + idx * 0.8) * 0.006;
+               const idleSway = Math.sin(now * 0.0014 + idx * 1.4) * 0.016;
                g.group.rotation.z = g.physics.swingAngle + idleSway;
 
                if (isActive) {
@@ -430,7 +477,6 @@ export default function Hero3DShowroom({ products = [] }) {
                   g.group.rotation.x = THREE.MathUtils.lerp(g.group.rotation.x, 0, 0.1);
                }
 
-               // Feed instantaneous rotational + linear velocity to GPU cloth wave shader
                const instRotVel = (g.group.rotation.y - g.physics.prevRotY) / Math.max(dt, 0.008);
                g.physics.prevRotY = g.group.rotation.y;
                g.physics.smoothSpinVel = THREE.MathUtils.lerp(g.physics.smoothSpinVel, instRotVel, 0.22);
@@ -462,6 +508,8 @@ export default function Hero3DShowroom({ products = [] }) {
       rafId = requestAnimationFrame(animate);
 
       return () => {
+         cancelled = true;
+         clearTimeout(prefetchTimer);
          cancelAnimationFrame(rafId);
          observer?.disconnect();
          if (onContextLost) dom.removeEventListener('webglcontextlost', onContextLost);
@@ -470,6 +518,22 @@ export default function Hero3DShowroom({ products = [] }) {
          window.removeEventListener('pointerup', onPointerUp);
          window.removeEventListener('pointercancel', onPointerUp);
          window.removeEventListener('resize', updateCameraForViewport);
+
+         scene.traverse((obj) => {
+            if (obj.isMesh) {
+               obj.geometry?.dispose?.();
+               const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+               mats.forEach((m) => {
+                  if (!m) return;
+                  m.map?.dispose?.();
+                  m.normalMap?.dispose?.();
+                  m.roughnessMap?.dispose?.();
+                  m.bumpMap?.dispose?.();
+                  m.occlusionMap?.dispose?.();
+                  m.dispose?.();
+               });
+            }
+         });
          envRenderTarget?.dispose();
          renderer.dispose();
       };
@@ -483,7 +547,6 @@ export default function Hero3DShowroom({ products = [] }) {
          aria-label="Interactive 3D Clothing Showroom"
          className="relative w-full min-h-[48dvh] sm:min-h-[54dvh] md:min-h-[74dvh] bg-transparent overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
       >
-         {/* Soft Seam-Free Vignette Blending Smoothly into Page Flow */}
          <div
             aria-hidden="true"
             className="absolute inset-0 pointer-events-none"
@@ -494,22 +557,20 @@ export default function Hero3DShowroom({ products = [] }) {
             }}
          />
 
-         {/* Oversized Monumental Editorial Backdrop Typography */}
          <div
             aria-hidden="true"
             className="absolute inset-0 flex items-center justify-center pointer-events-none px-1.5 sm:px-6 text-center z-0 overflow-hidden"
          >
             <h1
                className={cn(
-                  "font-black tracking-tighter leading-[0.80] uppercase text-[clamp(3.9rem,20.8vw,6.5rem)] sm:text-[clamp(4.4rem,16vw,14.8rem)] max-w-[7.8ch] sm:max-w-[10ch]",
-                  isWhiteMode ? "text-[#141414]/[0.08]" : "text-white/[0.16]"
+                  'font-black tracking-tighter leading-[0.80] uppercase text-[clamp(3.9rem,20.8vw,6.5rem)] sm:text-[clamp(4.4rem,16vw,14.8rem)] max-w-[7.8ch] sm:max-w-[10ch]',
+                  isWhiteMode ? 'text-[#141414]/[0.08]' : 'text-white/[0.16]'
                )}
             >
                Make it yours<span className="text-[#E53935]">.</span>
             </h1>
          </div>
 
-         {/* Main 3D Stage */}
          <div className="relative z-10 flex-1 w-full min-h-[250px] sm:min-h-[330px] md:min-h-[430px] flex items-center justify-center pt-0">
             {webglOk ? (
                <div
@@ -528,10 +589,10 @@ export default function Hero3DShowroom({ products = [] }) {
                      }
                   }}
                   className={cn(
-                     "w-full h-[38dvh] min-h-[250px] sm:h-[46dvh] sm:min-h-[330px] md:h-[58dvh] md:min-h-[430px] touch-pan-y outline-none",
+                     'w-full h-[38dvh] min-h-[250px] sm:h-[46dvh] sm:min-h-[330px] md:h-[58dvh] md:min-h-[430px] touch-pan-y outline-none',
                      isDraggingUI
-                        ? (dragKindUI === 'spin' ? "cursor-ew-resize" : "cursor-grabbing")
-                        : "cursor-grab"
+                        ? (dragKindUI === 'spin' ? 'cursor-ew-resize' : 'cursor-grabbing')
+                        : 'cursor-grab'
                   )}
                />
             ) : (
@@ -542,7 +603,6 @@ export default function Hero3DShowroom({ products = [] }) {
             )}
          </div>
 
-         {/* Minimal Bottom Controls: Arrows + Shop Button Only */}
          {webglOk && (
             <Motion.div
                initial={{ opacity: 0, y: 14 }}
@@ -560,10 +620,10 @@ export default function Hero3DShowroom({ products = [] }) {
                            onClick={() => selectIndex(idx)}
                            aria-current={isCurrent ? 'true' : undefined}
                            className={cn(
-                              "relative px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] whitespace-nowrap transition-colors",
+                              'relative px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] whitespace-nowrap transition-colors',
                               isCurrent
-                                 ? (isWhiteMode ? "text-[#141414]" : "text-white")
-                                 : (isWhiteMode ? "text-[#141414]/45 hover:text-[#141414]/80" : "text-white/60 hover:text-white")
+                                 ? (isWhiteMode ? 'text-[#141414]' : 'text-white')
+                                 : (isWhiteMode ? 'text-[#141414]/45 hover:text-[#141414]/80' : 'text-white/60 hover:text-white')
                            )}
                         >
                            {item.category}
@@ -582,10 +642,10 @@ export default function Hero3DShowroom({ products = [] }) {
                {/* Minimal Centered Dock: Prev | Shop | Next */}
                <div
                   className={cn(
-                     "backdrop-blur-md border inline-flex items-stretch divide-x",
+                     'backdrop-blur-md border inline-flex items-stretch divide-x',
                      isWhiteMode
-                        ? "bg-white/90 border-black/15 divide-black/10"
-                        : "bg-[#380002]/90 border-white/20 divide-white/15"
+                        ? 'bg-white/90 border-black/15 divide-black/10'
+                        : 'bg-[#380002]/90 border-white/20 divide-white/15'
                   )}
                >
                   <button
@@ -593,10 +653,10 @@ export default function Hero3DShowroom({ products = [] }) {
                      onClick={() => stepIndex(-1)}
                      aria-label="Previous garment"
                      className={cn(
-                        "w-11 h-11 flex items-center justify-center shrink-0 transition-colors",
+                        'w-11 h-11 flex items-center justify-center shrink-0 transition-colors',
                         isWhiteMode
-                           ? "bg-white/60 hover:bg-black/5 text-[#141414]"
-                           : "bg-[#2C0001]/85 hover:bg-white/10 text-white"
+                           ? 'bg-white/60 hover:bg-black/5 text-[#141414]'
+                           : 'bg-[#2C0001]/85 hover:bg-white/10 text-white'
                      )}
                   >
                      <ChevronLeft size={16} />
@@ -606,10 +666,10 @@ export default function Hero3DShowroom({ products = [] }) {
                      type="button"
                      onClick={() => navigate('/products')}
                      className={cn(
-                        "px-6 h-11 text-[11px] font-semibold uppercase tracking-[0.16em] inline-flex items-center gap-1.5 shrink-0 transition-colors",
+                        'px-6 h-11 text-[11px] font-semibold uppercase tracking-[0.16em] inline-flex items-center gap-1.5 shrink-0 transition-colors',
                         isWhiteMode
-                           ? "ls-keep-dark ls-keep-white bg-[#141414] hover:bg-black text-white"
-                           : "bg-white hover:bg-white/90 text-[#4E0002]"
+                           ? 'ls-keep-dark ls-keep-white bg-[#141414] hover:bg-black text-white'
+                           : 'bg-white hover:bg-white/90 text-[#4E0002]'
                      )}
                   >
                      <span>Shop Collection</span>
@@ -621,10 +681,10 @@ export default function Hero3DShowroom({ products = [] }) {
                      onClick={() => stepIndex(1)}
                      aria-label="Next garment"
                      className={cn(
-                        "w-11 h-11 flex items-center justify-center shrink-0 transition-colors",
+                        'w-11 h-11 flex items-center justify-center shrink-0 transition-colors',
                         isWhiteMode
-                           ? "bg-white/60 hover:bg-black/5 text-[#141414]"
-                           : "bg-[#2C0001]/85 hover:bg-white/10 text-white"
+                           ? 'bg-white/60 hover:bg-black/5 text-[#141414]'
+                           : 'bg-[#2C0001]/85 hover:bg-white/10 text-white'
                      )}
                   >
                      <ChevronRight size={16} />

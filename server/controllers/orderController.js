@@ -617,7 +617,7 @@ exports.createAdminOrder = async (req, res) => {
             lastName: shippingAddress.lastName || 'Client',
             address: shippingAddress.address || 'Showroom Counter',
             city: shippingAddress.city || 'Anuradhapura',
-            phone: shippingAddress.phone || '0764800541'
+            phone: shippingAddress.phone || '0720902629'
          },
          paymentMethod,
          itemsPrice,

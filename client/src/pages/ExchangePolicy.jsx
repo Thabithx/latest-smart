@@ -11,7 +11,7 @@ export function ExchangePolicy() {
          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <section className="bg-[#161616] p-6 border border-white/15 space-y-3">
                <h2 className="text-base font-extrabold text-white">1. Request Exchange</h2>
-               <p className="text-white/70">Reach us on WhatsApp (<span className="text-white font-semibold">078 142 3168</span>) or call our showroom (<span className="text-white font-semibold">076 480 0541</span>) with your order number.</p>
+               <p className="text-white/70">Reach us on WhatsApp (<span className="text-white font-semibold">072 090 2629</span>) or call our showroom (<span className="text-white font-semibold">072 090 2629</span>) with your order number.</p>
             </section>
             <section className="bg-[#161616] p-6 border border-white/15 space-y-3">
                <h2 className="text-base font-extrabold text-white">2. Collection & Dispatch</h2>

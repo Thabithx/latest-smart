@@ -11,6 +11,7 @@ export default defineConfig({
         manualChunks: {
           'three-vendor': ['three'],
           'router-vendor': ['react-router-dom'],
+          'motion-vendor': ['framer-motion'],
         }
       }
     }

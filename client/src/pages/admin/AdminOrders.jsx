@@ -416,7 +416,7 @@ const CreateOrderModal = ({ isOpen, onClose, onCreated, defaultDraft = false }) 
                      <input
                         type="tel"
                         required
-                        placeholder="Phone (e.g. 076 480 0541)"
+                        placeholder="Phone (e.g. 072 090 2629)"
                         value={customer.phone}
                         onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
                         className="h-9 px-3 rounded-lg border border-[#DCDCDC]"

@@ -43,12 +43,12 @@ export function getColorHex(name) {
 export function getProductFallbackImage(product) {
   const name = (product?.name || '').toLowerCase();
   if (name.includes('tank') || name.includes('flow') || name.includes('sleeveless')) return '/images/products/flow-tank-front.svg';
-  if (name.includes('hoodie')) return '/images/products/hoodie-crimson.jpg';
+  if (name.includes('hoodie')) return '/images/products/hoodie-crimson.webp';
   if (name.includes('shirt') && !name.includes('t-shirt') && !name.includes('tee')) return '/images/products/shirt-bone.svg';
   if (name.includes('jacket') || name.includes('bomber') || name.includes('coat')) return '/images/products/jacket-black.svg';
   if (name.includes('polo')) return '/images/products/polo-charcoal.svg';
-  if (name.includes('chino') || name.includes('trouser') || name.includes('pant')) return '/images/products/chinos-black.svg';
-  if (name.includes('boot') || name.includes('shoe')) return '/images/products/boots-heritage.jpg';
-  if (name.includes('bag')) return '/images/products/bag-urban.jpg';
-  return '/images/products/tee-black.jpg';
+  if (name.includes('denim') || name.includes('jean') || name.includes('chino') || name.includes('trouser') || name.includes('pant')) return '/images/products/chinos-black.svg';
+  if (name.includes('boot') || name.includes('shoe')) return '/images/products/boots-heritage.webp';
+  if (name.includes('bag')) return '/images/products/bag-urban.webp';
+  return '/images/products/tee-black.webp';
 }

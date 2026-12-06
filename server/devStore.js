@@ -731,7 +731,7 @@ const devCustomers = [
 let devStoreSettings = {
    storeName: 'Latest Smart',
    storeEmail: 'support@latestsmart.lk',
-   storePhone: '076 480 0541',
+   storePhone: '072 090 2629',
    storeAddress: 'New Bus Stand, Near BOC Bank, Anuradhapura, 50000',
    currency: 'LKR',
    shippingRate: 450,

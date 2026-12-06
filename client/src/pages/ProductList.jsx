@@ -8,6 +8,44 @@ import api from '../services/api';
 import { getColorHex } from '../utils/colorSwatch';
 import { cn } from '../utils/cn';
 
+const canonicalCategoryKey = (val) => {
+   const s = String(val || '').trim().toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ');
+   if (s === 'denim' || s === 'denims' || s === 'jeans') return 'denim';
+   if (s === 'trouser' || s === 'trousers' || s === 'chinos' || s === 'premium chinos') return 'trouser';
+   if (s === 't shirt' || s === 't shirts' || s === 'tshirt' || s === 'tshirts' || s === 'tee' || s === 'tees') return 't-shirt';
+   if (s === 'polo' || s === 'polos' || s === 'premium polos') return 'polo';
+   if (s === 'hoodie' || s === 'hoodies') return 'hoodie';
+   if (s === 'jacket' || s === 'jackets') return 'jacket';
+   if (s === 'tank' || s === 'tanks') return 'tank';
+   if (s === 'jersey' || s === 'jerseys') return 'jersey';
+   if (s === 'formal shirt' || s === 'formal shirts') return 'formal shirt';
+   if (s === 'casual shirt' || s === 'casual shirts') return 'casual shirt';
+   if (s === 'shirt' || s === 'shirts') return 'shirt';
+   if (s === 'tie' || s === 'ties') return 'tie';
+   if (s === 'cap' || s === 'caps') return 'cap';
+   if (s === 'sock' || s === 'socks') return 'sock';
+   if (s === 'belt' || s === 'belts') return 'belt';
+   if (s === 'perfume' || s === 'perfumes') return 'perfume';
+   return s.replace(/s$/, '');
+};
+
+const productMatchesCategory = (product, catVal) => {
+   const targetKey = canonicalCategoryKey(catVal);
+   if (!targetKey || targetKey === 'all') return true;
+
+   const fields = [
+      ...(Array.isArray(product.categories)
+         ? product.categories.flatMap((c) => [c?.name, c?.slug, typeof c === 'string' ? c : ''])
+         : []),
+      product.category?.name,
+      product.category?.slug,
+      typeof product.category === 'string' ? product.category : '',
+      product.productType
+   ].filter(Boolean);
+
+   return fields.some((f) => canonicalCategoryKey(f) === targetKey);
+};
+
 export function ProductList() {
    const [searchParams, setSearchParams] = useSearchParams();
    const [products, setProducts] = useState([]);
@@ -71,33 +109,61 @@ export function ProductList() {
       fetchData();
    }, []);
 
+   const categoryFilterButtons = useMemo(() => {
+      const seenKeys = new Map();
+      const register = (name) => {
+         const trimmed = String(name || '').trim();
+         if (!trimmed || trimmed.toLowerCase() === 'sale' || trimmed.toLowerCase() === 'apparel') return;
+         const key = canonicalCategoryKey(trimmed);
+         if (!seenKeys.has(key)) {
+            seenKeys.set(key, {
+               key,
+               label: trimmed,
+               value: trimmed.toLowerCase(),
+               count: products.filter((p) => productMatchesCategory(p, trimmed)).length
+            });
+         }
+      };
+
+      categories.forEach((cat) => register(cat.name));
+      products.forEach((p) => {
+         if (Array.isArray(p.categories)) p.categories.forEach((c) => register(c?.name));
+         if (p.category?.name) register(p.category.name);
+         if (p.productType) register(p.productType);
+      });
+
+      [
+         'Denims',
+         'Denim Shorts',
+         'T-Shirts',
+         'Tanks',
+         'Jerseys',
+         'Jackets',
+         'Hoodies',
+         'Casual Shirts',
+         'Formal Shirts',
+         'Trousers',
+         'Shoes & Slides',
+         'Caps',
+         'Belts',
+         'Socks',
+         'Ties',
+         'Perfumes'
+      ].forEach(register);
+
+      return Array.from(seenKeys.values());
+   }, [categories, products]);
+
    const filteredProducts = useMemo(() => {
       return products.filter((p) => {
-         let matchesCategory = activeCategory === 'all';
-
-         if (!matchesCategory) {
-            if (p.categories && Array.isArray(p.categories) && p.categories.length > 0) {
-               matchesCategory = p.categories.some(
-                  (cat) =>
-                     cat?.name?.toLowerCase() === activeCategory.toLowerCase() ||
-                     cat?.slug?.toLowerCase() === activeCategory.toLowerCase() ||
-                     cat?._id === activeCategory ||
-                     cat === activeCategory
-               );
-            } else if (p.category) {
-               matchesCategory =
-                  p.category?.name?.toLowerCase() === activeCategory.toLowerCase() ||
-                  p.category?.slug?.toLowerCase() === activeCategory.toLowerCase() ||
-                  p.category?._id === activeCategory ||
-                  p.category === activeCategory;
-            }
-         }
+         const matchesCategory = activeCategory === 'all' || productMatchesCategory(p, activeCategory);
 
          const q = localSearch.trim().toLowerCase();
          let matchesSearch = q === '' || p.name.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q);
          if (!matchesSearch && q !== '') {
             matchesSearch = p.categories?.some((cat) => cat?.name?.toLowerCase().includes(q)) ||
-               p.category?.name?.toLowerCase().includes(q);
+               p.category?.name?.toLowerCase().includes(q) ||
+               p.productType?.toLowerCase().includes(q);
          }
 
          let matchesColor = true;
@@ -198,52 +264,44 @@ export function ProductList() {
                </div>
             </div>
 
-            {/* Category Tabs */}
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            {/* Category Filter Buttons */}
+            <div role="group" aria-label="Filter collection by category" className="flex flex-wrap items-center gap-2 pt-1">
                <button
                   type="button"
                   onClick={() => setActiveCategory('all')}
+                  aria-pressed={activeCategory === 'all'}
                   className={cn(
-                     "relative px-3 py-2 text-xs font-medium tracking-wide whitespace-nowrap transition-colors",
-                     activeCategory === 'all' ? "text-white" : "text-white/45 hover:text-white/85"
+                     'px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] border whitespace-nowrap transition-colors inline-flex items-center gap-1.5',
+                     activeCategory === 'all'
+                        ? 'bg-[#D71920] border-[#D71920] text-white'
+                        : 'bg-[#181818] border-white/15 text-white/75 hover:border-white/40 hover:text-white'
                   )}
                >
-                  All Pieces
-                  {activeCategory === 'all' && (
-                     <Motion.span
-                        layoutId="catalogCategoryUnderline"
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                        className="absolute inset-x-3 bottom-0 h-[1.5px] bg-[#D71920]"
-                     />
-                  )}
+                  <span>All</span>
+                  <span className="text-[10px] opacity-75 tabular-nums">({products.length})</span>
                </button>
-               {categories
-                  .filter((cat) => cat.name?.toLowerCase() !== 'sale')
-                  .map((cat) => {
-                     const isActive =
-                        activeCategory.toLowerCase() === cat.name.toLowerCase() ||
-                        activeCategory.toLowerCase() === cat.slug?.toLowerCase();
-                     return (
-                        <button
-                           type="button"
-                           key={cat._id}
-                           onClick={() => setActiveCategory(cat.name.toLowerCase())}
-                           className={cn(
-                              "relative px-3 py-2 text-xs font-medium tracking-wide whitespace-nowrap transition-colors",
-                              isActive ? "text-white" : "text-white/45 hover:text-white/85"
-                           )}
-                        >
-                           {cat.name}
-                           {isActive && (
-                              <Motion.span
-                                 layoutId="catalogCategoryUnderline"
-                                 transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                                 className="absolute inset-x-3 bottom-0 h-[1.5px] bg-[#D71920]"
-                              />
-                           )}
-                        </button>
-                     );
-                  })}
+               {categoryFilterButtons.map((cat) => {
+                  const isActive = canonicalCategoryKey(activeCategory) === cat.key && activeCategory !== 'all';
+                  return (
+                     <button
+                        type="button"
+                        key={cat.key}
+                        onClick={() => setActiveCategory(cat.value)}
+                        aria-pressed={isActive}
+                        className={cn(
+                           'px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] border whitespace-nowrap transition-colors inline-flex items-center gap-1.5',
+                           isActive
+                              ? 'bg-[#D71920] border-[#D71920] text-white'
+                              : 'bg-[#181818] border-white/15 text-white/75 hover:border-white/40 hover:text-white'
+                        )}
+                     >
+                        <span>{cat.label}</span>
+                        {cat.count > 0 && (
+                           <span className="text-[10px] opacity-75 tabular-nums">({cat.count})</span>
+                        )}
+                     </button>
+                  );
+               })}
             </div>
          </div>
 

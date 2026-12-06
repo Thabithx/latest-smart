@@ -21,6 +21,7 @@ import { cn } from '../../utils/cn';
 import api from '../../services/api';
 import { ShopifyModal } from '../../components/admin/EnterprisePrimitives';
 import { downloadCsv, parseCsvText } from '../../utils/adminFormatters';
+import { compressImageFileForUpload } from '../../utils/imageOptimizer';
 import { DndContext, closestCenter, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -353,10 +354,11 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories, existingPr
    const handleUploadSizeChart = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const uploadData = new FormData();
-      uploadData.append('images', file);
       try {
          setUploadingChart(true);
+         const optimized = await compressImageFileForUpload(file, { maxWidth: 1200, quality: 0.82 });
+         const uploadData = new FormData();
+         uploadData.append('images', optimized);
          const res = await api.post('/upload', uploadData, {
             headers: { 'Content-Type': 'multipart/form-data' }
          });
@@ -375,11 +377,14 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories, existingPr
    const handleUpload = async (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
-      const uploadData = new FormData();
-      files.forEach((f) => uploadData.append('images', f));
 
       try {
          setUploading(true);
+         const optimizedFiles = await Promise.all(
+            files.map((f) => compressImageFileForUpload(f, { maxWidth: 1100, quality: 0.80 }))
+         );
+         const uploadData = new FormData();
+         optimizedFiles.forEach((f) => uploadData.append('images', f));
          const res = await api.post('/upload', uploadData, {
             headers: { 'Content-Type': 'multipart/form-data' }
          });

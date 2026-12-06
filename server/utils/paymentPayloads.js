@@ -9,7 +9,7 @@ function getBaseUrls() {
 function normalizePhone(phone) {
    let digits = String(phone || '').replace(/\D/g, '');
    if (digits.length === 9) digits = `0${digits}`;
-   return digits || '0764800541';
+   return digits || '0720902629';
 }
 
 function normalizePemKey(rawKey) {

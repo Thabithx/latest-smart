@@ -21,10 +21,10 @@
       } catch (e) {}
     </script>
 
-    <!-- Favicons & App Icons -->
-    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <!-- Transparent Brand Favicons & App Icons -->
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=2" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
     <link rel="manifest" href="/site.webmanifest" />
 
     <!-- Open Graph / Social Sharing -->
@@ -42,10 +42,21 @@
     <meta name="twitter:description" content="Contemporary menswear flagship in Anuradhapura & online across Sri Lanka. Make it yours." />
     <meta name="twitter:image" content="/og-logo.jpg" />
 
-    <!-- Fonts -->
+    <!-- Fonts (Non-Render-Blocking) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
 
     <!-- Schema.org Structured Data for Google Search -->
     <script type="application/ld+json">
@@ -60,7 +71,7 @@
             "description": "Contemporary menswear boutique & online clothing store offering tailored shirts, varsity jackets, fine-knit polos, and heavyweight tees in Anuradhapura and island-wide across Sri Lanka.",
             "image": "/og-logo.jpg",
             "logo": "/icon-512.png",
-            "telephone": "+94764800541",
+            "telephone": "+94720902629",
             "priceRange": "LKR 4600 - LKR 22500",
             "address": {
               "@type": "PostalAddress",

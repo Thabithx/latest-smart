@@ -18,36 +18,37 @@ const COLLECTION_CARDS = [
       title: 'T-Shirts',
       subtitle: 'Heavyweight Cotton',
       slug: 't-shirts',
-      image: '/images/products/tee-black.jpg'
+      image: '/images/products/tee-black.webp'
    },
    {
       title: 'Shirts',
       subtitle: 'Tailored Pinstripes & Twill',
       slug: 'shirts',
-      image: '/images/products/shirt-pinstripe-front.jpg'
+      image: '/images/products/shirt-pinstripe-front.webp'
    },
    {
       title: 'Hoodies',
       subtitle: 'Brushed Fleece',
       slug: 'hoodies',
-      image: '/images/products/hoodie-crimson.jpg'
+      image: '/images/products/hoodie-crimson.webp'
    },
    {
       title: 'Jackets',
       subtitle: 'Varsity & Bombers',
       slug: 'jackets',
-      image: '/images/products/jacket-la-front.jpg'
+      image: '/images/products/jacket-la-front.webp'
    }
 ];
 
 const SHOWROOM_FILTERS = [
    { id: 'all', label: 'All' },
+   { id: 'denims', label: 'Denims' },
    { id: 't-shirts', label: 'T-Shirts' },
    { id: 'shirts', label: 'Shirts' },
    { id: 'hoodies', label: 'Hoodies' },
    { id: 'jackets', label: 'Jackets' },
    { id: 'premium polos', label: 'Polos' },
-   { id: 'premium chinos', label: 'Chinos' }
+   { id: 'trousers', label: 'Trousers' }
 ];
 
 const DEFAULT_TESTIMONIALS = [
@@ -113,15 +114,18 @@ export function Home() {
    const showroomProducts = useMemo(() => {
       const filtered = allProducts.filter((product) => {
          if (selectedCategory === 'all') return true;
-         const target = selectedCategory.toLowerCase();
+         const target = selectedCategory.toLowerCase().replace(/s$/, '');
          const inCategories = product.categories?.some(
-            (cat) => cat?.name?.toLowerCase() === target || cat?.slug?.toLowerCase() === target
+            (cat) =>
+               cat?.name?.toLowerCase().replace(/s$/, '') === target ||
+               cat?.slug?.toLowerCase().replace(/s$/, '') === target
          );
          const inSingleCategory =
-            product.category?.name?.toLowerCase() === target ||
-            product.category?.slug?.toLowerCase() === target;
+            product.category?.name?.toLowerCase().replace(/s$/, '') === target ||
+            product.category?.slug?.toLowerCase().replace(/s$/, '') === target;
+         const inType = product.productType?.toLowerCase().replace(/s$/, '') === target;
 
-         return Boolean(inCategories || inSingleCategory);
+         return Boolean(inCategories || inSingleCategory || inType);
       });
 
       const sorted = [...filtered].sort((a, b) => {
@@ -313,7 +317,8 @@ export function Home() {
                   {COLLECTION_CARDS.map((col, idx) => {
                      const count = allProducts.filter((p) =>
                         p.categories?.some((c) => c?.slug === col.slug || c?.name?.toLowerCase() === col.title.toLowerCase()) ||
-                        p.category?.slug === col.slug
+                        p.category?.slug === col.slug ||
+                        p.productType?.toLowerCase() === col.title.toLowerCase()
                      ).length;
                      return (
                         <Motion.div
