@@ -18,25 +18,25 @@ const COLLECTION_CARDS = [
       title: 'T-Shirts',
       subtitle: 'Heavyweight Cotton',
       slug: 't-shirts',
-      image: '/images/products/tee-black.webp'
+      image: '/images/products/tee-black-thumb.webp'
    },
    {
       title: 'Shirts',
       subtitle: 'Tailored Pinstripes & Twill',
       slug: 'shirts',
-      image: '/images/products/shirt-pinstripe-front.webp'
+      image: '/images/products/shirt-pinstripe-front-thumb.webp'
    },
    {
       title: 'Hoodies',
       subtitle: 'Brushed Fleece',
       slug: 'hoodies',
-      image: '/images/products/hoodie-crimson.webp'
+      image: '/images/products/hoodie-crimson-thumb.webp'
    },
    {
       title: 'Jackets',
       subtitle: 'Varsity & Bombers',
       slug: 'jackets',
-      image: '/images/products/jacket-la-front.webp'
+      image: '/images/products/jacket-la-front-thumb.webp'
    }
 ];
 

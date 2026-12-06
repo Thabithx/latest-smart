@@ -15,7 +15,7 @@ import {
 import { useTheme } from '../context/ThemeContext';
 import { BrandMark } from './ui/BrandMark';
 import { getProductFallbackImage } from '../utils/colorSwatch';
-import { toOptimizedImageSrc } from '../utils/imageOptimizer';
+import { toThumbnailImageSrc } from '../utils/imageOptimizer';
 import { cn } from '../utils/cn';
 
 const SHOWROOM_FLOORS = [
@@ -84,7 +84,7 @@ export function ShowroomSection({ products = [] }) {
          to: `/products/${matched._id}`,
          name: matched.name,
          category: matched.productType || matched.category?.name || currentFloor.label,
-         image: toOptimizedImageSrc(matched.images?.[0] || getProductFallbackImage(matched))
+         image: toThumbnailImageSrc(matched.images?.[0] || getProductFallbackImage(matched))
       };
    }, [products, currentFloor]);
 

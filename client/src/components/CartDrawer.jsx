@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, Truck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { getProductFallbackImage } from '../utils/colorSwatch';
-import { toOptimizedImageSrc } from '../utils/imageOptimizer';
+import { toThumbnailImageSrc } from '../utils/imageOptimizer';
 
 export function CartDrawer() {
    const { cart, isCartOpen, closeCart, updateQuantity, removeFromCart } = useCart();
@@ -144,7 +144,7 @@ export function CartDrawer() {
             ) : (
                validItems.map((item, idx) => {
                   const unitPrice = item.product?.salePrice > 0 ? item.product.salePrice : item.product?.price || 0;
-                  const imgSrc = toOptimizedImageSrc(item.product?.images?.[0] || getProductFallbackImage(item.product));
+                  const imgSrc = toThumbnailImageSrc(item.product?.images?.[0] || getProductFallbackImage(item.product));
                   return (
                      <div key={`${item.product?._id}-${item.size}-${item.color}-${idx}`} className="py-4 flex gap-4">
                         <Link

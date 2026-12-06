@@ -1,11 +1,11 @@
 /**
- * Maps local static JPG product/showroom assets to pre-built ultra-lightweight WebP files
- * while keeping SVGs and external CDN URLs untouched.
+ * Maps local static JPG/PNG product & showroom assets to HD WebP (for Product Detail zoom/view),
+ * while leaving SVGs and external CDN URLs untouched.
  */
 export function toOptimizedImageSrc(src) {
    if (!src || typeof src !== 'string') return src;
    if (src.startsWith('/images/products/') || src.startsWith('/images/showroom/')) {
-      if (src.endsWith('.jpg') || src.endsWith('.jpeg') || src.endsWith('.png')) {
+      if (/\.(jpg|jpeg|png)$/i.test(src)) {
          return src.replace(/\.(jpg|jpeg|png)$/i, '.webp');
       }
    }
@@ -13,12 +13,27 @@ export function toOptimizedImageSrc(src) {
 }
 
 /**
- * Downscales & encodes user-selected admin/review images to WebP in-browser before uploading
- * so storefront uploads never serve multi-megabyte raw camera photos.
+ * Maps local static JPG product cards/thumbnails to tiny 380px WebP files (~2KB-12KB)
+ * for instant grid loading even on slow 2G/3G mobile networks.
  */
-export function compressImageFileForUpload(file, { maxWidth = 1100, quality = 0.80 } = {}) {
+export function toThumbnailImageSrc(src) {
+   if (!src || typeof src !== 'string') return src;
+   if (src.startsWith('/images/products/')) {
+      if (/-thumb\.webp$/i.test(src)) return src;
+      if (/\.(jpg|jpeg|png|webp)$/i.test(src)) {
+         return src.replace(/\.(jpg|jpeg|png|webp)$/i, '-thumb.webp');
+      }
+   }
+   return toOptimizedImageSrc(src);
+}
+
+/**
+ * Downscales & encodes user-selected admin/review images to HD WebP in-browser before uploading
+ * so Product Details stays crisp while preventing multi-megabyte uploads.
+ */
+export function compressImageFileForUpload(file, { maxWidth = 1400, quality = 0.86 } = {}) {
    return new Promise((resolve) => {
-      if (!file || !file.type?.startsWith('image/') || file.type === 'image/svg+xml' || file.size <= 90 * 1024) {
+      if (!file || !file.type?.startsWith('image/') || file.type === 'image/svg+xml' || file.size <= 110 * 1024) {
          resolve(file);
          return;
       }
@@ -42,7 +57,6 @@ export function compressImageFileForUpload(file, { maxWidth = 1100, quality = 0.
             }
             ctx.drawImage(img, 0, 0, targetW, targetH);
 
-            const targetMime = 'image/webp';
             canvas.toBlob(
                (blob) => {
                   if (!blob || blob.size >= file.size) {
@@ -50,9 +64,9 @@ export function compressImageFileForUpload(file, { maxWidth = 1100, quality = 0.
                      return;
                   }
                   const baseName = file.name.replace(/\.[^.]+$/, '');
-                  resolve(new File([blob], `${baseName}.webp`, { type: targetMime, lastModified: Date.now() }));
+                  resolve(new File([blob], `${baseName}.webp`, { type: 'image/webp', lastModified: Date.now() }));
                },
-               targetMime,
+               'image/webp',
                quality
             );
          } catch {

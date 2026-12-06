@@ -11,7 +11,7 @@ import * as metaPixel from '../utils/metaPixel';
 import { KokoWidget } from '../components/ui/KokoWidget';
 import CountdownTimer from '../components/ui/CountdownTimer';
 import { getColorHex, getProductFallbackImage } from '../utils/colorSwatch';
-import { toOptimizedImageSrc } from '../utils/imageOptimizer';
+import { toOptimizedImageSrc, toThumbnailImageSrc } from '../utils/imageOptimizer';
 
 const DEFAULT_SIZE_CHART = [
    { size: 'S', chest: '104 cm', shoulder: '47 cm', length: '69 cm' },
@@ -214,23 +214,23 @@ export function ProductDetail() {
          <div className="max-w-7xl mx-auto px-3 sm:px-5 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
             {/* LEFT: GALLERY */}
             <div className="lg:col-span-7 space-y-3">
-               <div className="relative max-w-[290px] sm:max-w-[360px] mx-auto lg:max-w-none bg-[#161616] border border-white/12 overflow-hidden">
+               <div className="relative -mx-3 sm:mx-0 lg:mx-0 bg-[#161616] border-y sm:border border-white/12 overflow-hidden">
                   <div
                      ref={scrollContainerRef}
                      onScroll={handleScroll}
                      className="flex lg:hidden overflow-x-auto snap-x snap-mandatory no-scrollbar"
                   >
                      {productImages.map((img, index) => (
-                        <div key={index} className="min-w-full snap-center aspect-[4/5] max-h-[42svh] sm:max-h-[48svh] shrink-0">
+                        <div key={index} className="w-full min-w-full snap-center aspect-[4/5] shrink-0 overflow-hidden bg-[#161616]">
                            <img
                               src={img}
                               alt={`${product.name} view ${index + 1}`}
                               loading={index === 0 ? 'eager' : 'lazy'}
                               fetchpriority={index === 0 ? 'high' : 'low'}
                               decoding="async"
-                              sizes="(max-width: 1024px) 360px, 58vw"
+                              sizes="(max-width: 1024px) 100vw, 58vw"
                               onError={(e) => { e.currentTarget.src = fallbackImg; }}
-                              className="w-full h-full object-cover object-top"
+                              className="block w-full h-full object-cover object-center"
                            />
                         </div>
                      ))}
@@ -265,7 +265,7 @@ export function ProductDetail() {
                         fetchpriority="high"
                         decoding="async"
                         onError={(e) => { e.currentTarget.src = fallbackImg; }}
-                        className="w-full h-full object-cover object-top"
+                        className="w-full h-full object-cover object-center"
                      />
                   </div>
                </div>
@@ -284,12 +284,12 @@ export function ProductDetail() {
                            )}
                         >
                            <img
-                              src={img}
+                              src={toThumbnailImageSrc(img)}
                               alt=""
                               loading="lazy"
                               decoding="async"
                               onError={(e) => { e.currentTarget.src = fallbackImg; }}
-                              className="w-full h-full object-cover"
+                              className="w-full h-full object-cover object-center"
                            />
                         </button>
                      ))}

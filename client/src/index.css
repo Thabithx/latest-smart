@@ -516,3 +516,8 @@ html[data-theme="crimson"] .ls-storefront select option {
     page-break-after: auto;
   }
 }
+
+.ls-product-card {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 380px;
+}

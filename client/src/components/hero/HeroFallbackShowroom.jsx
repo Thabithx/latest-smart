@@ -2,15 +2,15 @@ import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
-import { toOptimizedImageSrc } from '../../utils/imageOptimizer';
+import { toThumbnailImageSrc } from '../../utils/imageOptimizer';
 import { cn } from '../../utils/cn';
 
 const FALLBACK_ITEMS = [
    {
-      id: 'tshirt',
-      title: 'Signature Boxy Tee',
-      category: 'T-Shirts',
-      image: '/images/products/tee-black.webp'
+      id: 'tank',
+      title: 'Essential Black Tank Top',
+      category: 'Tanks',
+      image: '/images/products/flow-tank-front.svg'
    },
    {
       id: 'shirt',
@@ -19,10 +19,10 @@ const FALLBACK_ITEMS = [
       image: '/images/products/shirt-pinstripe-front.webp'
    },
    {
-      id: 'tank',
-      title: 'Acid-Wash Muscle Tank',
-      category: 'Tanks',
-      image: '/images/products/flow-tank-front.svg'
+      id: 'tshirt',
+      title: 'Signature Boxy Tee',
+      category: 'T-Shirts',
+      image: '/images/products/tee-black.webp'
    },
    {
       id: 'hoodie',
@@ -109,7 +109,7 @@ export function HeroFallbackShowroom({ items = FALLBACK_ITEMS, onSelectProduct }
                         )}
                      >
                         <img
-                           src={toOptimizedImageSrc(item.image)}
+                           src={toThumbnailImageSrc(item.image)}
                            alt={item.title}
                            loading={idx === activeIndex ? 'eager' : 'lazy'}
                            decoding="async"

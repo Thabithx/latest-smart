@@ -356,7 +356,7 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories, existingPr
       if (!file) return;
       try {
          setUploadingChart(true);
-         const optimized = await compressImageFileForUpload(file, { maxWidth: 1200, quality: 0.82 });
+         const optimized = await compressImageFileForUpload(file, { maxWidth: 1400, quality: 0.86 });
          const uploadData = new FormData();
          uploadData.append('images', optimized);
          const res = await api.post('/upload', uploadData, {
@@ -381,7 +381,7 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories, existingPr
       try {
          setUploading(true);
          const optimizedFiles = await Promise.all(
-            files.map((f) => compressImageFileForUpload(f, { maxWidth: 1100, quality: 0.80 }))
+            files.map((f) => compressImageFileForUpload(f, { maxWidth: 1400, quality: 0.86 }))
          );
          const uploadData = new FormData();
          optimizedFiles.forEach((f) => uploadData.append('images', f));

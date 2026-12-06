@@ -6,7 +6,7 @@ import { useCart } from '../../context/CartContext';
 import { useTheme } from '../../context/ThemeContext';
 import { cn } from '../../utils/cn';
 import { getColorHex, getProductFallbackImage } from '../../utils/colorSwatch';
-import { toOptimizedImageSrc } from '../../utils/imageOptimizer';
+import { toThumbnailImageSrc } from '../../utils/imageOptimizer';
 
 export function ProductCard({ product }) {
    const { addToCart } = useCart();
@@ -27,9 +27,9 @@ export function ProductCard({ product }) {
    const anyInStock = sizes.some(isSizeInStock);
 
    const fallbackImg = getProductFallbackImage(product);
-   const imageUrl = toOptimizedImageSrc(product.images?.[0] || fallbackImg);
+   const imageUrl = toThumbnailImageSrc(product.images?.[0] || fallbackImg);
    const secondaryImage = product.images?.[1] && product.images?.[1] !== product.images?.[0]
-      ? toOptimizedImageSrc(product.images[1])
+      ? toThumbnailImageSrc(product.images[1])
       : null;
    const hasSale = product.salePrice > 0 && product.salePrice < product.price;
    const displayPrice = hasSale ? product.salePrice : product.price;
@@ -50,7 +50,7 @@ export function ProductCard({ product }) {
    };
 
    return (
-      <article className="group relative flex flex-col bg-[#1C1C1C] h-full">
+      <article className="ls-product-card group relative flex flex-col bg-[#1C1C1C] h-full">
          {/* Edge-to-Edge Mobile-Optimized Image Frame */}
          <div className="relative aspect-[3/4] bg-[#1C1C1C] overflow-hidden">
             <Link to={`/products/${product._id}`} className="block w-full h-full">

@@ -15,7 +15,7 @@ import { toOptimizedImageSrc } from '../../utils/imageOptimizer';
 import { cn } from '../../utils/cn';
 
 const GARMENT_SPACES = 1.56;
-const DEFAULT_INDEX = 2; // Acid-wash tank center stage
+const DEFAULT_INDEX = 2; // Boxy Tee center stage
 
 function canUseWebGL() {
    try {
@@ -166,7 +166,7 @@ export default function Hero3DShowroom({ products = [] }) {
          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
          renderer.setSize(mount.clientWidth || window.innerWidth || 390, mount.clientHeight || 320);
          renderer.toneMapping = THREE.ACESFilmicToneMapping;
-         renderer.toneMappingExposure = 0.94;
+         renderer.toneMappingExposure = 1.08;
          renderer.shadowMap.enabled = false;
          mount.innerHTML = '';
          mount.appendChild(renderer.domElement);
@@ -189,7 +189,7 @@ export default function Hero3DShowroom({ products = [] }) {
          const studioEnv = new RoomEnvironment();
          envRenderTarget = pmremGenerator.fromScene(studioEnv, 0.045);
          scene.environment = envRenderTarget.texture;
-         scene.environmentIntensity = 0.52;
+         scene.environmentIntensity = 0.72;
          studioEnv.dispose();
          pmremGenerator.dispose();
       } catch {
@@ -211,23 +211,23 @@ export default function Hero3DShowroom({ products = [] }) {
       };
       updateCameraForViewport();
 
-      // Studio softbox lighting (zero dynamic shadows for 60fps mobile GPU)
-      scene.add(new THREE.HemisphereLight(0xf6f7fb, 0x161618, 0.48));
+      // Balanced studio softbox rig illuminating dark weaves & tailored textures evenly
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x7c808a, 0.88));
 
-      const keyLight = new THREE.DirectionalLight(0xfff5e8, 1.45);
-      keyLight.position.set(3.4, 4.6, 3.8);
+      const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.25);
+      keyLight.position.set(2.8, 4.2, 4.4);
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xbcc6d6, 0.48);
-      fillLight.position.set(-4.2, 1.4, 2.8);
+      const fillLight = new THREE.DirectionalLight(0xf0f4fa, 0.85);
+      fillLight.position.set(-3.6, 1.8, 3.8);
       scene.add(fillLight);
 
-      const rimLight = new THREE.SpotLight(0xdce5f5, 1.2, 16, Math.PI / 3.0, 0.8, 1.1);
-      rimLight.position.set(0, 2.8, -3.4);
+      const rimLight = new THREE.SpotLight(0xffffff, 1.45, 16, Math.PI / 2.8, 0.85, 1.0);
+      rimLight.position.set(0, 3.0, -3.6);
       scene.add(rimLight);
 
-      const focusSpot = new THREE.SpotLight(0xffffff, 1.95, 14, Math.PI / 4.2, 0.85, 1.0);
-      focusSpot.position.set(0, 3.8, 2.5);
+      const focusSpot = new THREE.SpotLight(0xffffff, 1.35, 14, Math.PI / 3.0, 0.9, 1.0);
+      focusSpot.position.set(0, 2.2, 4.6);
       scene.add(focusSpot);
 
       const railGroup = new THREE.Group();

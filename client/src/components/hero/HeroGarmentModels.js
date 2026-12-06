@@ -17,49 +17,6 @@ function getSharedGltfLoader() {
 }
 
 /**
- * Minimal procedural weave texture kept at 128px so matte cotton trims stay sharp with tiny memory footprint.
- */
-function createFabricTexture(type = 'cotton') {
-   const size = 128;
-   const canvas = document.createElement('canvas');
-   canvas.width = size;
-   canvas.height = size;
-   const ctx = canvas.getContext('2d');
-   if (!ctx) return null;
-
-   ctx.fillStyle = '#808080';
-   ctx.fillRect(0, 0, size, size);
-   const imgData = ctx.getImageData(0, 0, size, size);
-   const data = imgData.data;
-
-   for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-         const idx = (y * size + x) * 4;
-         let val = 128;
-         if (type === 'twill') {
-            val += ((x + y) % 8 < 4 ? 18 : -16) + ((x % 4 === 0) ? 6 : -3);
-         } else if (type === 'fleece') {
-            val += Math.sin(x * 0.28) * 10 + Math.cos(y * 0.34) * 10;
-         } else {
-            val += (((x % 4 < 2) ^ (y % 4 < 2)) ? 12 : -12);
-         }
-         val = Math.max(0, Math.min(255, val));
-         data[idx] = val;
-         data[idx + 1] = val;
-         data[idx + 2] = val;
-         data[idx + 3] = 255;
-      }
-   }
-
-   ctx.putImageData(imgData, 0, 0);
-   const tex = new THREE.CanvasTexture(canvas);
-   tex.wrapS = THREE.RepeatWrapping;
-   tex.wrapT = THREE.RepeatWrapping;
-   tex.repeat.set(6, 6);
-   return tex;
-}
-
-/**
  * GPU vertex cloth drape wave shader (pinned smoothly at top hanger line).
  */
 function attachClothWaveShader(material, clothUniform, minY, maxY, stiffnessFactor = 1.0) {
@@ -102,48 +59,53 @@ function attachClothWaveShader(material, clothUniform, minY, maxY, stiffnessFact
 }
 
 /**
- * Contoured internal coat hanger sized to tuck cleanly inside each garment's shoulders
- * with configurable drop so collars and hoodie hoods sit naturally around the hook.
+ * Contoured internal coat hanger sized per garment silhouette so arms sit completely
+ * inside shoulders and collars/hoods sit cleanly around the neck stem without piercing cloth.
  */
-function createCoatHanger(steelMat, bodyMat, { shoulderSpan = 0.39, hookDrop = 0.22, slopeDrop = 0.14 } = {}) {
+function createCoatHanger(
+   steelMat,
+   bodyMat,
+   { shoulderSpan = 0.36, hookDrop = 0.24, slopeDrop = 0.13, hookZ = 0, finDepth = 0.022 } = {}
+) {
    const hangerGroup = new THREE.Group();
 
    const hookCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 0.055, -0.02),
       new THREE.Vector3(0.055, 0.042, 0),
-      new THREE.Vector3(0.055, -0.025, 0),
-      new THREE.Vector3(0, -0.095, 0),
-      new THREE.Vector3(0, -hookDrop, 0)
+      new THREE.Vector3(0.055, -0.025, hookZ * 0.35),
+      new THREE.Vector3(0, -0.095, hookZ * 0.7),
+      new THREE.Vector3(0, -hookDrop, hookZ)
    ]);
    hangerGroup.add(new THREE.Mesh(new THREE.TubeGeometry(hookCurve, 20, 0.013, 10, false), steelMat));
 
-   const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.05, 12), bodyMat);
-   ferrule.position.set(0, -hookDrop, 0);
+   const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.026, 0.048, 12), bodyMat);
+   ferrule.position.set(0, -hookDrop, hookZ);
    hangerGroup.add(ferrule);
 
-   const topY = -hookDrop - 0.025;
+   const topY = -hookDrop - 0.028;
    const tipY = topY - slopeDrop;
    const halfSpan = shoulderSpan;
 
    const finShape = new THREE.Shape();
    finShape.moveTo(-halfSpan, tipY);
-   finShape.quadraticCurveTo(-halfSpan * 0.62, topY - slopeDrop * 0.42, -0.10, topY - 0.015);
-   finShape.quadraticCurveTo(0, topY + 0.012, 0.10, topY - 0.015);
-   finShape.quadraticCurveTo(halfSpan * 0.62, topY - slopeDrop * 0.42, halfSpan, tipY);
-   finShape.quadraticCurveTo(halfSpan + 0.014, tipY - 0.036, halfSpan - 0.032, tipY - 0.038);
-   finShape.quadraticCurveTo(halfSpan * 0.48, tipY + 0.025, 0, topY - 0.075);
-   finShape.quadraticCurveTo(-halfSpan * 0.48, tipY + 0.025, -halfSpan + 0.032, tipY - 0.038);
-   finShape.quadraticCurveTo(-halfSpan - 0.014, tipY - 0.036, -halfSpan, tipY);
+   finShape.quadraticCurveTo(-halfSpan * 0.62, topY - slopeDrop * 0.48, -0.08, topY - 0.022);
+   finShape.quadraticCurveTo(0, topY + 0.008, 0.08, topY - 0.022);
+   finShape.quadraticCurveTo(halfSpan * 0.62, topY - slopeDrop * 0.48, halfSpan, tipY);
+   finShape.quadraticCurveTo(halfSpan + 0.010, tipY - 0.030, halfSpan - 0.028, tipY - 0.032);
+   finShape.quadraticCurveTo(halfSpan * 0.46, tipY + 0.020, 0, topY - 0.072);
+   finShape.quadraticCurveTo(-halfSpan * 0.46, tipY + 0.020, -halfSpan + 0.028, tipY - 0.032);
+   finShape.quadraticCurveTo(-halfSpan - 0.010, tipY - 0.030, -halfSpan, tipY);
 
+   const halfDepth = finDepth / 2;
    const finGeo = new THREE.ExtrudeGeometry(finShape, {
-      depth: 0.026,
+      depth: finDepth,
       bevelEnabled: true,
-      bevelThickness: 0.008,
-      bevelSize: 0.008,
+      bevelThickness: 0.005,
+      bevelSize: 0.005,
       bevelSegments: 2,
       curveSegments: 14
    });
-   finGeo.translate(0, 0, -0.013);
+   finGeo.translate(0, 0, hookZ - halfDepth);
    hangerGroup.add(new THREE.Mesh(finGeo, bodyMat));
 
    return hangerGroup;
@@ -225,7 +187,6 @@ function measureAnchorBand(model, totalBox, fracMin, fracMax) {
 
    let minX = Infinity;
    let maxX = -Infinity;
-   let minY = Infinity;
    let maxY = -Infinity;
    let minZ = Infinity;
    let maxZ = -Infinity;
@@ -241,7 +202,6 @@ function measureAnchorBand(model, totalBox, fracMin, fracMax) {
          if (v.y >= yLo && v.y <= yHi) {
             if (v.x < minX) minX = v.x;
             if (v.x > maxX) maxX = v.x;
-            if (v.y < minY) minY = v.y;
             if (v.y > maxY) maxY = v.y;
             if (v.z < minZ) minZ = v.z;
             if (v.z > maxZ) maxZ = v.z;
@@ -263,13 +223,7 @@ function measureAnchorBand(model, totalBox, fracMin, fracMax) {
    };
 }
 
-function attachLazyGlbGarment({
-   spec,
-   garmentBody,
-   clothUniform,
-   cottonTex,
-   onModelUpdate
-}) {
+function attachLazyGlbGarment({ spec, garmentBody, clothUniform, onModelUpdate }) {
    const proxyGroup = createQuickProxySilhouette(spec.kind, spec.proxyColor || 0x2a2c32);
    garmentBody.add(proxyGroup);
 
@@ -323,21 +277,10 @@ function attachLazyGlbGarment({
                         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
                         mats.forEach((m) => {
                            if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-                           if (spec.id === 'tank') {
-                              if (cottonTex) {
-                                 m.bumpMap = m.bumpMap || cottonTex;
-                                 m.bumpScale = 0.014;
-                                 m.roughnessMap = m.roughnessMap || cottonTex;
-                              }
-                              m.roughness = 0.94;
-                              m.metalness = 0.0;
-                              m.envMapIntensity = 0.34;
-                              m.color?.setHex?.(0x636770);
-                           } else {
-                              m.envMapIntensity = Math.min(m.envMapIntensity ?? 0.52, 0.52);
-                              if ('roughness' in m && m.roughness < 0.35) {
-                                 m.roughness = Math.max(m.roughness, 0.65);
-                              }
+                           // Balanced bright studio PBR fabric calibration so dark pieces reveal rich weave
+                           m.envMapIntensity = Math.min(m.envMapIntensity ?? 0.65, 0.65);
+                           if ('roughness' in m) {
+                              m.roughness = Math.max(0.58, Math.min(0.92, m.roughness ?? 0.85));
                            }
                            attachClothWaveShader(
                               m,
@@ -377,24 +320,26 @@ function attachLazyGlbGarment({
    return { ensureLoaded, isLoaded: () => state === 'loaded' };
 }
 
+// Ordered so T-Shirts sit center stage (index 2) with Tanks on index 0
 export const SHOWROOM_GARMENT_SPECS = [
    {
-      id: 'tshirt',
-      defaultTitle: 'Signature Boxy Tee',
-      category: 'T-Shirts',
-      tag: 'Heavyweight Cotton',
+      id: 'tank',
+      defaultTitle: 'Essential Black Tank Top',
+      category: 'Tanks',
+      tag: 'Ribbed Jersey',
       kind: 'top',
-      modelUrl: '/models/tshirt.glb',
+      modelUrl: '/models/tank.glb',
       targetHeight: 1.48,
-      // Shoulder seam sits right around 88% height; tuck hanger inside shoulders cleanly below crew neck
-      anchorBand: [0.85, 0.91],
-      pinY: -0.215,
-      hookDrop: 0.24,
-      shoulderSpan: 0.38,
-      slopeDrop: 0.13,
-      proxyColor: 0x26282e,
-      fallbackImg: '/images/products/tee-black.webp',
-      keywords: ['boxy tee', 'tee', 't-shirt', 'obsidian']
+      // New tank straps: halfW=0.30 at top -> shoulderSpan 0.25 sits snugly inside straps cleanly
+      anchorBand: [0.91, 0.99],
+      pinY: -0.23,
+      hookDrop: 0.235,
+      shoulderSpan: 0.25,
+      slopeDrop: 0.06,
+      finDepth: 0.018,
+      proxyColor: 0x202226,
+      fallbackImg: '/images/products/flow-tank-front.svg',
+      keywords: ['flow', 'tank', 'sleeveless']
    },
    {
       id: 'shirt',
@@ -404,32 +349,33 @@ export const SHOWROOM_GARMENT_SPECS = [
       kind: 'top',
       modelUrl: '/models/shirt.glb',
       targetHeight: 1.54,
-      // Pin shoulder yoke below white collar so collar wraps naturally around hanger ferrule
       anchorBand: [0.83, 0.89],
       pinY: -0.215,
       hookDrop: 0.24,
-      shoulderSpan: 0.36,
+      shoulderSpan: 0.35,
       slopeDrop: 0.13,
+      finDepth: 0.020,
       proxyColor: 0x9aa0a8,
       fallbackImg: '/images/products/shirt-pinstripe-front.webp',
       keywords: ['shirt', 'pinstripe', 'formal', 'casual', 'overshirt']
    },
    {
-      id: 'tank',
-      defaultTitle: 'Acid-Wash Muscle Tank',
-      category: 'Tanks',
-      tag: 'Signature Piece',
+      id: 'tshirt',
+      defaultTitle: 'Signature Boxy Tee',
+      category: 'T-Shirts',
+      tag: 'Heavyweight Cotton',
       kind: 'top',
-      modelUrl: '/models/tank.glb',
+      modelUrl: '/models/tshirt.glb',
       targetHeight: 1.48,
-      anchorBand: [0.90, 0.99],
-      pinY: -0.235,
-      hookDrop: 0.22,
-      shoulderSpan: 0.32,
-      slopeDrop: 0.08,
-      proxyColor: 0x454850,
-      fallbackImg: '/images/products/flow-tank-front.svg',
-      keywords: ['flow', 'tank', 'sleeveless']
+      anchorBand: [0.85, 0.91],
+      pinY: -0.215,
+      hookDrop: 0.24,
+      shoulderSpan: 0.38,
+      slopeDrop: 0.13,
+      finDepth: 0.020,
+      proxyColor: 0x26282e,
+      fallbackImg: '/images/products/tee-black.webp',
+      keywords: ['boxy tee', 'tee', 't-shirt', 'obsidian']
    },
    {
       id: 'hoodie',
@@ -438,14 +384,16 @@ export const SHOWROOM_GARMENT_SPECS = [
       tag: 'Heavyweight Fleece',
       kind: 'top',
       modelUrl: '/models/hoodie.glb',
-      targetHeight: 1.62,
-      // Pin shoulder seam (0.65..0.71 below hood top) smoothly onto deep-drop hanger while hood clears rail bar
+      targetHeight: 1.54,
+      // Keep shoulders lifted slightly above a narrow, slim internal hanger fin so arms never poke through outer fleece
       anchorBand: [0.65, 0.71],
-      pinY: -0.495,
-      hookDrop: 0.46,
-      shoulderSpan: 0.31,
-      slopeDrop: 0.12,
-      proxyColor: 0x5c181d,
+      pinY: -0.465,
+      hookDrop: 0.495,
+      shoulderSpan: 0.21,
+      slopeDrop: 0.145,
+      finDepth: 0.014,
+      hookZ: -0.018,
+      proxyColor: 0xd6d2c8,
       fallbackImg: '/images/products/hoodie-crimson.webp',
       keywords: ['hoodie', 'fleece']
    },
@@ -485,13 +433,11 @@ export const SHOWROOM_GARMENT_SPECS = [
  * Builds the 6 curated compressed-GLB garments with calibrated hangers and on-demand progressive loading.
  */
 export function buildShowroomGarments({ onModelUpdate } = {}) {
-   const cottonTex = createFabricTexture('cotton');
-
    const steelHookMat = new THREE.MeshStandardMaterial({
-      color: 0xc8ccd4,
+      color: 0xd2d6de,
       metalness: 0.88,
-      roughness: 0.24,
-      envMapIntensity: 1.0
+      roughness: 0.22,
+      envMapIntensity: 1.15
    });
 
    const contouredPolymerMat = new THREE.MeshStandardMaterial({
@@ -507,9 +453,11 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
       const hanger = spec.kind === 'bottom'
          ? createClampHanger(steelHookMat, contouredPolymerMat, { barWidth: spec.shoulderSpan || 0.45 })
          : createCoatHanger(steelHookMat, contouredPolymerMat, {
-            shoulderSpan: spec.shoulderSpan || 0.38,
-            hookDrop: spec.hookDrop || 0.22,
-            slopeDrop: spec.slopeDrop || 0.14
+            shoulderSpan: spec.shoulderSpan || 0.36,
+            hookDrop: spec.hookDrop || 0.24,
+            slopeDrop: spec.slopeDrop || 0.13,
+            hookZ: spec.hookZ || 0,
+            finDepth: spec.finDepth || 0.020
          });
       root.add(hanger);
 
@@ -518,7 +466,6 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
          spec,
          garmentBody,
          clothUniform,
-         cottonTex,
          onModelUpdate
       });
       root.add(garmentBody);
