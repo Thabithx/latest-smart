@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ArrowUpRight, Eye } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { cn } from '../../utils/cn';
 
@@ -82,16 +82,14 @@ export function HeroFallbackShowroom({ items = FALLBACK_ITEMS, onSelectProduct }
       }
    };
 
-   const activeItem = items[activeIndex] || items[0];
-
    return (
-      <div className="relative w-full h-full flex flex-col justify-between py-4">
-         <div className="absolute top-10 inset-x-0 h-px bg-white/15 pointer-events-none" />
+      <div className="relative w-full h-full flex flex-col justify-between py-2">
+         <div className="absolute top-8 inset-x-0 h-px bg-white/15 pointer-events-none" />
 
          <div
             ref={trackRef}
             onScroll={handleScroll}
-            className="flex items-center gap-3 md:gap-8 overflow-x-auto snap-x snap-mandatory px-[26vw] sm:px-[20vw] md:px-[32vw] py-3 sm:py-6 no-scrollbar touch-pan-x"
+            className="flex items-center gap-3 md:gap-8 overflow-x-auto snap-x snap-mandatory px-[26vw] sm:px-[20vw] md:px-[32vw] py-2 sm:py-4 no-scrollbar touch-pan-x"
          >
             {items.map((item, idx) => {
                const isSelected = idx === activeIndex;
@@ -100,7 +98,7 @@ export function HeroFallbackShowroom({ items = FALLBACK_ITEMS, onSelectProduct }
                      key={item.id}
                      className="snap-center shrink-0 w-[44vw] sm:w-[240px] md:w-[270px] flex flex-col items-center group"
                   >
-                     <div className="w-0.5 h-6 bg-white/30 relative">
+                     <div className="w-0.5 h-5 bg-white/30 relative">
                         <div className="w-3 h-3 rounded-full border-2 border-white/50 border-b-transparent -top-2 -left-[5px] absolute" />
                      </div>
                      <div className="w-28 h-2.5 bg-[#161616] border border-white/25 -mb-px" />
@@ -127,53 +125,35 @@ export function HeroFallbackShowroom({ items = FALLBACK_ITEMS, onSelectProduct }
          </div>
 
          <div className="relative z-20 px-3 sm:px-5 flex flex-col items-center">
-            <div className="flex items-stretch bg-[#181818]/95 border border-white/12 divide-x divide-white/12 max-w-lg w-full">
+            <div className="inline-flex items-stretch bg-[#181818]/95 border border-white/12 divide-x divide-white/12">
                <button
                   type="button"
                   onClick={() => scrollToIdx(activeIndex - 1)}
                   aria-label="Previous garment"
-                  className="w-11 bg-[#161616] hover:bg-[#222222] flex items-center justify-center text-white shrink-0"
+                  className="w-11 h-11 bg-[#161616] hover:bg-[#222222] flex items-center justify-center text-white shrink-0"
                >
                   <ChevronLeft size={16} />
                </button>
 
                <button
                   type="button"
-                  onClick={() => onSelectProduct?.(activeItem)}
-                  className="flex-1 text-left px-3 py-2.5 min-w-0 hover:bg-[#1E1E1E]"
-               >
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D71920]">
-                     {activeItem.category}
-                  </p>
-                  <p className="text-xs sm:text-sm font-medium text-white truncate">{activeItem.title}</p>
-               </button>
-
-               <button
-                  type="button"
-                  onClick={() => onSelectProduct?.(activeItem)}
-                  className="px-3 bg-[#161616] hover:bg-white hover:text-[#1C1C1C] text-white text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition-colors"
-               >
-                  <Eye size={13} /> View
-               </button>
-
-               <button
-                  type="button"
                   onClick={() => navigate('/products')}
                   className={cn(
-                     "px-4 text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1 shrink-0 transition-colors",
+                     "px-6 h-11 text-[11px] font-semibold uppercase tracking-[0.16em] inline-flex items-center gap-1.5 shrink-0 transition-colors",
                      isWhiteMode
                         ? "ls-keep-dark ls-keep-white bg-[#141414] hover:bg-black text-white"
                         : "bg-white hover:bg-white/90 text-[#8E0002]"
                   )}
                >
-                  Shop <ArrowUpRight size={13} />
+                  <span>Shop Collection</span>
+                  <ArrowUpRight size={13} />
                </button>
 
                <button
                   type="button"
                   onClick={() => scrollToIdx(activeIndex + 1)}
                   aria-label="Next garment"
-                  className="w-11 bg-[#161616] hover:bg-[#222222] flex items-center justify-center text-white shrink-0"
+                  className="w-11 h-11 bg-[#161616] hover:bg-[#222222] flex items-center justify-center text-white shrink-0"
                >
                   <ChevronRight size={16} />
                </button>

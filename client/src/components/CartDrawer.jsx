@@ -26,10 +26,17 @@ export function CartDrawer() {
       const dialog = dialogRef.current;
       if (!dialog) return;
 
-      if (isCartOpen && !dialog.open) {
-         dialog.showModal();
-      } else if (!isCartOpen && dialog.open) {
-         dialog.close();
+      try {
+         if (isCartOpen && !dialog.open) {
+            if (typeof dialog.showModal === 'function') dialog.showModal();
+            else dialog.setAttribute('open', '');
+         } else if (!isCartOpen && dialog.open) {
+            if (typeof dialog.close === 'function') dialog.close();
+            else dialog.removeAttribute('open');
+         }
+      } catch {
+         if (isCartOpen) dialog.setAttribute('open', '');
+         else dialog.removeAttribute('open');
       }
    }, [isCartOpen]);
 
@@ -49,7 +56,7 @@ export function CartDrawer() {
       };
       const onPointerDown = (e) => { pressedOutside = isOutside(e); };
       const onPointerUp = (e) => {
-         if (!('closedBy' in HTMLDialogElement.prototype) && pressedOutside && isOutside(e)) {
+         if (pressedOutside && isOutside(e)) {
             closeCart();
          }
       };
@@ -72,9 +79,8 @@ export function CartDrawer() {
    return (
       <dialog
          ref={dialogRef}
-         closedby="any"
          aria-labelledby="cart-drawer-title"
-         className="fixed inset-y-0 right-0 left-auto m-0 h-[100dvh] w-full max-w-md bg-[#161616] text-white border-l border-white/20 p-0 shadow-2xl open:flex flex-col"
+         className="fixed inset-y-0 right-0 left-auto m-0 h-[100dvh] max-h-none w-full max-w-md bg-[#161616] text-white border-l border-white/20 p-0 shadow-2xl open:flex flex-col"
       >
          {/* Header */}
          <div className="px-5 py-4 border-b border-white/15 flex items-center justify-between bg-[#1C1C1C]">

@@ -60,8 +60,18 @@ export function ProductDetail() {
    useEffect(() => {
       const dialog = sizeDialogRef.current;
       if (!dialog) return;
-      if (showSizeGuide && !dialog.open) dialog.showModal();
-      else if (!showSizeGuide && dialog.open) dialog.close();
+      try {
+         if (showSizeGuide && !dialog.open) {
+            if (typeof dialog.showModal === 'function') dialog.showModal();
+            else dialog.setAttribute('open', '');
+         } else if (!showSizeGuide && dialog.open) {
+            if (typeof dialog.close === 'function') dialog.close();
+            else dialog.removeAttribute('open');
+         }
+      } catch {
+         if (showSizeGuide) dialog.setAttribute('open', '');
+         else dialog.removeAttribute('open');
+      }
    }, [showSizeGuide]);
 
    useEffect(() => {
@@ -202,19 +212,19 @@ export function ProductDetail() {
          <div className="max-w-7xl mx-auto px-3 sm:px-5 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
             {/* LEFT: GALLERY */}
             <div className="lg:col-span-7 space-y-3">
-               <div className="relative bg-[#161616] border border-white/12 overflow-hidden">
+               <div className="relative max-w-[290px] sm:max-w-[360px] mx-auto lg:max-w-none bg-[#161616] border border-white/12 overflow-hidden">
                   <div
                      ref={scrollContainerRef}
                      onScroll={handleScroll}
                      className="flex lg:hidden overflow-x-auto snap-x snap-mandatory no-scrollbar"
                   >
                      {productImages.map((img, index) => (
-                        <div key={index} className="min-w-full snap-center aspect-[3/4] shrink-0">
+                        <div key={index} className="min-w-full snap-center aspect-[4/5] max-h-[42svh] sm:max-h-[48svh] shrink-0">
                            <img
                               src={img}
                               alt={`${product.name} view ${index + 1}`}
                               decoding="async"
-                              sizes="(max-width: 1024px) 100vw, 58vw"
+                              sizes="(max-width: 1024px) 360px, 58vw"
                               onError={(e) => { e.currentTarget.src = fallbackImg; }}
                               className="w-full h-full object-cover object-top"
                            />
@@ -363,14 +373,18 @@ export function ProductDetail() {
                   )}
 
                   <div className="space-y-3 pt-5 border-t border-white/15">
-                     <div className="flex justify-between items-center">
+                     <div className="flex justify-between items-center gap-3">
                         <span className="text-xs font-bold uppercase tracking-wider text-white">Select Size</span>
                         <button
                            type="button"
                            onClick={() => setShowSizeGuide(true)}
-                           className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/65 hover:text-white underline underline-offset-4"
+                           className="group inline-flex items-center gap-2 px-3.5 py-1.5 border border-[#D71920]/45 bg-[#D71920]/10 hover:bg-[#D71920] hover:border-[#D71920] text-white text-[11px] font-bold uppercase tracking-[0.14em] shadow-sm transition-all duration-200 cursor-pointer"
                         >
-                           <Ruler size={13} /> Size Guide
+                           <Ruler size={13} className="text-[#D71920] group-hover:text-white transition-colors" />
+                           <span className="group-hover:text-white">Size Guide</span>
+                           <span className="text-[9px] font-semibold opacity-70 border-l border-current/25 pl-1.5 group-hover:text-white">
+                              {product.sizeChartData?.unit || 'Fit'}
+                           </span>
                         </button>
                      </div>
 
@@ -569,14 +583,21 @@ export function ProductDetail() {
          {/* Native <dialog> Size Guide Modal */}
          <dialog
             ref={sizeDialogRef}
-            closedby="any"
             aria-labelledby="size-guide-title"
             onClose={() => setShowSizeGuide(false)}
             onClick={(e) => { if (e.target === sizeDialogRef.current) setShowSizeGuide(false); }}
             className="bg-[#161616] text-white border border-white/20 max-w-2xl w-[calc(100%-2rem)] m-auto p-6 shadow-2xl"
          >
             <div className="flex items-center justify-between border-b border-white/15 pb-4 mb-5">
-               <h1 id="size-guide-title" className="text-base font-bold uppercase tracking-wider">Size Guide</h1>
+               <div className="flex items-center gap-2.5">
+                  <Ruler size={16} className="text-[#D71920]" />
+                  <h1 id="size-guide-title" className="text-base font-bold uppercase tracking-wider">Size Guide</h1>
+                  {product.sizeChartData?.unit && (
+                     <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border border-white/20 text-white/75">
+                        {product.sizeChartData.unit}
+                     </span>
+                  )}
+               </div>
                <button
                   type="button"
                   autoFocus
@@ -588,12 +609,56 @@ export function ProductDetail() {
                </button>
             </div>
 
-            {product.sizeChart ? (
+            {product.sizeChartData?.rows?.length > 0 && product.sizeChartData?.columns?.length > 0 ? (
+               <div className="space-y-4">
+                  <p className="text-xs text-white/70 leading-relaxed">
+                     {product.sizeChartData.fitNote || 'Measurements are taken flat on the garment. Choose your usual size for our intended silhouette.'}
+                  </p>
+                  <div className="overflow-x-auto">
+                     <table className="w-full text-left text-xs border border-white/15 border-collapse">
+                        <thead>
+                           <tr className="border-b border-white/15 bg-[#1C1C1C] text-white/65 uppercase">
+                              <th scope="col" className="py-3 px-3 border-r border-white/10">Size</th>
+                              {product.sizeChartData.columns.map((col, colIdx) => (
+                                 <th
+                                    key={`${col}-${colIdx}`}
+                                    scope="col"
+                                    className="py-3 px-3 border-r last:border-r-0 border-white/10"
+                                 >
+                                    {col} ({product.sizeChartData.unit || 'cm'})
+                                 </th>
+                              ))}
+                           </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/10">
+                           {product.sizeChartData.rows.map((row, rIdx) => (
+                              <tr key={`${row.size || rIdx}-${rIdx}`}>
+                                 <th scope="row" className="py-3 px-3 font-bold text-white border-r border-white/10">
+                                    {row.size}
+                                 </th>
+                                 {product.sizeChartData.columns.map((col, colIdx) => (
+                                    <td
+                                       key={`${col}-${colIdx}`}
+                                       className="py-3 px-3 text-white/80 border-r last:border-r-0 border-white/10 tabular-nums"
+                                    >
+                                       {row.values?.[colIdx] ?? row.measurements?.[col] ?? '—'}
+                                    </td>
+                                 ))}
+                              </tr>
+                           ))}
+                        </tbody>
+                     </table>
+                  </div>
+                  {product.sizeChart && (
+                     <img src={product.sizeChart} alt="Product size chart diagram" className="w-full h-auto border border-white/10" />
+                  )}
+               </div>
+            ) : product.sizeChart ? (
                <img src={product.sizeChart} alt="Product size chart" className="w-full h-auto" />
             ) : (
                <div className="space-y-4">
                   <p className="text-xs text-white/65">
-                     Measurements are taken flat on the garment. Choose your normal size for a contemporary structured fit.
+                     {product.sizeChartData?.fitNote || 'Measurements are taken flat on the garment. Choose your normal size for a contemporary structured fit.'}
                   </p>
                   <div className="overflow-x-auto">
                      <table className="w-full text-left text-xs border border-white/15 border-collapse">

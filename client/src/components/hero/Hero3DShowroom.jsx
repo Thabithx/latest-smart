@@ -6,8 +6,7 @@ import { motion as Motion } from 'framer-motion';
 import {
    ChevronLeft,
    ChevronRight,
-   ArrowUpRight,
-   Eye
+   ArrowUpRight
 } from 'lucide-react';
 import { buildShowroomGarments } from './HeroGarmentModels';
 import { HeroFallbackShowroom } from './HeroFallbackShowroom';
@@ -20,7 +19,10 @@ const DEFAULT_INDEX = 2; // Let With The Flow 3D Tank center stage
 function canUseWebGL() {
    try {
       const canvas = document.createElement('canvas');
-      return !!(window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')));
+      const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+      if (!gl) return false;
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return true;
    } catch {
       return false;
    }
@@ -135,35 +137,50 @@ export default function Hero3DShowroom({ products = [] }) {
       stateRef.current.reducedMotion = prefersReducedMotion;
 
       let renderer;
+      let envRenderTarget = null;
+      let rafId = 0;
+      let observer = null;
+      let onContextLost = null;
+
       try {
          renderer = new THREE.WebGLRenderer({
             antialias: true,
             alpha: true,
             powerPreference: 'high-performance'
          });
+         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+         renderer.setSize(mount.clientWidth || window.innerWidth || 390, mount.clientHeight || 320);
+         renderer.toneMapping = THREE.ACESFilmicToneMapping;
+         renderer.toneMappingExposure = 0.94;
+         renderer.shadowMap.enabled = false;
+         mount.innerHTML = '';
+         mount.appendChild(renderer.domElement);
+
+         onContextLost = (ev) => {
+            ev.preventDefault();
+            cancelAnimationFrame(rafId);
+            setWebglOk(false);
+         };
+         renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
       } catch {
          requestAnimationFrame(() => setWebglOk(false));
          return;
       }
 
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(mount.clientWidth, mount.clientHeight);
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.94;
-      renderer.shadowMap.enabled = false;
-      mount.innerHTML = '';
-      mount.appendChild(renderer.domElement);
-
       const scene = new THREE.Scene();
 
-      // Studio PMREM reflection rig for realistic hardware & textile sheen (without shadows)
-      const pmremGenerator = new THREE.PMREMGenerator(renderer);
-      const studioEnv = new RoomEnvironment();
-      const envRenderTarget = pmremGenerator.fromScene(studioEnv, 0.045);
-      scene.environment = envRenderTarget.texture;
-      scene.environmentIntensity = 0.55;
-      studioEnv.dispose();
-      pmremGenerator.dispose();
+      try {
+         // Studio PMREM reflection rig for realistic hardware & textile sheen (without shadows)
+         const pmremGenerator = new THREE.PMREMGenerator(renderer);
+         const studioEnv = new RoomEnvironment();
+         envRenderTarget = pmremGenerator.fromScene(studioEnv, 0.045);
+         scene.environment = envRenderTarget.texture;
+         scene.environmentIntensity = 0.55;
+         studioEnv.dispose();
+         pmremGenerator.dispose();
+      } catch {
+         // Continue without PMREM env map if WebGL extension unavailable on older Safari GPUs
+      }
 
       let baseCamZ = 3.85;
       let isMobileStage = false;
@@ -348,7 +365,7 @@ export default function Hero3DShowroom({ products = [] }) {
       window.addEventListener('pointercancel', onPointerUp);
       window.addEventListener('resize', updateCameraForViewport);
 
-      const observer = new IntersectionObserver(
+      observer = new IntersectionObserver(
          ([entry]) => {
             stateRef.current.isVisible = entry.isIntersecting;
          },
@@ -356,7 +373,6 @@ export default function Hero3DShowroom({ products = [] }) {
       );
       observer.observe(containerRef.current);
 
-      let rafId = 0;
       let prevTime = performance.now();
 
       const animate = (now) => {
@@ -447,13 +463,14 @@ export default function Hero3DShowroom({ products = [] }) {
 
       return () => {
          cancelAnimationFrame(rafId);
-         observer.disconnect();
+         observer?.disconnect();
+         if (onContextLost) dom.removeEventListener('webglcontextlost', onContextLost);
          dom.removeEventListener('pointerdown', onPointerDown);
          window.removeEventListener('pointermove', onPointerMove);
          window.removeEventListener('pointerup', onPointerUp);
          window.removeEventListener('pointercancel', onPointerUp);
          window.removeEventListener('resize', updateCameraForViewport);
-         envRenderTarget.dispose();
+         envRenderTarget?.dispose();
          renderer.dispose();
       };
    }, [webglOk, navigate, selectIndex, showroomCatalog]);
@@ -464,7 +481,7 @@ export default function Hero3DShowroom({ products = [] }) {
       <section
          ref={containerRef}
          aria-label="Interactive 3D Clothing Showroom"
-         className="relative w-full min-h-[60dvh] sm:min-h-[68dvh] md:min-h-[88dvh] bg-transparent overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
+         className="relative w-full min-h-[48dvh] sm:min-h-[54dvh] md:min-h-[74dvh] bg-transparent overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
       >
          {/* Soft Seam-Free Vignette Blending Smoothly into Page Flow */}
          <div
@@ -493,7 +510,7 @@ export default function Hero3DShowroom({ products = [] }) {
          </div>
 
          {/* Main 3D Stage */}
-         <div className="relative z-10 flex-1 w-full min-h-[295px] sm:min-h-[380px] md:min-h-[480px] flex items-center justify-center pt-1.5 sm:pt-4">
+         <div className="relative z-10 flex-1 w-full min-h-[250px] sm:min-h-[330px] md:min-h-[430px] flex items-center justify-center pt-0">
             {webglOk ? (
                <div
                   ref={mountRef}
@@ -511,7 +528,7 @@ export default function Hero3DShowroom({ products = [] }) {
                      }
                   }}
                   className={cn(
-                     "w-full h-[43dvh] min-h-[295px] sm:h-[52dvh] sm:min-h-[380px] md:h-[66dvh] md:min-h-[480px] touch-pan-y outline-none",
+                     "w-full h-[38dvh] min-h-[250px] sm:h-[46dvh] sm:min-h-[330px] md:h-[58dvh] md:min-h-[430px] touch-pan-y outline-none",
                      isDraggingUI
                         ? (dragKindUI === 'spin' ? "cursor-ew-resize" : "cursor-grabbing")
                         : "cursor-grab"
@@ -525,13 +542,13 @@ export default function Hero3DShowroom({ products = [] }) {
             )}
          </div>
 
-         {/* Minimal Boxed Bottom Controls */}
+         {/* Minimal Bottom Controls: Arrows + Shop Button Only */}
          {webglOk && (
             <Motion.div
-               initial={{ opacity: 0, y: 18 }}
+               initial={{ opacity: 0, y: 14 }}
                animate={{ opacity: 1, y: 0 }}
-               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-               className="relative z-20 w-full px-3 sm:px-5 pb-3 sm:pb-6 flex flex-col items-center gap-2 sm:gap-3"
+               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+               className="relative z-20 w-full px-3 sm:px-5 pb-3 sm:pb-5 flex flex-col items-center gap-2.5"
             >
                <div className="flex items-center gap-1 overflow-x-auto max-w-full no-scrollbar border-b">
                   {showroomCatalog.map((item, idx) => {
@@ -562,10 +579,10 @@ export default function Hero3DShowroom({ products = [] }) {
                   })}
                </div>
 
-               {/* Clean Dock: Prev | Piece Info | View | Shop | Next */}
+               {/* Minimal Centered Dock: Prev | Shop | Next */}
                <div
                   className={cn(
-                     "w-full max-w-xl backdrop-blur-md border flex items-stretch divide-x",
+                     "backdrop-blur-md border inline-flex items-stretch divide-x",
                      isWhiteMode
                         ? "bg-white/90 border-black/15 divide-black/10"
                         : "bg-[#380002]/90 border-white/20 divide-white/15"
@@ -576,7 +593,7 @@ export default function Hero3DShowroom({ products = [] }) {
                      onClick={() => stepIndex(-1)}
                      aria-label="Previous garment"
                      className={cn(
-                        "w-10 sm:w-12 flex items-center justify-center shrink-0 transition-colors",
+                        "w-11 h-11 flex items-center justify-center shrink-0 transition-colors",
                         isWhiteMode
                            ? "bg-white/60 hover:bg-black/5 text-[#141414]"
                            : "bg-[#2C0001]/85 hover:bg-white/10 text-white"
@@ -587,58 +604,15 @@ export default function Hero3DShowroom({ products = [] }) {
 
                   <button
                      type="button"
-                     onClick={() => handleNavigateToGarment(activeItem)}
-                     className={cn(
-                        "flex-1 min-w-0 px-3 sm:px-4 py-2.5 flex items-center gap-3 text-left transition-colors",
-                        isWhiteMode ? "hover:bg-black/5" : "hover:bg-white/10"
-                     )}
-                  >
-                     <img
-                        src={activeItem.image}
-                        alt={activeItem.title}
-                        className={cn(
-                           "hidden sm:block w-10 h-12 object-cover object-top border shrink-0",
-                           isWhiteMode ? "border-black/15 bg-black/5" : "border-white/20 bg-black/20"
-                        )}
-                     />
-                     <div className="min-w-0">
-                        <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#E53935]">
-                           {activeItem.tag}
-                        </span>
-                        <p className={cn(
-                           "text-xs sm:text-sm font-medium truncate mt-0.5",
-                           isWhiteMode ? "text-[#141414]" : "text-white"
-                        )}>
-                           {activeItem.title}
-                        </p>
-                     </div>
-                  </button>
-
-                  <button
-                     type="button"
-                     onClick={() => handleNavigateToGarment(activeItem)}
-                     className={cn(
-                        "px-3 sm:px-4 text-[11px] font-semibold uppercase tracking-[0.12em] flex items-center gap-1.5 shrink-0 transition-colors",
-                        isWhiteMode
-                           ? "bg-white/75 hover:bg-black/5 text-[#141414]"
-                           : "bg-[#2C0001]/85 hover:bg-white/10 text-white"
-                     )}
-                  >
-                     <Eye size={13} />
-                     <span>View</span>
-                  </button>
-
-                  <button
-                     type="button"
                      onClick={() => navigate('/products')}
                      className={cn(
-                        "px-3.5 sm:px-5 text-[11px] font-semibold uppercase tracking-[0.14em] flex items-center gap-1 shrink-0 transition-colors",
+                        "px-6 h-11 text-[11px] font-semibold uppercase tracking-[0.16em] inline-flex items-center gap-1.5 shrink-0 transition-colors",
                         isWhiteMode
                            ? "ls-keep-dark ls-keep-white bg-[#141414] hover:bg-black text-white"
                            : "bg-white hover:bg-white/90 text-[#4E0002]"
                      )}
                   >
-                     <span>Shop</span>
+                     <span>Shop Collection</span>
                      <ArrowUpRight size={14} />
                   </button>
 
@@ -647,7 +621,7 @@ export default function Hero3DShowroom({ products = [] }) {
                      onClick={() => stepIndex(1)}
                      aria-label="Next garment"
                      className={cn(
-                        "w-10 sm:w-12 flex items-center justify-center shrink-0 transition-colors",
+                        "w-11 h-11 flex items-center justify-center shrink-0 transition-colors",
                         isWhiteMode
                            ? "bg-white/60 hover:bg-black/5 text-[#141414]"
                            : "bg-[#2C0001]/85 hover:bg-white/10 text-white"

@@ -6,20 +6,30 @@ const AuthContext = createContext();
 // eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);
 
+const safeGet = (key) => {
+   try { return localStorage.getItem(key); } catch { return null; }
+};
+const safeSet = (key, val) => {
+   try { localStorage.setItem(key, val); } catch { /* Safari private storage */ }
+};
+const safeRemove = (key) => {
+   try { localStorage.removeItem(key); } catch { /* Safari private storage */ }
+};
+
 export const AuthProvider = ({ children }) => {
    const [user, setUser] = useState(() => {
       try {
-         const savedUser = localStorage.getItem('user');
-         const savedToken = localStorage.getItem('token');
+         const savedUser = safeGet('user');
+         const savedToken = safeGet('token');
          return savedUser && savedToken ? JSON.parse(savedUser) : null;
       } catch {
-         localStorage.removeItem('user');
-         localStorage.removeItem('token');
+         safeRemove('user');
+         safeRemove('token');
          return null;
       }
    });
-   const [token, setToken] = useState(() => localStorage.getItem('token'));
-   const [guestEmail, setGuestEmail] = useState(() => localStorage.getItem('guestEmail'));
+   const [token, setToken] = useState(() => safeGet('token'));
+   const [guestEmail, setGuestEmail] = useState(() => safeGet('guestEmail'));
    const loading = false;
 
    useEffect(() => {
@@ -55,8 +65,8 @@ export const AuthProvider = ({ children }) => {
                id: res.data._id,
                permissions: res.data.permissions || {}
             };
-            localStorage.setItem('token', res.data.token);
-            localStorage.setItem('user', JSON.stringify(userData));
+            safeSet('token', res.data.token);
+            safeSet('user', JSON.stringify(userData));
             setToken(res.data.token);
             setUser(userData);
             return { success: true };
@@ -85,8 +95,8 @@ export const AuthProvider = ({ children }) => {
                id: res.data._id,
                permissions: res.data.permissions || {}
             };
-            localStorage.setItem('token', res.data.token);
-            localStorage.setItem('user', JSON.stringify(userData));
+            safeSet('token', res.data.token);
+            safeSet('user', JSON.stringify(userData));
             setToken(res.data.token);
             setUser(userData);
             return { success: true };
@@ -100,25 +110,25 @@ export const AuthProvider = ({ children }) => {
    };
 
    const logout = () => {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+      safeRemove('token');
+      safeRemove('user');
       setToken(null);
       setUser(null);
       // We keep guestEmail to allow them to see the Guest Profile after logout
    };
 
    const setGuestProfile = (email) => {
-      localStorage.setItem('guestEmail', email);
+      safeSet('guestEmail', email);
       setGuestEmail(email);
    };
 
    const clearGuestProfile = () => {
-      localStorage.removeItem('guestEmail');
+      safeRemove('guestEmail');
       setGuestEmail(null);
    };
 
    const updateUser = (userData) => {
-      localStorage.setItem('user', JSON.stringify(userData));
+      safeSet('user', JSON.stringify(userData));
       setUser(userData);
    };
 

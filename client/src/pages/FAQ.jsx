@@ -53,7 +53,7 @@ export function FAQ() {
                   placeholder="Search questions..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full min-h-[48px] bg-[#161616] border border-white/20 pl-11 pr-4 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-[#D71920]"
+                  className="w-full min-h-[48px] bg-[#161616] border border-white/20 pl-11 pr-4 text-base md:text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-[#D71920]"
                />
             </div>
 

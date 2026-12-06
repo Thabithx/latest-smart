@@ -22,7 +22,6 @@ export function Navbar() {
    const location = useLocation();
 
    const drawerRef = useRef(null);
-   const drawerScrollerRef = useRef(null);
    const drawerSheetRef = useRef(null);
    const openBtnRef = useRef(null);
    const searchDialogRef = useRef(null);
@@ -44,7 +43,12 @@ export function Navbar() {
       const dialog = searchDialogRef.current;
       if (!dialog) return;
       if (isSearchOpen && !dialog.open) {
-         dialog.showModal();
+         try {
+            if (typeof dialog.showModal === 'function') dialog.showModal();
+            else dialog.setAttribute('open', '');
+         } catch {
+            dialog.setAttribute('open', '');
+         }
          setTimeout(() => searchInputRef.current?.focus(), 40);
          if (allProducts.length === 0) fetchRecommendations();
       } else if (!isSearchOpen && dialog.open) {
@@ -78,76 +82,36 @@ export function Navbar() {
 
    useEffect(() => {
       const drawer = drawerRef.current;
-      const scroller = drawerScrollerRef.current;
-      const sheet = drawerSheetRef.current;
-      if (!drawer || !scroller || !sheet) return;
-
-      const visibleThreshold = Math.max(0.01, 1 / (window.innerWidth || 375));
-      const observer = new IntersectionObserver(
-         (entries) => {
-            const entry = entries[entries.length - 1];
-            if (!entry) return;
-            if (entry.intersectionRatio < visibleThreshold && drawer.open) {
-               drawer.close();
-               setDrawerOpen(false);
-            } else if (entry.intersectionRatio >= 0.99) {
-               setDrawerOpen(true);
-            }
-         },
-         { root: drawer, threshold: [visibleThreshold, 1] }
-      );
-      observer.observe(sheet);
-
-      let removeScrollFallback = null;
-      if (!CSS.supports('animation-timeline: scroll()')) {
-         const onScroll = () => {
-            const width = sheet.offsetWidth || 300;
-            const ratio = Math.max(0, Math.min(1, 1 - scroller.scrollLeft / width));
-            drawer.style.setProperty('--drawer-backdrop', String(ratio));
-         };
-         scroller.addEventListener('scroll', onScroll, { passive: true });
-         removeScrollFallback = () => scroller.removeEventListener('scroll', onScroll);
-      }
-
-      const onCancel = (e) => {
-         if (e.cancelable) {
-            e.preventDefault();
-            closeDrawer();
-         }
-      };
-      drawer.addEventListener('cancel', onCancel);
-
-      return () => {
-         observer.disconnect();
-         removeScrollFallback?.();
-         drawer.removeEventListener('cancel', onCancel);
-      };
+      if (!drawer) return;
+      const onClose = () => setDrawerOpen(false);
+      drawer.addEventListener('close', onClose);
+      return () => drawer.removeEventListener('close', onClose);
    }, []);
 
-   const openDrawer = async () => {
+   const openDrawer = () => {
       const drawer = drawerRef.current;
-      const scroller = drawerScrollerRef.current;
-      if (!drawer || !scroller) return;
-
+      if (!drawer) return;
       if (categories.length === 0) fetchRecommendations();
-      drawer.showModal();
-      setDrawerOpen(true);
-
-      if (!CSS.supports('scroll-initial-target', 'nearest')) {
-         scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'instant' });
-         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      try {
+         if (typeof drawer.showModal === 'function' && !drawer.open) drawer.showModal();
+         else drawer.setAttribute('open', '');
+      } catch {
+         drawer.setAttribute('open', '');
       }
-      scroller.scrollTo({ left: 0, behavior: 'auto' });
+      setDrawerOpen(true);
    };
 
    const closeDrawer = () => {
-      const scroller = drawerScrollerRef.current;
-      if (scroller) {
-         scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'auto' });
-      } else {
-         drawerRef.current?.close();
-         setDrawerOpen(false);
+      const drawer = drawerRef.current;
+      if (drawer) {
+         try {
+            if (drawer.open) drawer.close();
+            else drawer.removeAttribute('open');
+         } catch {
+            drawer.removeAttribute('open');
+         }
       }
+      setDrawerOpen(false);
    };
 
    const handleSearchSubmit = (e) => {
@@ -285,7 +249,6 @@ export function Navbar() {
          {/* INSTANT SEARCH MODAL (<dialog>) */}
          <dialog
             ref={searchDialogRef}
-            closedby="any"
             aria-label="Search catalog"
             onClick={(e) => { if (e.target === searchDialogRef.current) setIsSearchOpen(false); }}
             className="fixed inset-x-0 top-0 bottom-auto m-0 w-full max-w-none bg-[#161616] text-white border-b border-white/20 p-0 shadow-2xl"
@@ -392,7 +355,7 @@ export function Navbar() {
             </div>
          </dialog>
 
-         {/* MOBILE SWIPE NAVIGATION DRAWER (<dialog>) */}
+         {/* MOBILE NAVIGATION DRAWER (<dialog>) */}
          <dialog
             ref={drawerRef}
             id="latest-smart-nav-drawer"
@@ -404,83 +367,113 @@ export function Navbar() {
             }}
             className="luzzio-drawer"
          >
-            <div ref={drawerScrollerRef} className="luzzio-drawer-scroller">
-               <nav ref={drawerSheetRef} aria-label="Mobile menu" className="luzzio-drawer-sheet">
-                  <div className="px-5 h-16 border-b border-white/15 flex items-center justify-between shrink-0 bg-[#1C1C1C]">
-                     <Link to="/" onClick={closeDrawer} aria-label="Latest Smart Home">
-                        <BrandMark className="text-base" />
-                     </Link>
-                     <button
-                        type="button"
-                        autoFocus
+            <nav ref={drawerSheetRef} aria-label="Mobile menu" className="luzzio-drawer-sheet">
+               <div className="px-5 h-16 border-b border-white/15 flex items-center justify-between shrink-0 bg-[#1C1C1C]">
+                  <Link to="/" onClick={closeDrawer} aria-label="Latest Smart Home">
+                     <BrandMark className="text-base" />
+                  </Link>
+                  <button
+                     type="button"
+                     autoFocus
+                     onClick={closeDrawer}
+                     aria-label="Close menu"
+                     className="w-10 h-10 border border-white/15 flex items-center justify-center text-white/70 hover:text-white hover:bg-[#161616]"
+                  >
+                     <X size={20} />
+                  </button>
+               </div>
+
+               <div className="p-5 space-y-6 flex-1 overflow-y-auto">
+                  {/* Profile / Account Quick Card in Mobile Menu */}
+                  <div className="border border-white/15 bg-[#161616] p-3.5 space-y-2">
+                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/45">
+                        {user ? 'Signed In' : 'Customer Account'}
+                     </p>
+                     <Link
+                        to={user ? '/profile' : '/login'}
                         onClick={closeDrawer}
-                        aria-label="Close menu"
-                        className="w-10 h-10 border border-white/15 flex items-center justify-center text-white/70 hover:text-white hover:bg-[#161616]"
+                        className="flex items-center justify-between gap-3 py-1 text-sm font-bold text-white hover:text-[#E53935] transition-colors"
                      >
-                        <X size={20} />
-                     </button>
+                        <span className="inline-flex items-center gap-2.5 min-w-0">
+                           <span className="w-8 h-8 border border-white/15 bg-[#1C1C1C] flex items-center justify-center shrink-0">
+                              <User size={15} className="text-[#E53935]" />
+                           </span>
+                           <span className="truncate">
+                              {user ? (user.name || 'My Profile') : 'Sign In / Profile'}
+                           </span>
+                        </span>
+                        <ArrowRight size={15} className="text-white/40 shrink-0" />
+                     </Link>
+                     {user?.role && user.role !== 'user' && (
+                        <Link
+                           to="/admin"
+                           onClick={closeDrawer}
+                           className="block pt-2 mt-1 border-t border-white/10 text-xs font-semibold uppercase tracking-[0.14em] text-[#E53935] hover:underline"
+                        >
+                           Open Admin Dashboard →
+                        </Link>
+                     )}
                   </div>
 
-                  <div className="p-5 space-y-6 flex-1 overflow-y-auto">
-                     <div className="space-y-1">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 px-2 pb-2">Showroom</p>
-                        {desktopLinks.map((item) => (
-                           <Link
-                              key={item.label}
-                              to={item.to}
-                              onClick={closeDrawer}
-                              className="flex items-center justify-between px-3 py-3 border border-transparent hover:border-white/15 text-sm font-bold text-white/90 hover:bg-[#1C1C1C] hover:text-white"
-                           >
-                              <span>{item.label}</span>
-                              <ArrowRight size={15} className="text-white/35" />
-                           </Link>
-                        ))}
-                     </div>
-
-                     <div className="border-t border-white/15 pt-5 space-y-1">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 px-2 pb-2">Atelier</p>
-                        {[
-                           { name: 'Physical Showroom', link: '/#showroom' },
-                           { name: 'Contact Concierge', link: '/contact' },
-                           { name: 'FAQ', link: '/faq' },
-                           { name: 'Privacy Policy', link: '/privacy-policy' }
-                        ].map((item) => (
-                           <Link
-                              key={item.name}
-                              to={item.link}
-                              onClick={closeDrawer}
-                              className="flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-white/70 hover:bg-[#1C1C1C] hover:text-white"
-                           >
-                              <span>{item.name}</span>
-                              <ArrowRight size={13} className="text-white/30" />
-                           </Link>
-                        ))}
-                     </div>
+                  <div className="space-y-1">
+                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 px-2 pb-2">Showroom</p>
+                     {desktopLinks.map((item) => (
+                        <Link
+                           key={item.label}
+                           to={item.to}
+                           onClick={closeDrawer}
+                           className="flex items-center justify-between px-3 py-3 border border-transparent hover:border-white/15 text-sm font-bold text-white/90 hover:bg-[#1C1C1C] hover:text-white"
+                        >
+                           <span>{item.label}</span>
+                           <ArrowRight size={15} className="text-white/35" />
+                        </Link>
+                     ))}
                   </div>
 
-                  <div className="p-5 border-t border-white/15 bg-[#1C1C1C] space-y-2.5">
-                     <button
-                        type="button"
-                        onClick={toggleTheme}
-                        className="btn-brand-outline w-full py-2.5"
-                     >
-                        {isWhiteMode ? <Waves size={14} className="text-[#E53935]" /> : <Sun size={14} />}
-                        {isWhiteMode ? 'Switch to Red Wave Mode' : 'Switch to White Mode'}
-                     </button>
-                     <button
-                        type="button"
-                        onClick={() => {
-                           closeDrawer();
-                           openCart();
-                        }}
-                        className="btn-brand w-full"
-                     >
-                        <ShoppingBag size={15} />
-                        Shopping Bag ({cartCount})
-                     </button>
+                  <div className="border-t border-white/15 pt-5 space-y-1">
+                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 px-2 pb-2">Atelier</p>
+                     {[
+                        { name: 'My Profile & Orders', link: '/profile' },
+                        { name: 'Physical Showroom', link: '/#showroom' },
+                        { name: 'Contact Concierge', link: '/contact' },
+                        { name: 'FAQ', link: '/faq' },
+                        { name: 'Privacy Policy', link: '/privacy-policy' }
+                     ].map((item) => (
+                        <Link
+                           key={item.name}
+                           to={item.link}
+                           onClick={closeDrawer}
+                           className="flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-white/70 hover:bg-[#1C1C1C] hover:text-white"
+                        >
+                           <span>{item.name}</span>
+                           <ArrowRight size={13} className="text-white/30" />
+                        </Link>
+                     ))}
                   </div>
-               </nav>
-            </div>
+               </div>
+
+               <div className="p-5 border-t border-white/15 bg-[#1C1C1C] space-y-2.5">
+                  <button
+                     type="button"
+                     onClick={toggleTheme}
+                     className="btn-brand-outline w-full py-2.5"
+                  >
+                     {isWhiteMode ? <Waves size={14} className="text-[#E53935]" /> : <Sun size={14} />}
+                     {isWhiteMode ? 'Switch to Red Wave Mode' : 'Switch to White Mode'}
+                  </button>
+                  <button
+                     type="button"
+                     onClick={() => {
+                        closeDrawer();
+                        openCart();
+                     }}
+                     className="btn-brand w-full"
+                  >
+                     <ShoppingBag size={15} />
+                     Shopping Bag ({cartCount})
+                  </button>
+               </div>
+            </nav>
          </dialog>
       </>
    );

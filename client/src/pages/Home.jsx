@@ -6,6 +6,8 @@ import Meta from '../components/ui/Meta';
 import { ProductCard } from '../components/ui/ProductCard';
 import { ShowroomSection } from '../components/ShowroomSection';
 import { MotionReveal } from '../components/ui/MotionReveal';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
+import { HeroFallbackShowroom } from '../components/hero/HeroFallbackShowroom';
 import api from '../services/api';
 import { cn } from '../utils/cn';
 
@@ -74,7 +76,7 @@ const DEFAULT_TESTIMONIALS = [
 
 function HeroSkeleton() {
    return (
-      <div className="w-full min-h-[60dvh] sm:min-h-[68dvh] md:min-h-[88dvh] ls-wave-bg flex flex-col items-center justify-center px-3 sm:px-6 border-b">
+      <div className="w-full min-h-[48dvh] sm:min-h-[54dvh] md:min-h-[74dvh] ls-wave-bg flex flex-col items-center justify-center px-3 sm:px-6 border-b">
          <p className="font-black uppercase tracking-tighter opacity-15 text-[clamp(3.9rem,20.8vw,6.5rem)] sm:text-[clamp(4.4rem,16vw,14.8rem)] max-w-[7.8ch] sm:max-w-[10ch] text-center leading-[0.80]">
             Make it yours.
          </p>
@@ -162,9 +164,11 @@ export function Home() {
          />
 
          {/* 1. INTERACTIVE 3D CLOTHING SHOWROOM HERO */}
-         <Suspense fallback={<HeroSkeleton />}>
-            <Hero3DShowroom products={allProducts} />
-         </Suspense>
+         <ErrorBoundary fallback={<HeroFallbackShowroom />}>
+            <Suspense fallback={<HeroSkeleton />}>
+               <Hero3DShowroom products={allProducts} />
+            </Suspense>
+         </ErrorBoundary>
 
          {/* 2. EDGE-TO-EDGE COLLECTION SHOWROOM GRID */}
          <Motion.section

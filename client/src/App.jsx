@@ -4,6 +4,7 @@ import { MotionConfig } from 'framer-motion';
 import { Layout } from './components/layout/Layout';
 import ScrollToTop from './components/ScrollToTop';
 import { BrandMark } from './components/ui/BrandMark';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import * as metaPixel from './utils/metaPixel';
 import { useAuth } from './context/AuthContext';
 
@@ -101,8 +102,9 @@ function App() {
       <Router>
         <PixelTracker />
         <ScrollToTop />
-        <Suspense fallback={<Loading />}>
-          <Routes>
+        <ErrorBoundary>
+          <Suspense fallback={<Loading />}>
+            <Routes>
             {/* Storefront E-Commerce Routes */}
             <Route path="/" element={<Layout><Home /></Layout>} />
             <Route path="/products" element={<Layout><ProductList /></Layout>} />
@@ -184,6 +186,7 @@ function App() {
             </Route>
           </Routes>
         </Suspense>
+        </ErrorBoundary>
       </Router>
     </MotionConfig>
   );

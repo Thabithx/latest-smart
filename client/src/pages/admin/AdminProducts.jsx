@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
    Plus,
@@ -13,7 +13,9 @@ import {
    GripVertical,
    CheckSquare,
    Square,
-   Table2
+   Table2,
+   RefreshCw,
+   Ruler
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import api from '../../services/api';
@@ -67,7 +69,94 @@ const SortableImage = ({ url, index, onRemove }) => {
    );
 };
 
-const ProductModal = ({ isOpen, onClose, product, onSave, categories }) => {
+const SIZE_CHART_PRESETS = {
+   tops: {
+      label: 'Tops / Polos',
+      unit: 'cm',
+      fitNote: 'Measurements taken flat on garment. Choose your normal size for a contemporary structured fit.',
+      columns: ['Chest', 'Shoulder', 'Length'],
+      rows: [
+         { size: 'S', values: ['104', '47', '69'] },
+         { size: 'M', values: ['110', '49', '71'] },
+         { size: 'L', values: ['116', '51', '73'] },
+         { size: 'XL', values: ['122', '53', '75'] }
+      ]
+   },
+   outerwear: {
+      label: 'Jackets / Shirts',
+      unit: 'cm',
+      fitNote: 'Tailored relaxed block designed for clean layering over tees or knitwear.',
+      columns: ['Chest', 'Shoulder', 'Sleeve', 'Length'],
+      rows: [
+         { size: 'S', values: ['110', '49', '61', '67'] },
+         { size: 'M', values: ['116', '51', '62.5', '69'] },
+         { size: 'L', values: ['122', '53', '64', '71'] },
+         { size: 'XL', values: ['128', '55', '65.5', '73'] }
+      ]
+   },
+   trousers: {
+      label: 'Trousers / Chinos',
+      unit: 'cm',
+      fitNote: 'Tapered silhouette with clean waist grading; take your true waist size.',
+      columns: ['Waist', 'Hip', 'Inseam', 'Outseam'],
+      rows: [
+         { size: '30', values: ['78', '102', '74', '101'] },
+         { size: '32', values: ['83', '107', '75', '103'] },
+         { size: '34', values: ['88', '112', '76', '105'] },
+         { size: '36', values: ['93', '117', '77', '107'] }
+      ]
+   }
+};
+
+function computeEan13CheckDigit(twelveDigits) {
+   let sum = 0;
+   for (let i = 0; i < 12; i += 1) {
+      const d = Number(twelveDigits[i]) || 0;
+      sum += i % 2 === 0 ? d : d * 3;
+   }
+   return String((10 - (sum % 10)) % 10);
+}
+
+function collectExistingCodeSets(productsList = [], excludeId = null) {
+   const usedSkus = new Set();
+   const usedBarcodes = new Set();
+   for (const p of productsList) {
+      if (!p || (excludeId && String(p._id) === String(excludeId))) continue;
+      if (p.sku) usedSkus.add(String(p.sku).trim().toUpperCase());
+      if (p.barcode) usedBarcodes.add(String(p.barcode).trim());
+      if (Array.isArray(p.variants)) {
+         for (const v of p.variants) {
+            if (v?.sku) usedSkus.add(String(v.sku).trim().toUpperCase());
+            if (v?.barcode) usedBarcodes.add(String(v.barcode).trim());
+         }
+      }
+   }
+   return { usedSkus, usedBarcodes };
+}
+
+function generateClientSku(productType, name, usedSkus) {
+   const clean = `${productType || ''} ${name || ''}`.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+   const prefix = clean.length >= 2 ? clean.slice(0, 3).padEnd(3, 'X') : 'PRD';
+   for (let i = 0; i < 40; i += 1) {
+      const rand = Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, '0');
+      const candidate = `LS-${prefix}-${rand}`;
+      if (!usedSkus.has(candidate)) return candidate;
+   }
+   return `LS-${prefix}-${Date.now().toString(36).toUpperCase()}`;
+}
+
+function generateClientBarcode(usedBarcodes) {
+   for (let i = 0; i < 60; i += 1) {
+      const nine = String(Math.floor(100000000 + Math.random() * 900000000));
+      const base = `200${nine}`;
+      const candidate = `${base}${computeEan13CheckDigit(base)}`;
+      if (!usedBarcodes.has(candidate)) return candidate;
+   }
+   const base = `209${String(Date.now()).slice(-9)}`;
+   return `${base}${computeEan13CheckDigit(base)}`;
+}
+
+const ProductModal = ({ isOpen, onClose, product, onSave, categories, existingProducts = [] }) => {
    const [formData, setFormData] = useState({
       name: '',
       description: '',
@@ -95,6 +184,12 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories }) => {
       ],
       material: '',
       sizeChart: '',
+      sizeChartData: {
+         unit: 'cm',
+         fitNote: '',
+         columns: ['Chest', 'Shoulder', 'Length'],
+         rows: []
+      },
       seoTitle: '',
       seoDescription: ''
    });
@@ -102,6 +197,14 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories }) => {
    const [newColor, setNewColor] = useState('');
    const [newSize, setNewSize] = useState('');
    const [uploading, setUploading] = useState(false);
+   const [uploadingChart, setUploadingChart] = useState(false);
+
+   const existingCodes = useMemo(
+      () => collectExistingCodeSets(existingProducts, product?._id),
+      [existingProducts, product]
+   );
+   const existingCodesRef = useRef(existingCodes);
+   existingCodesRef.current = existingCodes;
 
    const sensors = useSensors(
       useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -109,6 +212,8 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories }) => {
    );
 
    useEffect(() => {
+      if (!isOpen) return;
+      const codesSnapshot = existingCodesRef.current;
       if (product) {
          let productCategories = [];
          if (Array.isArray(product.categories)) {
@@ -138,12 +243,25 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories }) => {
             salePrice: product.salePrice || '',
             material: product.material || '',
             sizeChart: product.sizeChart || '',
+            sizeChartData: {
+               unit: product.sizeChartData?.unit === 'in' ? 'in' : 'cm',
+               fitNote: product.sizeChartData?.fitNote || '',
+               columns: product.sizeChartData?.columns?.length ? product.sizeChartData.columns : ['Chest', 'Shoulder', 'Length'],
+               rows: Array.isArray(product.sizeChartData?.rows)
+                  ? product.sizeChartData.rows.map((r) => ({
+                     size: r.size || '',
+                     values: Array.isArray(r.values) ? r.values : []
+                  }))
+                  : []
+            },
             trackQuantity: product.trackQuantity !== false,
             continueSellingOutOfStock: Boolean(product.continueSellingOutOfStock),
             seoTitle: product.seoTitle || '',
             seoDescription: product.seoDescription || ''
          });
       } else {
+         const initialSku = generateClientSku('Apparel', '', codesSnapshot.usedSkus);
+         const initialBarcode = generateClientBarcode(codesSnapshot.usedBarcodes);
          setFormData({
             name: '',
             description: '',
@@ -155,8 +273,8 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories }) => {
             vendor: 'Latest Smart',
             productType: 'Apparel',
             tagsInput: '',
-            sku: '',
-            barcode: '',
+            sku: initialSku,
+            barcode: initialBarcode,
             trackQuantity: true,
             continueSellingOutOfStock: false,
             categories: [],
@@ -171,6 +289,12 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories }) => {
             ],
             material: '',
             sizeChart: '',
+            sizeChartData: {
+               unit: 'cm',
+               fitNote: '',
+               columns: ['Chest', 'Shoulder', 'Length'],
+               rows: []
+            },
             seoTitle: '',
             seoDescription: ''
          });
@@ -178,6 +302,75 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories }) => {
    }, [product, isOpen]);
 
    if (!isOpen) return null;
+
+   const skuNormalized = String(formData.sku || '').trim().toUpperCase();
+   const isDuplicateSku = Boolean(skuNormalized && existingCodes.usedSkus.has(skuNormalized));
+   const barcodeNormalized = String(formData.barcode || '').trim();
+   const isDuplicateBarcode = Boolean(barcodeNormalized && existingCodes.usedBarcodes.has(barcodeNormalized));
+
+   const regenerateSku = () => {
+      const nextSku = generateClientSku(formData.productType, formData.name, existingCodes.usedSkus);
+      setFormData((prev) => ({ ...prev, sku: nextSku }));
+   };
+
+   const regenerateBarcode = () => {
+      const nextBarcode = generateClientBarcode(existingCodes.usedBarcodes);
+      setFormData((prev) => ({ ...prev, barcode: nextBarcode }));
+   };
+
+   const applySizeChartPreset = (presetKey) => {
+      const preset = SIZE_CHART_PRESETS[presetKey];
+      if (!preset) return;
+      setFormData((prev) => ({
+         ...prev,
+         sizeChartData: {
+            unit: preset.unit,
+            fitNote: preset.fitNote,
+            columns: [...preset.columns],
+            rows: preset.rows.map((r) => ({ size: r.size, values: [...r.values] }))
+         }
+      }));
+   };
+
+   const syncChartRowsFromVariants = () => {
+      const variantSizes = (formData.variants || []).map((v) => v.size).filter(Boolean);
+      const uniqueSizes = [...new Set(variantSizes.length ? variantSizes : formData.sizes || ['S', 'M', 'L', 'XL'])];
+      setFormData((prev) => {
+         const chart = prev.sizeChartData || { unit: 'cm', fitNote: '', columns: ['Chest', 'Shoulder', 'Length'], rows: [] };
+         const existingMap = new Map((chart.rows || []).map((r) => [r.size, r.values]));
+         const cols = chart.columns?.length ? chart.columns : ['Chest', 'Shoulder', 'Length'];
+         const nextRows = uniqueSizes.map((sz) => ({
+            size: sz,
+            values: cols.map((_, idx) => existingMap.get(sz)?.[idx] || '')
+         }));
+         return {
+            ...prev,
+            sizeChartData: { ...chart, columns: cols, rows: nextRows }
+         };
+      });
+   };
+
+   const handleUploadSizeChart = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const uploadData = new FormData();
+      uploadData.append('images', file);
+      try {
+         setUploadingChart(true);
+         const res = await api.post('/upload', uploadData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+         });
+         const url = res.data?.files?.[0]?.url || '';
+         if (url) {
+            setFormData((prev) => ({ ...prev, sizeChart: url }));
+         }
+      } catch (err) {
+         alert('Size chart upload failed: ' + (err.response?.data?.message || err.message));
+      } finally {
+         setUploadingChart(false);
+         e.target.value = '';
+      }
+   };
 
    const handleUpload = async (e) => {
       const files = Array.from(e.target.files || []);
@@ -216,6 +409,15 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories }) => {
       e.preventDefault();
       const totalStock = (formData.variants || []).reduce((sum, v) => sum + (parseInt(v.stock, 10) || 0), 0);
       const tags = (formData.tagsInput || '').split(',').map((t) => t.trim()).filter(Boolean);
+      const rawChart = formData.sizeChartData || {};
+      const cleanedColumns = (rawChart.columns || []).map((c) => String(c || '').trim()).filter(Boolean);
+      const cleanedRows = (rawChart.rows || [])
+         .map((r) => ({
+            size: String(r.size || '').trim(),
+            values: cleanedColumns.map((_, idx) => String(r.values?.[idx] ?? '').trim())
+         }))
+         .filter((r) => r.size || r.values.some(Boolean));
+
       const payload = {
          ...formData,
          price: Number(formData.price || 0),
@@ -224,7 +426,19 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories }) => {
          costPerItem: Number(formData.costPerItem || 0),
          stock: totalStock,
          tags,
-         variants: (formData.variants || []).map((v) => ({ size: v.size, stock: parseInt(v.stock, 10) || 0 }))
+         sizeChartData: {
+            unit: rawChart.unit === 'in' ? 'in' : 'cm',
+            fitNote: String(rawChart.fitNote || '').trim(),
+            columns: cleanedColumns,
+            rows: cleanedRows
+         },
+         variants: (formData.variants || []).map((v) => ({
+            ...v,
+            size: v.size,
+            stock: parseInt(v.stock, 10) || 0,
+            sku: v.sku || '',
+            barcode: v.barcode || ''
+         }))
       };
       delete payload.tagsInput;
       onSave(payload);
@@ -383,23 +597,66 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories }) => {
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                            <div>
-                              <label className="block text-[#616161] mb-1">SKU (Stock Keeping Unit)</label>
+                              <div className="flex items-center justify-between mb-1">
+                                 <label className="block text-[#616161]">SKU (Stock Keeping Unit)</label>
+                                 <button
+                                    type="button"
+                                    onClick={regenerateSku}
+                                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#008060] hover:text-[#006E52]"
+                                 >
+                                    <RefreshCw size={11} /> Generate
+                                 </button>
+                              </div>
                               <input
                                  type="text"
-                                 placeholder="LS-TEE-001"
+                                 placeholder="Auto-generated if empty"
                                  value={formData.sku}
                                  onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
-                                 className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                                 className={cn(
+                                    'w-full h-9 px-3 rounded-lg border font-mono text-xs',
+                                    isDuplicateSku ? 'border-[#D72C0D] bg-[#FFF4F4]' : 'border-[#DCDCDC]'
+                                 )}
                               />
+                              {isDuplicateSku ? (
+                                 <p className="text-[11px] text-[#D72C0D] mt-1">
+                                    Already in use — save will auto-deduplicate, or click Generate.
+                                 </p>
+                              ) : (
+                                 <p className="text-[11px] text-[#8C9196] mt-1">
+                                    Auto-generated & guaranteed unique on save.
+                                 </p>
+                              )}
                            </div>
                            <div>
-                              <label className="block text-[#616161] mb-1">Barcode (ISBN, UPC)</label>
+                              <div className="flex items-center justify-between mb-1">
+                                 <label className="block text-[#616161]">Barcode (EAN-13 / UPC)</label>
+                                 <button
+                                    type="button"
+                                    onClick={regenerateBarcode}
+                                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#008060] hover:text-[#006E52]"
+                                 >
+                                    <RefreshCw size={11} /> Generate
+                                 </button>
+                              </div>
                               <input
                                  type="text"
+                                 placeholder="Auto-generated if empty"
                                  value={formData.barcode}
                                  onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
-                                 className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                                 className={cn(
+                                    'w-full h-9 px-3 rounded-lg border font-mono text-xs',
+                                    isDuplicateBarcode ? 'border-[#D72C0D] bg-[#FFF4F4]' : 'border-[#DCDCDC]'
+                                 )}
                               />
+                              {isDuplicateBarcode ? (
+                                 <p className="text-[11px] text-[#D72C0D] mt-1">
+                                    Duplicate barcode — click Generate or save to assign a unique one.
+                                 </p>
+                              ) : (
+                                 <p className="text-[11px] text-[#8C9196] mt-1">
+                                    Unique 13-digit barcode assigned automatically.
+                                 </p>
+                              )}
                            </div>
                         </div>
 
@@ -515,6 +772,313 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories }) => {
                                  </span>
                               ))}
                            </div>
+                        </div>
+                     </div>
+
+                     {/* Size Chart & Fit Measurements */}
+                     <div className="bg-white border border-[#E3E3E3] rounded-xl p-5 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                           <div className="flex items-center gap-2">
+                              <Ruler size={15} className="text-[#008060]" />
+                              <div>
+                                 <h3 className="text-sm font-semibold text-[#1A1A1A]">Size Chart Details</h3>
+                                 <p className="text-[11px] text-[#616161]">
+                                    Displayed in the storefront Size Guide modal for this product.
+                                 </p>
+                              </div>
+                           </div>
+                           <div className="inline-flex rounded-lg border border-[#DCDCDC] overflow-hidden text-xs">
+                              {['cm', 'in'].map((u) => (
+                                 <button
+                                    key={u}
+                                    type="button"
+                                    onClick={() =>
+                                       setFormData((prev) => ({
+                                          ...prev,
+                                          sizeChartData: { ...prev.sizeChartData, unit: u }
+                                       }))
+                                    }
+                                    className={cn(
+                                       'px-3 py-1 font-semibold uppercase transition-colors',
+                                       formData.sizeChartData?.unit === u
+                                          ? 'bg-[#1A1A1A] text-white'
+                                          : 'bg-white text-[#616161] hover:bg-[#F6F6F7]'
+                                    )}
+                                 >
+                                    {u}
+                                 </button>
+                              ))}
+                           </div>
+                        </div>
+
+                        {/* Presets & Quick Row Tools */}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                           <span className="text-[11px] font-medium text-[#616161] mr-1">Templates:</span>
+                           {Object.entries(SIZE_CHART_PRESETS).map(([key, preset]) => (
+                              <button
+                                 key={key}
+                                 type="button"
+                                 onClick={() => applySizeChartPreset(key)}
+                                 className="px-2.5 py-1 rounded-md border border-[#DCDCDC] bg-[#FAFAFA] hover:bg-[#F1F1F1] text-[11px] font-medium text-[#303030]"
+                              >
+                                 + {preset.label}
+                              </button>
+                           ))}
+                           <button
+                              type="button"
+                              onClick={syncChartRowsFromVariants}
+                              className="px-2.5 py-1 rounded-md border border-[#008060]/40 bg-[#008060]/5 hover:bg-[#008060]/10 text-[11px] font-semibold text-[#008060]"
+                           >
+                              Sync from Sizes
+                           </button>
+                           {(formData.sizeChartData?.rows?.length || 0) > 0 && (
+                              <button
+                                 type="button"
+                                 onClick={() =>
+                                    setFormData((prev) => ({
+                                       ...prev,
+                                       sizeChartData: { ...prev.sizeChartData, rows: [] }
+                                    }))
+                                 }
+                                 className="px-2.5 py-1 rounded-md text-[11px] font-medium text-[#D72C0D] hover:bg-[#FFF4F4] ml-auto"
+                              >
+                                 Clear table
+                              </button>
+                           )}
+                        </div>
+
+                        {/* Fit Note */}
+                        <div>
+                           <label className="block text-[#616161] mb-1">Fit guidance note</label>
+                           <input
+                              type="text"
+                              placeholder="e.g. Boxy relaxed fit. Model is 6ft wearing size L."
+                              value={formData.sizeChartData?.fitNote || ''}
+                              onChange={(e) =>
+                                 setFormData((prev) => ({
+                                    ...prev,
+                                    sizeChartData: { ...prev.sizeChartData, fitNote: e.target.value }
+                                 }))
+                              }
+                              className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                           />
+                        </div>
+
+                        {/* Editable Measurement Matrix */}
+                        <div className="space-y-2">
+                           <div className="flex items-center justify-between">
+                              <span className="font-medium text-[#1A1A1A]">
+                                 Measurement Matrix ({formData.sizeChartData?.unit || 'cm'})
+                              </span>
+                              <div className="flex items-center gap-2">
+                                 <button
+                                    type="button"
+                                    onClick={() =>
+                                       setFormData((prev) => {
+                                          const cols = prev.sizeChartData?.columns || [];
+                                          const rows = prev.sizeChartData?.rows || [];
+                                          return {
+                                             ...prev,
+                                             sizeChartData: {
+                                                ...prev.sizeChartData,
+                                                columns: [...cols, 'Sleeve'],
+                                                rows: rows.map((r) => ({ ...r, values: [...(r.values || []), ''] }))
+                                             }
+                                          };
+                                       })
+                                    }
+                                    className="px-2.5 py-1 rounded-md border border-[#DCDCDC] hover:bg-[#F6F6F7] text-[11px] font-medium inline-flex items-center gap-1"
+                                 >
+                                    <Plus size={12} /> Column
+                                 </button>
+                                 <button
+                                    type="button"
+                                    onClick={() =>
+                                       setFormData((prev) => {
+                                          const cols = prev.sizeChartData?.columns || ['Chest', 'Shoulder', 'Length'];
+                                          const rows = prev.sizeChartData?.rows || [];
+                                          return {
+                                             ...prev,
+                                             sizeChartData: {
+                                                ...prev.sizeChartData,
+                                                columns: cols,
+                                                rows: [...rows, { size: '', values: cols.map(() => '') }]
+                                             }
+                                          };
+                                       })
+                                    }
+                                    className="px-2.5 py-1 rounded-md bg-[#1A1A1A] text-white hover:bg-[#303030] text-[11px] font-medium inline-flex items-center gap-1"
+                                 >
+                                    <Plus size={12} /> Size Row
+                                 </button>
+                              </div>
+                           </div>
+
+                           <div className="overflow-x-auto border border-[#DCDCDC] rounded-lg">
+                              <table className="w-full text-left text-xs border-collapse min-w-[440px]">
+                                 <thead className="bg-[#F6F6F7] border-b border-[#DCDCDC]">
+                                    <tr>
+                                       <th className="py-2 px-2.5 font-semibold text-[#303030] w-24">Size</th>
+                                       {(formData.sizeChartData?.columns || []).map((col, colIdx) => (
+                                          <th key={colIdx} className="py-1.5 px-2">
+                                             <div className="flex items-center gap-1">
+                                                <input
+                                                   type="text"
+                                                   value={col}
+                                                   placeholder="Measure"
+                                                   onChange={(e) => {
+                                                      const nextCols = [...(formData.sizeChartData?.columns || [])];
+                                                      nextCols[colIdx] = e.target.value;
+                                                      setFormData((prev) => ({
+                                                         ...prev,
+                                                         sizeChartData: { ...prev.sizeChartData, columns: nextCols }
+                                                      }));
+                                                   }}
+                                                   className="w-full h-7 px-2 rounded border border-[#DCDCDC] bg-white font-semibold text-[#1A1A1A]"
+                                                />
+                                                {(formData.sizeChartData?.columns?.length || 0) > 1 && (
+                                                   <button
+                                                      type="button"
+                                                      title="Remove column"
+                                                      onClick={() =>
+                                                         setFormData((prev) => ({
+                                                            ...prev,
+                                                            sizeChartData: {
+                                                               ...prev.sizeChartData,
+                                                               columns: prev.sizeChartData.columns.filter((_, i) => i !== colIdx),
+                                                               rows: prev.sizeChartData.rows.map((r) => ({
+                                                                  ...r,
+                                                                  values: (r.values || []).filter((_, i) => i !== colIdx)
+                                                               }))
+                                                            }
+                                                         }))
+                                                      }
+                                                      className="text-[#8C9196] hover:text-[#D72C0D] p-0.5 shrink-0"
+                                                   >
+                                                      <X size={12} />
+                                                   </button>
+                                                )}
+                                             </div>
+                                          </th>
+                                       ))}
+                                       <th className="w-9" />
+                                    </tr>
+                                 </thead>
+                                 <tbody className="divide-y divide-[#EFEFEF]">
+                                    {(formData.sizeChartData?.rows || []).length === 0 ? (
+                                       <tr>
+                                          <td
+                                             colSpan={(formData.sizeChartData?.columns?.length || 1) + 2}
+                                             className="py-4 px-3 text-center text-[#8C9196]"
+                                          >
+                                             Click a template above or &quot;Sync from Sizes&quot; to add size measurements.
+                                          </td>
+                                       </tr>
+                                    ) : (
+                                       formData.sizeChartData.rows.map((row, rowIdx) => (
+                                          <tr key={rowIdx}>
+                                             <td className="py-1.5 px-2">
+                                                <input
+                                                   type="text"
+                                                   value={row.size}
+                                                   placeholder="e.g. M"
+                                                   onChange={(e) => {
+                                                      const nextRows = formData.sizeChartData.rows.map((r, idx) =>
+                                                         idx === rowIdx ? { ...r, size: e.target.value } : r
+                                                      );
+                                                      setFormData((prev) => ({
+                                                         ...prev,
+                                                         sizeChartData: { ...prev.sizeChartData, rows: nextRows }
+                                                      }));
+                                                   }}
+                                                   className="w-full h-7 px-2 rounded border border-[#DCDCDC] font-semibold"
+                                                />
+                                             </td>
+                                             {(formData.sizeChartData?.columns || []).map((_, colIdx) => (
+                                                <td key={colIdx} className="py-1.5 px-2">
+                                                   <input
+                                                      type="text"
+                                                      value={row.values?.[colIdx] ?? ''}
+                                                      placeholder={`e.g. 110`}
+                                                      onChange={(e) => {
+                                                         const nextRows = formData.sizeChartData.rows.map((r, idx) => {
+                                                            if (idx !== rowIdx) return r;
+                                                            const nextVals = [...(r.values || [])];
+                                                            nextVals[colIdx] = e.target.value;
+                                                            return { ...r, values: nextVals };
+                                                         });
+                                                         setFormData((prev) => ({
+                                                            ...prev,
+                                                            sizeChartData: { ...prev.sizeChartData, rows: nextRows }
+                                                         }));
+                                                      }}
+                                                      className="w-full h-7 px-2 rounded border border-[#DCDCDC] tabular-nums"
+                                                   />
+                                                </td>
+                                             ))}
+                                             <td className="py-1.5 px-1 text-center">
+                                                <button
+                                                   type="button"
+                                                   title="Delete row"
+                                                   onClick={() =>
+                                                      setFormData((prev) => ({
+                                                         ...prev,
+                                                         sizeChartData: {
+                                                            ...prev.sizeChartData,
+                                                            rows: prev.sizeChartData.rows.filter((_, idx) => idx !== rowIdx)
+                                                         }
+                                                      }))
+                                                   }
+                                                   className="p-1 text-[#8C9196] hover:text-[#D72C0D]"
+                                                >
+                                                   <Trash2 size={13} />
+                                                </button>
+                                             </td>
+                                          </tr>
+                                       ))
+                                    )}
+                                 </tbody>
+                              </table>
+                           </div>
+                        </div>
+
+                        {/* Optional Uploaded Diagram Image */}
+                        <div className="pt-2 border-t border-[#F1F1F1] space-y-2">
+                           <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-medium text-[#616161]">
+                                 Optional Size Chart Image (diagram / spec sheet)
+                              </span>
+                              <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#DCDCDC] bg-[#FAFAFA] hover:bg-[#F1F1F1] text-[11px] font-medium cursor-pointer">
+                                 {uploadingChart ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
+                                 {uploadingChart ? 'Uploading...' : 'Upload chart image'}
+                                 <input type="file" accept="image/*" onChange={handleUploadSizeChart} className="hidden" />
+                              </label>
+                           </div>
+                           <div className="flex gap-2 items-center">
+                              <input
+                                 type="text"
+                                 placeholder="Or paste size chart image URL (https://...)"
+                                 value={formData.sizeChart}
+                                 onChange={(e) => setFormData({ ...formData, sizeChart: e.target.value })}
+                                 className="flex-1 h-8 px-2.5 rounded-lg border border-[#DCDCDC] text-xs"
+                              />
+                              {formData.sizeChart && (
+                                 <button
+                                    type="button"
+                                    onClick={() => setFormData({ ...formData, sizeChart: '' })}
+                                    className="px-2.5 h-8 rounded-lg border border-[#DCDCDC] text-[11px] text-[#D72C0D] hover:bg-[#FFF4F4]"
+                                 >
+                                    Remove
+                                 </button>
+                              )}
+                           </div>
+                           {formData.sizeChart && (
+                              <img
+                                 src={formData.sizeChart}
+                                 alt="Size chart preview"
+                                 className="max-h-36 rounded-lg border border-[#DCDCDC] object-contain bg-[#FAFAFA] p-1"
+                              />
+                           )}
                         </div>
                      </div>
                   </div>
@@ -802,7 +1366,7 @@ const AdminProducts = () => {
                      placeholder="Filter products..."
                      value={searchTerm}
                      onChange={(e) => setSearchTerm(e.target.value)}
-                     className="w-full h-8 pl-8 pr-3 rounded-lg border border-[#DCDCDC] text-xs focus:outline-none focus:border-[#008060]"
+                     className="w-full h-8 pl-8 pr-3 rounded-lg border border-[#DCDCDC] text-base md:text-xs focus:outline-none focus:border-[#008060]"
                   />
                </div>
             </div>
@@ -950,6 +1514,7 @@ const AdminProducts = () => {
             product={editingProduct}
             onSave={handleSaveProduct}
             categories={categories}
+            existingProducts={products}
          />
 
          <ShopifyModal

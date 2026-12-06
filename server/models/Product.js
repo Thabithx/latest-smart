@@ -174,6 +174,28 @@ const productSchema = new mongoose.Schema({
    sizeChart: {
       type: String
    },
+   sizeChartData: {
+      unit: {
+         type: String,
+         enum: ['cm', 'in'],
+         default: 'cm'
+      },
+      fitNote: {
+         type: String,
+         trim: true,
+         default: ''
+      },
+      columns: {
+         type: [String],
+         default: []
+      },
+      rows: [
+         {
+            size: { type: String, trim: true, default: '' },
+            values: { type: [String], default: [] }
+         }
+      ]
+   },
    material: {
       type: String,
       trim: true

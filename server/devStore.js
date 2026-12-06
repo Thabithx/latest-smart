@@ -1,3 +1,5 @@
+const { collectCodesFromList, normalizeSizeChartData, prepareProductPayload } = require('./utils/productCodes');
+
 const categories = [
    { _id: 'dev-cat-new', name: 'New Arrivals', slug: 'new-arrivals', description: 'Latest seasonal drop', sortOrder: 1 },
    { _id: 'dev-cat-best', name: 'Best Sellers', slug: 'best-sellers', description: 'Signature Luzzio pieces', sortOrder: 2 },
@@ -752,38 +754,41 @@ let devStoreSettings = {
 };
 
 function createProduct(payload) {
-   const id = `dev-prod-${Date.now().toString(36)}`;
-   const resolvedCats = (payload.categories || []).map((cid) => categories.find((c) => c._id === cid) || cid).filter(Boolean);
-   const variants = payload.variants || [];
+   const id = `dev-prod-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+   const { usedSkus, usedBarcodes } = collectCodesFromList(products);
+   const prepared = prepareProductPayload(payload, { usedSkus, usedBarcodes, isCreate: true });
+   const resolvedCats = (prepared.categories || []).map((cid) => categories.find((c) => c._id === cid) || cid).filter(Boolean);
+   const variants = prepared.variants || [];
    const totalStock = variants.length > 0
       ? variants.reduce((s, v) => s + Number(v.stock || 0), 0)
-      : Number(payload.stock || 0);
+      : Number(prepared.stock || 0);
 
    const newProd = {
       _id: id,
-      name: payload.name || 'Untitled Product',
-      slug: (payload.name || id).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-      description: payload.description || '',
-      material: payload.material || '',
-      price: Number(payload.price || 0),
-      salePrice: Number(payload.salePrice || 0),
-      compareAtPrice: Number(payload.compareAtPrice || 0),
-      costPerItem: Number(payload.costPerItem || 0),
-      status: payload.status || 'active',
-      vendor: payload.vendor || 'Latest Smart',
-      productType: payload.productType || 'Apparel',
-      tags: payload.tags || [],
-      sku: payload.sku || '',
-      barcode: payload.barcode || '',
-      trackQuantity: payload.trackQuantity !== false,
+      name: prepared.name || 'Untitled Product',
+      slug: (prepared.name || id).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      description: prepared.description || '',
+      material: prepared.material || '',
+      price: Number(prepared.price || 0),
+      salePrice: Number(prepared.salePrice || 0),
+      compareAtPrice: Number(prepared.compareAtPrice || 0),
+      costPerItem: Number(prepared.costPerItem || 0),
+      status: prepared.status || 'active',
+      vendor: prepared.vendor || 'Latest Smart',
+      productType: prepared.productType || 'Apparel',
+      tags: prepared.tags || [],
+      sku: prepared.sku,
+      barcode: prepared.barcode,
+      trackQuantity: prepared.trackQuantity !== false,
       stock: totalStock,
       categories: resolvedCats,
       category: resolvedCats[0] || categories[0],
-      images: payload.images?.length ? payload.images : ['/images/products/tee-black.jpg'],
-      colors: payload.colors || ['Obsidian'],
-      sizes: payload.sizes || ['S', 'M', 'L', 'XL'],
+      images: prepared.images?.length ? prepared.images : ['/images/products/tee-black.jpg'],
+      colors: prepared.colors || ['Obsidian'],
+      sizes: prepared.sizes || ['S', 'M', 'L', 'XL'],
       variants,
-      sizeChart: payload.sizeChart || '',
+      sizeChart: prepared.sizeChart || '',
+      sizeChartData: prepared.sizeChartData || normalizeSizeChartData(payload.sizeChartData),
       rating: 5,
       numReviews: 0,
       reviews: [],
@@ -797,17 +802,24 @@ function updateProduct(id, payload) {
    const idx = products.findIndex((p) => p._id === id);
    if (idx === -1) return null;
    const existing = products[idx];
-   const resolvedCats = payload.categories
-      ? payload.categories.map((cid) => categories.find((c) => c._id === cid) || cid).filter(Boolean)
+   const { usedSkus, usedBarcodes } = collectCodesFromList(products, { excludeId: id });
+   const prepared = prepareProductPayload(payload, {
+      usedSkus,
+      usedBarcodes,
+      isCreate: false,
+      fallbackSku: existing.sku || ''
+   });
+   const resolvedCats = prepared.categories
+      ? prepared.categories.map((cid) => categories.find((c) => c._id === cid) || cid).filter(Boolean)
       : existing.categories;
-   const variants = payload.variants ?? existing.variants;
+   const variants = prepared.variants ?? existing.variants;
    const totalStock = variants?.length > 0
       ? variants.reduce((s, v) => s + Number(v.stock || 0), 0)
-      : Number(payload.stock ?? existing.stock ?? 0);
+      : Number(prepared.stock ?? existing.stock ?? 0);
 
    products[idx] = {
       ...existing,
-      ...payload,
+      ...prepared,
       categories: resolvedCats,
       category: resolvedCats[0] || existing.category,
       variants,
@@ -879,7 +891,8 @@ function importProducts(items = []) {
       price: Number(item.price || item.Price || 4500),
       compareAtPrice: Number(item.compareAtPrice || 0),
       cost: Number(item.cost || item.Cost || 2200),
-      sku: item.sku || item.SKU || `LS-${Date.now().toString(36).toUpperCase()}`,
+      sku: item.sku || item.SKU || '',
+      barcode: item.barcode || item.Barcode || '',
       vendor: item.vendor || item.Vendor || 'Latest Smart',
       productType: item.productType || item.Type || 'Apparel',
       status: ['active', 'draft', 'archived'].includes(item.status) ? item.status : 'draft',
@@ -1173,7 +1186,8 @@ function importProducts(items = []) {
       price: Number(item.price || item.Price || 4500),
       compareAtPrice: Number(item.compareAtPrice || 0),
       cost: Number(item.cost || item.Cost || 2200),
-      sku: item.sku || item.SKU || `LS-${Date.now().toString(36).toUpperCase()}`,
+      sku: item.sku || item.SKU || '',
+      barcode: item.barcode || item.Barcode || '',
       vendor: item.vendor || item.Vendor || 'Latest Smart',
       productType: item.productType || item.Type || 'Apparel',
       status: ['active', 'draft', 'archived'].includes(item.status) ? item.status : 'draft',

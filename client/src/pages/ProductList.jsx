@@ -183,7 +183,7 @@ export function ProductList() {
                      placeholder="Search styles..."
                      value={localSearch}
                      onChange={(e) => handleSearchChange(e.target.value)}
-                     className="w-full h-9 bg-[#181818] border border-white/12 pl-9 pr-8 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-white/40 transition-colors"
+                     className="w-full h-10 md:h-9 bg-[#181818] border border-white/12 pl-9 pr-8 text-base md:text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-white/40 transition-colors"
                   />
                   {localSearch && (
                      <button

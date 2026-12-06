@@ -7,6 +7,24 @@ const CartContext = createContext();
 
 export const useCart = () => useContext(CartContext);
 
+const readGuestCart = () => {
+   try {
+      const parsed = JSON.parse(localStorage.getItem('cart') || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+   } catch {
+      return [];
+   }
+};
+
+const writeGuestCart = (items) => {
+   try {
+      if (items && items.length > 0) localStorage.setItem('cart', JSON.stringify(items));
+      else localStorage.removeItem('cart');
+   } catch {
+      // Safari private storage guard
+   }
+};
+
 export const CartProvider = ({ children }) => {
    const [cart, setCart] = useState([]);
    const [loading, setLoading] = useState(true);
@@ -21,7 +39,7 @@ export const CartProvider = ({ children }) => {
    const fetchCart = async () => {
       if (token) {
          try {
-            const localCart = JSON.parse(localStorage.getItem('cart')) || [];
+            const localCart = readGuestCart();
 
             if (localCart.length > 0) {
                for (const item of localCart) {
@@ -32,7 +50,7 @@ export const CartProvider = ({ children }) => {
                      color: item.color
                   });
                }
-               localStorage.removeItem('cart');
+               writeGuestCart([]);
             }
 
             const res = await api.get('/cart');
@@ -44,7 +62,7 @@ export const CartProvider = ({ children }) => {
             setLoading(false);
          }
       } else {
-         const localCart = JSON.parse(localStorage.getItem('cart')) || [];
+         const localCart = readGuestCart();
          setCart(localCart);
          setLoading(false);
       }
@@ -77,7 +95,7 @@ export const CartProvider = ({ children }) => {
       } else {
          metaPixel.addToCart(product, quantity, size, color);
 
-         const localCart = (JSON.parse(localStorage.getItem('cart')) || []).filter(item => item.product !== null);
+         const localCart = readGuestCart().filter(item => item && item.product !== null);
          const index = localCart.findIndex(item => item.product?._id === product._id && item.size === size && item.color === color);
          if (index > -1) {
             localCart[index].quantity += quantity;
@@ -85,7 +103,7 @@ export const CartProvider = ({ children }) => {
             localCart.push({ product, quantity, size, color });
          }
          setCart([...localCart]);
-         localStorage.setItem('cart', JSON.stringify(localCart));
+         writeGuestCart(localCart);
          setLastAddedItem({ product, quantity, size, color, at: Date.now() });
          if (openDrawer) setIsCartOpen(true);
       }
@@ -101,10 +119,10 @@ export const CartProvider = ({ children }) => {
             console.error('Error removing from cart:', err);
          }
       } else {
-         const localCart = (JSON.parse(localStorage.getItem('cart')) || []).filter(item => item.product !== null);
+         const localCart = readGuestCart().filter(item => item && item.product !== null);
          const updatedCart = localCart.filter(item => !(item.product?._id === productId && item.size === size && item.color === color));
          setCart(updatedCart);
-         localStorage.setItem('cart', JSON.stringify(updatedCart));
+         writeGuestCart(updatedCart);
       }
    };
 
@@ -119,7 +137,7 @@ export const CartProvider = ({ children }) => {
       setCart(updatedCart);
 
       if (!token) {
-         localStorage.setItem('cart', JSON.stringify(updatedCart));
+         writeGuestCart(updatedCart);
          return;
       }
 
@@ -152,7 +170,7 @@ export const CartProvider = ({ children }) => {
          }
       }
       setCart([]);
-      localStorage.removeItem('cart');
+      writeGuestCart([]);
    };
 
    return (

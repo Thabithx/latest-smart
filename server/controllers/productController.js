@@ -2,6 +2,15 @@ const Product = require('../models/Product');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
 const { isStaffRole } = require('../middleware/rbac');
+const { collectCodesFromList, prepareProductPayload } = require('../utils/productCodes');
+
+async function getUsedCodes(excludeId = null) {
+   const docs = await Product.find(
+      excludeId ? { _id: { $ne: excludeId } } : {},
+      'sku barcode variants.sku variants.barcode'
+   ).lean();
+   return collectCodesFromList(docs, { excludeId });
+}
 
 // Performance: In-memory cache for high-traffic read operations
 const cache = {
@@ -150,7 +159,9 @@ exports.createProduct = async (req, res) => {
          const data = devStore.createProduct(req.body);
          return res.status(201).json({ success: true, data });
       }
-      const product = await Product.create(req.body);
+      const { usedSkus, usedBarcodes } = await getUsedCodes();
+      const payload = prepareProductPayload(req.body, { usedSkus, usedBarcodes, isCreate: true });
+      const product = await Product.create(payload);
       clearCache();
 
       res.status(201).json({
@@ -179,7 +190,13 @@ exports.updateProduct = async (req, res) => {
          return res.status(404).json({ success: false, message: 'Product not found' });
       }
 
-      const payload = { ...req.body };
+      const { usedSkus, usedBarcodes } = await getUsedCodes(req.params.id);
+      const payload = prepareProductPayload(req.body, {
+         usedSkus,
+         usedBarcodes,
+         isCreate: false,
+         fallbackSku: product.sku || ''
+      });
       if (Array.isArray(payload.variants) && payload.variants.length > 0) {
          payload.stock = payload.variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0);
       }
@@ -309,21 +326,24 @@ exports.importProducts = async (req, res) => {
          const created = devStore.importProducts(items);
          return res.status(201).json({ success: true, importedCount: created.length, data: created });
       }
+      const { usedSkus, usedBarcodes } = await getUsedCodes();
       const created = [];
       for (const item of items) {
-         const doc = await Product.create({
+         const prepared = prepareProductPayload({
             name: item.name || item.Title || 'Imported Piece',
             description: item.description || item.Description || 'Latest Smart apparel release',
             price: Number(item.price || item.Price || 4500),
             compareAtPrice: Number(item.compareAtPrice || 0),
             cost: Number(item.cost || item.Cost || 2200),
-            sku: item.sku || item.SKU || `LS-${Date.now().toString(36).toUpperCase()}`,
+            sku: item.sku || item.SKU || '',
+            barcode: item.barcode || item.Barcode || '',
             vendor: item.vendor || item.Vendor || 'Latest Smart',
             productType: item.productType || item.Type || 'Apparel',
             status: ['active', 'draft', 'archived'].includes(item.status) ? item.status : 'draft',
             stock: Math.max(0, Number(item.stock || 10)),
             images: item.image ? [item.image] : ['/images/products/tee-black.jpg']
-         });
+         }, { usedSkus, usedBarcodes, isCreate: true });
+         const doc = await Product.create(prepared);
          created.push(doc);
       }
       clearCache();
