@@ -40,6 +40,9 @@ lerna-debug.log*
 # Project specific
 client/node_modules
 client/dist
+client/.wrangler
+.wrangler
+.dev.vars*
 server/node_modules
 server/.env
 client/.env
