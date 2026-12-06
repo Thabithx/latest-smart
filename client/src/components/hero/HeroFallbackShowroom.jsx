@@ -84,14 +84,14 @@ export function HeroFallbackShowroom({ items = FALLBACK_ITEMS, onSelectProduct }
          <div
             ref={trackRef}
             onScroll={handleScroll}
-            className="flex items-center gap-3 md:gap-8 overflow-x-auto snap-x snap-mandatory px-[26vw] sm:px-[20vw] md:px-[32vw] py-2 sm:py-4 no-scrollbar touch-pan-x"
+            className="flex items-center gap-2 md:gap-4 overflow-x-auto snap-x snap-mandatory px-[26vw] sm:px-[20vw] md:px-[34vw] py-2 sm:py-4 no-scrollbar touch-pan-x"
          >
             {items.map((item, idx) => {
                const isSelected = idx === activeIndex;
                return (
                   <div
                      key={item.id}
-                     className="snap-center shrink-0 w-[44vw] sm:w-[240px] md:w-[270px] flex flex-col items-center group"
+                     className="snap-center shrink-0 w-[40vw] sm:w-[210px] md:w-[235px] flex flex-col items-center group"
                   >
                      <div className="w-0.5 h-5 bg-white/30 relative">
                         <div className="w-3 h-3 rounded-full border-2 border-white/50 border-b-transparent -top-2 -left-[5px] absolute" />

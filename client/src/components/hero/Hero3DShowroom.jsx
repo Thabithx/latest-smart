@@ -14,7 +14,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { toOptimizedImageSrc } from '../../utils/imageOptimizer';
 import { cn } from '../../utils/cn';
 
-const GARMENT_SPACES = 2.35;
+const GARMENT_SPACES = 1.56;
 const DEFAULT_INDEX = 2; // Acid-wash tank center stage
 
 function canUseWebGL() {
