@@ -102,7 +102,7 @@ export function ShowroomSection({ products = [] }) {
       <section
          id="showroom"
          aria-label="Anuradhapura Store"
-         className="ls-glass-section rounded-2xl overflow-hidden p-4 sm:p-7 lg:p-9"
+         className="ls-glass-section rounded-none overflow-hidden p-4 sm:p-7 lg:p-9"
       >
          <div className="space-y-6">
             {/* Calm Header + Inline Floor Selector */}

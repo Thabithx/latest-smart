@@ -560,11 +560,10 @@ export default function Hero3DShowroom({ products = [] }) {
    const activeItem = showroomCatalog[activeIndex] || showroomCatalog[DEFAULT_INDEX];
 
    return (
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 pt-3 sm:pt-4">
       <section
          ref={containerRef}
          aria-label="Interactive 3D Clothing Showroom"
-         className="ls-glass-section rounded-xl relative w-full min-h-[68dvh] sm:min-h-[60dvh] md:min-h-[74dvh] overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
+         className="ls-glass-section rounded-none border-x-0 border-t-0 relative w-full min-h-[68dvh] sm:min-h-[60dvh] md:min-h-[74dvh] overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
       >
          <div
             aria-hidden="true"
@@ -715,6 +714,5 @@ export default function Hero3DShowroom({ products = [] }) {
             </Motion.div>
          )}
       </section>
-      </div>
    );
 }

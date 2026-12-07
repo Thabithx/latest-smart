@@ -262,7 +262,7 @@ export function ProductList() {
 
          <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 pt-4 space-y-5">
             {/* Header, Search & Category Filter Glass Card */}
-            <div className="ls-glass-section rounded-xl px-4 sm:px-6 pt-5 pb-4 space-y-3">
+            <div className="ls-glass-section rounded-none px-4 sm:px-6 pt-5 pb-4 space-y-3">
                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div className="flex items-baseline gap-3">
                      <h1 className="text-xl sm:text-2xl font-semibold tracking-tight capitalize text-white">
@@ -338,7 +338,7 @@ export function ProductList() {
             </div>
 
             {/* Sticky Filter & Sort Glass Toolbar */}
-            <div className="sticky top-16 z-40 ls-glass-section rounded-xl overflow-hidden">
+            <div className="sticky top-16 z-40 ls-glass-section rounded-none overflow-hidden">
             <div className="w-full px-3 sm:px-5 h-11 flex items-center justify-between gap-4">
                <button
                   type="button"
@@ -458,7 +458,7 @@ export function ProductList() {
 
          {/* Personalized Picks Banner when browsing All without active search */}
          {!loading && activeCategory === 'all' && !localSearch.trim() && affinityProfile.hasSignal && recommendedPicks.length > 0 && (
-            <div className="ls-glass-section rounded-xl overflow-hidden w-full">
+            <div className="ls-glass-section rounded-none overflow-hidden w-full">
                <div className="px-4 sm:px-5 py-3 border-b border-white/12 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                      <Sparkles size={13} className="text-[#D71920] shrink-0" />
@@ -481,7 +481,7 @@ export function ProductList() {
          )}
 
          {/* Glass Product Grid */}
-         <div className="ls-glass-section rounded-xl overflow-hidden w-full">
+         <div className="ls-glass-section rounded-none overflow-hidden w-full">
             {loading ? (
                <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
                   {Array(8).fill(0).map((_, i) => (

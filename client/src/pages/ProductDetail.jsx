@@ -227,10 +227,10 @@ export function ProductDetail() {
                </Link>
             </div>
 
-            <div className="ls-glass-section rounded-xl p-3 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
+            <div className="ls-glass-section rounded-none p-3 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
             {/* LEFT: GALLERY */}
             <div className="lg:col-span-7 space-y-3">
-               <div className="relative bg-[#161616] border border-white/12 overflow-hidden rounded-lg">
+               <div className="relative bg-[#161616] border border-white/12 overflow-hidden rounded-none">
                   <div
                      ref={scrollContainerRef}
                      onScroll={handleScroll}
@@ -532,7 +532,7 @@ export function ProductDetail() {
          </div>
 
          {/* Reviews */}
-         <section className="ls-glass-section rounded-xl p-5 sm:p-8 lg:p-10">
+         <section className="ls-glass-section rounded-none p-5 sm:p-8 lg:p-10">
             <Reviews
                productId={product._id}
                reviews={product.reviews || []}
@@ -557,7 +557,7 @@ export function ProductDetail() {
 
          {/* Related Showroom Pieces */}
          {recommendedProducts.length > 0 && (
-            <section className="ls-glass-section rounded-xl overflow-hidden">
+            <section className="ls-glass-section rounded-none overflow-hidden">
                <div className="px-4 sm:px-6 py-3.5 border-b border-white/12">
                   <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">Complete the Look</h2>
                </div>

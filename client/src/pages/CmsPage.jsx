@@ -24,7 +24,7 @@ export function CmsPage({ mode = 'page' }) {
       return (
          <div className="max-w-5xl mx-auto px-3 sm:px-6 py-10 sm:py-14">
             <Meta title={selectedPost ? selectedPost.title : 'Editorial Journal'} />
-            <div className="ls-glass-section rounded-xl p-6 sm:p-10 space-y-10">
+            <div className="ls-glass-section rounded-none p-6 sm:p-10 space-y-10">
             <div className="space-y-2 border-b pb-6">
                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920]">Latest Smart Journal</p>
                <h1 className="text-3xl sm:text-4xl font-black tracking-tight">{selectedPost ? selectedPost.title : 'Lookbooks & Style Guides'}</h1>
@@ -58,7 +58,7 @@ export function CmsPage({ mode = 'page' }) {
    if (!page) {
       return (
          <div className="max-w-3xl mx-auto px-4 py-20 text-center">
-            <div className="ls-glass-section rounded-xl p-8 sm:p-10 space-y-4">
+            <div className="ls-glass-section rounded-none p-8 sm:p-10 space-y-4">
                <h1 className="text-3xl font-black">Page Not Found</h1>
                <p className="text-sm opacity-65">The requested storefront page could not be located.</p>
                <Link to="/products" className="btn-brand inline-flex">Explore Catalogue</Link>
@@ -70,7 +70,7 @@ export function CmsPage({ mode = 'page' }) {
    return (
       <div className="max-w-4xl mx-auto px-3 sm:px-6 py-10 sm:py-14">
          <Meta title={page.seoTitle || page.title} />
-         <div className="ls-glass-section rounded-xl p-6 sm:p-10 space-y-6">
+         <div className="ls-glass-section rounded-none p-6 sm:p-10 space-y-6">
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight border-b pb-5">{page.title}</h1>
             <div className="whitespace-pre-wrap text-sm leading-relaxed opacity-90">{page.content}</div>
          </div>

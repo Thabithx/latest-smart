@@ -78,12 +78,10 @@ const DEFAULT_TESTIMONIALS = [
 
 function HeroSkeleton() {
    return (
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 pt-3 sm:pt-4">
-         <div className="ls-glass-section rounded-xl w-full min-h-[68dvh] sm:min-h-[60dvh] md:min-h-[74dvh] flex flex-col items-center justify-center px-3 sm:px-6">
-            <p className="font-black uppercase tracking-tighter opacity-15 text-[clamp(3.85rem,20.5vw,5.75rem)] sm:text-[clamp(3.8rem,12vw,9.8rem)] max-w-[7.4ch] sm:max-w-[10.5ch] text-center leading-[0.82]">
-               Make it yours<span className="text-[#E53935]">.</span>
-            </p>
-         </div>
+      <div className="ls-glass-section rounded-none border-x-0 border-t-0 w-full min-h-[68dvh] sm:min-h-[60dvh] md:min-h-[74dvh] flex flex-col items-center justify-center px-3 sm:px-6">
+         <p className="font-black uppercase tracking-tighter opacity-15 text-[clamp(3.85rem,20.5vw,5.75rem)] sm:text-[clamp(3.8rem,12vw,9.8rem)] max-w-[7.4ch] sm:max-w-[10.5ch] text-center leading-[0.82]">
+            Make it yours<span className="text-[#E53935]">.</span>
+         </p>
       </div>
    );
 }
@@ -193,13 +191,13 @@ export function Home() {
          {/* GLASS-SEPARATED STOREFRONT SECTIONS */}
          <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 pt-6 pb-12 sm:py-10 space-y-8 sm:space-y-12">
             {/* 2. LATEST COLLECTION GRID */}
-            <Motion.section
-               initial={{ opacity: 0, y: 16 }}
-               whileInView={{ opacity: 1, y: 0 }}
-               viewport={{ once: true, amount: 0.08 }}
-               transition={{ duration: 0.45 }}
-               className="ls-glass-section rounded-2xl overflow-hidden"
-            >
+         <Motion.section
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.08 }}
+            transition={{ duration: 0.45 }}
+            className="ls-glass-section rounded-none overflow-hidden"
+         >
             <div className="px-3 sm:px-5 py-3 border-b border-white/12 flex flex-wrap items-center justify-between gap-3">
                <div
                   role="tablist"
@@ -313,7 +311,7 @@ export function Home() {
 
             {/* 2B. PERSONALIZED RECOMMENDATIONS POWERED BY BROWSING & PIXEL ACTIVITY */}
             {!loading && recommendedProducts.length > 0 && (
-               <section className="ls-glass-section rounded-2xl overflow-hidden">
+               <section className="ls-glass-section rounded-none overflow-hidden">
                   <MotionReveal>
                      <div className="px-4 sm:px-6 py-3.5 border-b border-white/12 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
@@ -351,7 +349,7 @@ export function Home() {
             </MotionReveal>
 
             {/* 4. SHOP BY CATEGORY GRID */}
-            <section className="ls-glass-section rounded-2xl overflow-hidden">
+            <section className="ls-glass-section rounded-none overflow-hidden">
                <MotionReveal>
                   <div className="px-4 sm:px-6 py-4 border-b border-white/12 flex items-center justify-between">
                      <h2 className="text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-white/85">
@@ -418,7 +416,7 @@ export function Home() {
             </section>
 
             {/* 5. CUSTOMER REVIEWS */}
-            <section className="ls-glass-section rounded-2xl overflow-hidden border-b-2 border-b-[#E53935]">
+            <section className="ls-glass-section rounded-none overflow-hidden border-b-2 border-b-[#E53935]">
                <MotionReveal>
                   <div className="px-4 sm:px-6 py-5 border-b border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#191919]/40 backdrop-blur-[2px]">
                      <div className="flex items-center gap-3">

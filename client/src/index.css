@@ -245,6 +245,11 @@ html[data-theme="crimson"] .ls-glass-section {
   backdrop-filter: blur(18px) saturate(140%);
 }
 
+/* Architectural Square Geometry across Storefront */
+.ls-storefront * {
+  border-radius: 0px !important;
+}
+
 /* Automatic Theme Adaptation across all Storefront Pages & Drawers (never touches /admin) */
 html[data-theme="white"] .ls-storefront #main-content > :is([class*="bg-[#1C1C1C]"], [class*="bg-[#181818]"]),
 html[data-theme="crimson"] .ls-storefront #main-content > :is([class*="bg-[#1C1C1C]"], [class*="bg-[#181818]"]) {
@@ -274,9 +279,15 @@ html[data-theme="white"] .ls-storefront :is(
   [class*="bg-[#1C1C1C]"],
   .ls-glass-section [class*="bg-[#161616]"],
   .ls-glass-section [class*="bg-[#181818]"],
-  .ls-glass-section [class*="bg-[#121212]"]
+  .ls-glass-section [class*="bg-[#141414]"],
+  .ls-glass-section [class*="bg-[#151515]"],
+  .ls-glass-section [class*="bg-[#191919]"],
+  .ls-glass-section [class*="bg-[#1D1D1D]"],
+  .ls-glass-section [class*="bg-[#1B1B1B]"],
+  .ls-glass-section [class*="bg-[#121212]"],
+  .ls-glass-section [class*="bg-[#1E1E1E]"]
 ):not([data-on-photo="true"]):not(.ls-keep-dark):not(.ls-keep-dark *):not(.ls-opaque-surface):not(.ls-opaque-surface *):not(dialog) {
-  background-color: rgba(255, 255, 255, 0.46) !important;
+  background-color: rgba(255, 255, 255, 0.54) !important;
   background-image: none !important;
 }
 
@@ -433,9 +444,15 @@ html[data-theme="crimson"] .ls-storefront :is(
   [class*="bg-[#1C1C1C]"],
   .ls-glass-section [class*="bg-[#161616]"],
   .ls-glass-section [class*="bg-[#181818]"],
-  .ls-glass-section [class*="bg-[#121212]"]
+  .ls-glass-section [class*="bg-[#141414]"],
+  .ls-glass-section [class*="bg-[#151515]"],
+  .ls-glass-section [class*="bg-[#191919]"],
+  .ls-glass-section [class*="bg-[#1D1D1D]"],
+  .ls-glass-section [class*="bg-[#1B1B1B]"],
+  .ls-glass-section [class*="bg-[#121212]"],
+  .ls-glass-section [class*="bg-[#1E1E1E]"]
 ):not([data-on-photo="true"]):not(.ls-keep-dark):not(.ls-keep-dark *):not(.ls-opaque-surface):not(.ls-opaque-surface *):not(dialog) {
-  background-color: rgba(38, 0, 2, 0.40) !important;
+  background-color: rgba(38, 0, 2, 0.44) !important;
   background-image: none !important;
 }
 
