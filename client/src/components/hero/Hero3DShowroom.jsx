@@ -203,16 +203,16 @@ export default function Hero3DShowroom({ products = [] }) {
       let baseCamZ = 3.85;
       let camLookY = 0.44;
       let isMobileStage = false;
-      const camera = new THREE.PerspectiveCamera(36, mount.clientWidth / Math.max(1, mount.clientHeight), 0.1, 45);
+      const camera = new THREE.PerspectiveCamera(35, mount.clientWidth / Math.max(1, mount.clientHeight), 0.1, 45);
       const updateCameraForViewport = () => {
          const w = mount.clientWidth || window.innerWidth;
          const h = mount.clientHeight || window.innerHeight;
          if (w <= 0 || h <= 0) return;
          isMobileStage = w < 640;
-         camera.fov = isMobileStage ? 39 : 36;
+         camera.fov = isMobileStage ? 39 : 35;
          camera.aspect = w / Math.max(1, h);
-         baseCamZ = isMobileStage ? 3.72 : w < 1024 ? 4.05 : 3.78;
-         camLookY = isMobileStage ? 0.34 : 0.44;
+         baseCamZ = isMobileStage ? 3.72 : w < 1024 ? 3.85 : 3.45;
+         camLookY = isMobileStage ? 0.34 : 0.52;
          camera.position.set(0, camLookY, baseCamZ);
          camera.updateProjectionMatrix();
          renderer.setSize(w, h, false);
@@ -563,7 +563,7 @@ export default function Hero3DShowroom({ products = [] }) {
       <section
          ref={containerRef}
          aria-label="Interactive 3D Clothing Showroom"
-         className="ls-glass-section rounded-none border-x-0 border-t-0 relative w-full min-h-[68dvh] sm:min-h-[60dvh] md:min-h-[74dvh] overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
+         className="ls-glass-section ls-hero-glass rounded-none relative w-full m-0 p-0 min-h-[70dvh] sm:min-h-[64dvh] md:min-h-[calc(100dvh-93px)] overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
       >
          <div
             aria-hidden="true"
@@ -575,8 +575,8 @@ export default function Hero3DShowroom({ products = [] }) {
             }}
          />
 
-         {/* Upper 3D Stage — Bigger on Mobile; Motto Contained Strictly Above Dock Buttons */}
-         <div className="relative z-10 flex-1 w-full min-h-[380px] sm:min-h-[350px] md:min-h-[430px] flex items-center justify-center pt-0 overflow-hidden">
+         {/* Upper 3D Stage — Flush Top & Full-Bleed Horizontally; Desktop Fills Full Screen */}
+         <div className="relative z-10 flex-1 w-full min-h-[380px] sm:min-h-[360px] md:min-h-[calc(100dvh-205px)] flex items-center justify-center m-0 p-0 overflow-hidden">
             <div
                aria-hidden="true"
                className="absolute inset-0 flex items-center justify-center pointer-events-none px-2 sm:px-6 pb-4 text-center z-0 overflow-hidden"
@@ -608,7 +608,7 @@ export default function Hero3DShowroom({ products = [] }) {
                      }
                   }}
                   className={cn(
-                     'relative z-10 w-full h-[54dvh] min-h-[380px] sm:h-[46dvh] sm:min-h-[350px] md:h-[58dvh] md:min-h-[430px] touch-pan-y outline-none',
+                     'relative z-10 w-full h-[54dvh] min-h-[380px] sm:h-[48dvh] sm:min-h-[360px] md:h-[calc(100dvh-205px)] md:min-h-[480px] touch-pan-y outline-none',
                      isDraggingUI
                         ? (dragKindUI === 'spin' ? 'cursor-ew-resize' : 'cursor-grabbing')
                         : 'cursor-grab'

@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { ProductCard } from '../components/ui/ProductCard';
 import Meta from '../components/ui/Meta';
-import { SlidersHorizontal, Search, X, RefreshCw, ChevronDown, Sparkles } from 'lucide-react';
+import { SlidersHorizontal, Search, X, RefreshCw, ChevronDown } from 'lucide-react';
 import api from '../services/api';
 import { getColorHex } from '../utils/colorSwatch';
 import { cn } from '../utils/cn';
@@ -121,17 +121,28 @@ export function ProductList() {
 
    const categoryFilterButtons = useMemo(() => {
       const seenKeys = new Map();
+      const formatLabel = (str) =>
+         String(str || '')
+            .trim()
+            .replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+
       const register = (name) => {
          const trimmed = String(name || '').trim();
          if (!trimmed || trimmed.toLowerCase() === 'sale' || trimmed.toLowerCase() === 'apparel') return;
          const key = canonicalCategoryKey(trimmed);
+         const label = formatLabel(trimmed);
          if (!seenKeys.has(key)) {
             seenKeys.set(key, {
                key,
-               label: trimmed,
+               label,
                value: trimmed.toLowerCase(),
                count: products.filter((p) => productMatchesCategory(p, trimmed)).length
             });
+         } else {
+            const existing = seenKeys.get(key);
+            if (/^[A-Z]/.test(trimmed) && !/^[A-Z]/.test(existing.label)) {
+               existing.label = label;
+            }
          }
       };
 
@@ -141,25 +152,6 @@ export function ProductList() {
          if (p.category?.name) register(p.category.name);
          if (p.productType) register(p.productType);
       });
-
-      [
-         'Denims',
-         'Denim Shorts',
-         'T-Shirts',
-         'Tanks',
-         'Jerseys',
-         'Jackets',
-         'Hoodies',
-         'Casual Shirts',
-         'Formal Shirts',
-         'Trousers',
-         'Shoes & Slides',
-         'Caps',
-         'Belts',
-         'Socks',
-         'Ties',
-         'Perfumes'
-      ].forEach(register);
 
       return Array.from(seenKeys.values());
    }, [categories, products]);
@@ -224,12 +216,6 @@ export function ProductList() {
    const activeFiltersCount =
       (colorFilter !== 'all' ? 1 : 0) +
       (sizeFilter !== 'all' ? 1 : 0);
-
-   const affinityProfile = useMemo(() => metaPixel.getAffinityProfile(), []);
-   const recommendedPicks = useMemo(
-      () => metaPixel.rankRecommendedProducts(products, { limit: 4 }),
-      [products]
-   );
 
    useEffect(() => {
       if (!loading && activeCategory && activeCategory !== 'all') {
@@ -455,30 +441,6 @@ export function ProductList() {
                )}
             </AnimatePresence>
          </div>
-
-         {/* Personalized Picks Banner when browsing All without active search */}
-         {!loading && activeCategory === 'all' && !localSearch.trim() && affinityProfile.hasSignal && recommendedPicks.length > 0 && (
-            <div className="ls-glass-section rounded-none overflow-hidden w-full">
-               <div className="px-4 sm:px-5 py-3 border-b border-white/12 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                     <Sparkles size={13} className="text-[#D71920] shrink-0" />
-                     <span className="text-xs font-semibold uppercase tracking-[0.14em] text-white/85">
-                        Picked From Your Activity
-                     </span>
-                  </div>
-                  {affinityProfile.topCategories.length > 0 && (
-                     <span className="text-[11px] text-white/50 capitalize truncate">
-                        {affinityProfile.topCategories.slice(0, 2).join(' · ')}
-                     </span>
-                  )}
-               </div>
-               <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
-                  {recommendedPicks.map((p) => (
-                     <ProductCard key={`shop-rec-${p._id}`} product={p} />
-                  ))}
-               </div>
-            </div>
-         )}
 
          {/* Glass Product Grid */}
          <div className="ls-glass-section rounded-none overflow-hidden w-full">
