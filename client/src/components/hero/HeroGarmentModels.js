@@ -277,10 +277,14 @@ function attachLazyGlbGarment({ spec, garmentBody, clothUniform, onModelUpdate }
                         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
                         mats.forEach((m) => {
                            if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-                           // Cinematic low-glare fabric sheen so key & rim lights sculpt deep contrasty folds
-                           m.envMapIntensity = Math.min(m.envMapIntensity ?? 0.44, 0.44);
+                           // Sculpted knit relief & balanced studio light response
+                           const isTee = spec.id === 'tshirt';
+                           m.envMapIntensity = isTee ? 0.58 : Math.min(m.envMapIntensity ?? 0.44, 0.44);
                            if ('roughness' in m) {
-                              m.roughness = Math.max(0.62, Math.min(0.92, m.roughness ?? 0.86));
+                              m.roughness = isTee ? 0.70 : Math.max(0.62, Math.min(0.92, m.roughness ?? 0.86));
+                           }
+                           if (isTee && m.normalMap && m.normalScale?.set) {
+                              m.normalScale.set(0.78, 0.78);
                            }
                            attachClothWaveShader(
                               m,
@@ -365,7 +369,7 @@ export const SHOWROOM_GARMENT_SPECS = [
       category: 'T-Shirts',
       tag: 'Heavyweight Cotton',
       kind: 'top',
-      modelUrl: '/models/tshirt.glb',
+      modelUrl: '/models/tshirt-v2.glb',
       targetHeight: 1.48,
       anchorBand: [0.85, 0.91],
       pinY: -0.215,

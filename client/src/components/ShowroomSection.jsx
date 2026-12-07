@@ -27,6 +27,11 @@ const SHOWROOM_FLOORS = [
       subtitle: 'Casual essentials, denim racks, outerwear, footwear, and everyday accessories.',
       photos: [
          {
+            src: '/images/showroom/floor-1-streetwear.webp',
+            thumb: '/images/showroom/floor-1-streetwear-thumb.webp',
+            alt: 'Latest Smart First Floor entrance featuring graphic tank top mannequin, hoodies, backpacks, and tees'
+         },
+         {
             src: '/images/showroom/floor-1-overview.webp',
             thumb: '/images/showroom/floor-1-overview-thumb.webp',
             alt: 'Latest Smart Anuradhapura First Floor showroom wide view showing casual shirts, polos, and display racks'
@@ -37,19 +42,9 @@ const SHOWROOM_FLOORS = [
             alt: 'Latest Smart First Floor knitted polos, collared t-shirts, and casual racks'
          },
          {
-            src: '/images/showroom/floor-1-denim.webp',
-            thumb: '/images/showroom/floor-1-denim-thumb.webp',
-            alt: 'Latest Smart First Floor denim jeans, black trousers, and denim shorts section'
-         },
-         {
-            src: '/images/showroom/floor-1-aisle.webp',
-            thumb: '/images/showroom/floor-1-aisle-thumb.webp',
-            alt: 'Latest Smart First Floor denim and cargo aisle with wall shelving'
-         },
-         {
-            src: '/images/showroom/floor-1-streetwear.webp',
-            thumb: '/images/showroom/floor-1-streetwear-thumb.webp',
-            alt: 'Latest Smart First Floor front showroom featuring graphic tank top mannequin, hoodies, backpacks, and tees'
+            src: '/images/showroom/floor-1-belts-denims.webp',
+            thumb: '/images/showroom/floor-1-belts-denims-thumb.webp',
+            alt: 'Latest Smart First Floor denim jeans, denim shorts, belts, and trouser shelving'
          }
       ],
       sections: [
@@ -224,13 +219,13 @@ export function ShowroomSection({ products = [] }) {
 
             {/* Balanced Two-Column Showcase Card */}
             <div className="grid grid-cols-1 lg:grid-cols-12 border border-white/12 bg-[#161616] overflow-hidden">
-               {/* Left: Clean Visual Stage */}
-               <div className="lg:col-span-7 relative aspect-[16/11] sm:aspect-[16/10] lg:aspect-auto lg:min-h-[480px] bg-[#141414] border-b lg:border-b-0 lg:border-r border-white/12 overflow-hidden">
+               {/* Left: Clean Visual Stage (mobile flow never clips/overlaps thumbnail bar) */}
+               <div className="lg:col-span-7 relative bg-[#141414] border-b lg:border-b-0 lg:border-r border-white/12 flex flex-col">
                   {showMap ? (
-                     <>
+                     <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:min-h-[480px]">
                         <iframe
                            title="Latest Smart Anuradhapura Flagship Map"
-                           src="https://www.openstreetmap.org/export/embed.html?bbox=80.3985%2C8.3260%2C80.4205%2C8.3420&layer=mapnik&marker=8.3340%2C80.4095"
+                           src="https://www.openstreetmap.org/export/embed.html?bbox=80.3985%2C8.3260%2C8.4205%2C8.3420&layer=mapnik&marker=8.3340%2C80.4095"
                            loading="lazy"
                            className="w-full h-full min-h-[300px] border-0 grayscale contrast-125 invert-[0.9] hue-rotate-180"
                         />
@@ -242,16 +237,16 @@ export function ShowroomSection({ products = [] }) {
                         >
                            <Camera size={13} /> Show Photos
                         </button>
-                     </>
+                     </div>
                   ) : (
-                     <div className="flex flex-col h-full">
-                        <div className="relative flex-1 min-h-[260px] overflow-hidden">
+                     <div className="flex flex-col lg:h-full">
+                        <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-[410px] overflow-hidden">
                            <img
                               key={currentPhoto.src}
                               src={currentPhoto.src}
                               alt={currentPhoto.alt}
-                              width="960"
-                              height="720"
+                              width="1024"
+                              height="768"
                               loading="eager"
                               decoding="async"
                               className="w-full h-full object-cover transition-opacity duration-300"
@@ -264,13 +259,13 @@ export function ShowroomSection({ products = [] }) {
                            {/* Clean Caption & Store Photo Switch Arrows */}
                            <div
                               data-on-photo="true"
-                              className="ls-keep-dark ls-keep-white absolute inset-x-0 bottom-0 p-4 sm:p-5 flex items-end justify-between gap-4"
+                              className="ls-keep-dark ls-keep-white absolute inset-x-0 bottom-0 p-3.5 sm:p-5 flex items-end justify-between gap-3"
                            >
                               <div className="min-w-0">
                                  <span className="inline-block text-[10px] font-bold uppercase tracking-[0.2em] text-white/80">
                                     Floor {currentFloor.code} · Photo {photoIndex + 1} / {floorPhotos.length}
                                  </span>
-                                 <p className="text-base sm:text-xl font-semibold text-white tracking-[-0.015em] truncate mt-0.5">
+                                 <p className="text-sm sm:text-xl font-semibold text-white tracking-[-0.015em] truncate mt-0.5">
                                     {currentFloor.title}
                                  </p>
                               </div>
@@ -298,7 +293,7 @@ export function ShowroomSection({ products = [] }) {
 
                         {/* Ultra-Fast Thumbnail Strip */}
                         {floorPhotos.length > 1 && (
-                           <div className="grid grid-cols-5 sm:flex items-center gap-1.5 p-2 bg-[#161616] border-t border-white/10 overflow-x-auto no-scrollbar">
+                           <div className="grid grid-cols-4 sm:flex items-center gap-1.5 p-2 bg-[#161616] border-t border-white/10 overflow-x-auto no-scrollbar">
                               {floorPhotos.map((ph, idx) => {
                                  const selected = idx === photoIndex;
                                  return (

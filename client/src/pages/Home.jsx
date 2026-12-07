@@ -77,7 +77,7 @@ const DEFAULT_TESTIMONIALS = [
 
 function HeroSkeleton() {
    return (
-      <div className="ls-glass-section ls-hero-glass rounded-none w-full min-h-[70dvh] sm:min-h-[64dvh] md:min-h-[calc(100dvh-93px)] flex flex-col items-center justify-center px-3 sm:px-6">
+      <div className="ls-glass-section ls-hero-glass rounded-none w-full min-h-[68svh] sm:min-h-[64svh] md:min-h-[calc(100svh-93px)] flex flex-col items-center justify-center px-3 sm:px-6">
          <p className="font-black uppercase tracking-tighter opacity-15 text-[clamp(3.85rem,20.5vw,5.75rem)] sm:text-[clamp(3.8rem,12vw,9.8rem)] max-w-[7.4ch] sm:max-w-[10.5ch] text-center leading-[0.82]">
             Make it yours<span className="text-[#E53935]">.</span>
          </p>

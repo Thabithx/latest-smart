@@ -206,43 +206,54 @@ export default function Hero3DShowroom({ products = [] }) {
       let baseCamZ = 3.85;
       let camLookY = 0.44;
       let isMobileStage = false;
+      let lastCanvasW = 0;
+      let lastCanvasH = 0;
       const camera = new THREE.PerspectiveCamera(35, mount.clientWidth / Math.max(1, mount.clientHeight), 0.1, 45);
-      const updateCameraForViewport = () => {
+      const updateCameraForViewport = (force = false) => {
          const w = mount.clientWidth || window.innerWidth;
          const h = mount.clientHeight || window.innerHeight;
          if (w <= 0 || h <= 0) return;
+         // Ignore small vertical address-bar resizes during mobile scroll so WebGL backbuffer never flashes/glitches
+         if (!force && lastCanvasW > 0 && Math.abs(w - lastCanvasW) < 2 && Math.abs(h - lastCanvasH) < 96) {
+            return;
+         }
+         lastCanvasW = w;
+         lastCanvasH = h;
          isMobileStage = w < 640;
          camera.fov = isMobileStage ? 39 : 35;
          camera.aspect = w / Math.max(1, h);
          baseCamZ = isMobileStage ? 3.72 : w < 1024 ? 3.85 : 3.45;
          camLookY = isMobileStage ? 0.34 : 0.52;
-         camera.position.set(0, camLookY, baseCamZ);
+         if (force) {
+            camera.position.set(0, camLookY, baseCamZ);
+         }
          camera.updateProjectionMatrix();
          renderer.setSize(w, h, false);
+         renderer.render(scene, camera);
       };
-      updateCameraForViewport();
+      updateCameraForViewport(true);
 
-      // Cinematic editorial dark-contrast lighting: strong warm key + sculpted rim + deep shadow floor
-      scene.add(new THREE.HemisphereLight(0xf0f4fb, 0x161820, 0.42));
+      // Editorial studio 3-point lighting: warm key + soft front fill + crisp cool rim for rich fabric dimension
+      scene.add(new THREE.HemisphereLight(0xf4f7fc, 0x181a22, 0.56));
 
-      const keyLight = new THREE.DirectionalLight(0xffeed8, 1.65);
-      keyLight.position.set(3.8, 4.4, 3.1);
+      const keyLight = new THREE.DirectionalLight(0xfff1de, 1.85);
+      keyLight.position.set(3.6, 4.4, 3.6);
       scene.add(keyLight);
 
-      const coolRimLight = new THREE.DirectionalLight(0xb8c8e8, 0.92);
-      coolRimLight.position.set(-3.8, 2.6, -3.2);
+      const coolRimLight = new THREE.DirectionalLight(0xc2d2f0, 1.05);
+      coolRimLight.position.set(-3.8, 2.7, -3.2);
       scene.add(coolRimLight);
 
-      const frontSubtleFill = new THREE.DirectionalLight(0xa4aec2, 0.28);
-      frontSubtleFill.position.set(-2.4, 0.6, 3.8);
+      const frontSubtleFill = new THREE.DirectionalLight(0xe2e8f4, 0.54);
+      frontSubtleFill.position.set(-2.2, 0.9, 4.1);
       scene.add(frontSubtleFill);
 
-      const topRimSpot = new THREE.SpotLight(0xffffff, 2.25, 16, Math.PI / 3.2, 0.78, 1.0);
+      const topRimSpot = new THREE.SpotLight(0xffffff, 2.35, 16, Math.PI / 3.2, 0.78, 1.0);
       topRimSpot.position.set(0, 3.5, -3.3);
       scene.add(topRimSpot);
 
-      const heroAccentSpot = new THREE.SpotLight(0xfff8f0, 1.15, 14, Math.PI / 3.6, 0.92, 1.1);
-      heroAccentSpot.position.set(1.2, 2.8, 3.9);
+      const heroAccentSpot = new THREE.SpotLight(0xfff8f0, 1.35, 14, Math.PI / 3.4, 0.88, 1.05);
+      heroAccentSpot.position.set(1.1, 2.6, 4.0);
       scene.add(heroAccentSpot);
 
       const railGroup = new THREE.Group();
@@ -453,12 +464,12 @@ export default function Hero3DShowroom({ products = [] }) {
          ([entry]) => {
             stateRef.current.isVisible = entry.isIntersecting;
          },
-         { threshold: 0.05 }
+         { rootMargin: '240px 0px', threshold: 0 }
       );
       observer.observe(container);
 
       if (typeof ResizeObserver !== 'undefined') {
-         mountResizeObserver = new ResizeObserver(() => updateCameraForViewport());
+         mountResizeObserver = new ResizeObserver(() => updateCameraForViewport(false));
          mountResizeObserver.observe(mount);
       }
 
@@ -594,7 +605,7 @@ export default function Hero3DShowroom({ products = [] }) {
       <section
          ref={containerRef}
          aria-label="Interactive 3D Clothing Showroom"
-         className="ls-glass-section ls-hero-glass rounded-none relative w-full m-0 p-0 min-h-[70dvh] sm:min-h-[64dvh] md:min-h-[calc(100dvh-93px)] overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
+         className="ls-glass-section ls-hero-glass rounded-none relative w-full m-0 p-0 min-h-[68svh] sm:min-h-[64svh] md:min-h-[calc(100svh-93px)] overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
       >
          <div
             aria-hidden="true"
@@ -606,8 +617,8 @@ export default function Hero3DShowroom({ products = [] }) {
             }}
          />
 
-         {/* Upper 3D Stage — Flush Top & Full-Bleed Horizontally; Desktop Fills Full Screen */}
-         <div className="relative z-10 flex-1 w-full min-h-[380px] sm:min-h-[360px] md:min-h-[calc(100dvh-205px)] flex items-center justify-center m-0 p-0 overflow-hidden">
+         {/* Upper 3D Stage — Stable svh prevents mobile/desktop scroll resize glitches */}
+         <div className="relative z-10 flex-1 w-full min-h-[380px] sm:min-h-[360px] md:min-h-[calc(100svh-205px)] flex items-center justify-center m-0 p-0 overflow-hidden">
             <div
                aria-hidden="true"
                className="absolute inset-0 flex items-center justify-center pointer-events-none px-2 sm:px-6 pb-4 text-center z-0 overflow-hidden"
@@ -639,7 +650,7 @@ export default function Hero3DShowroom({ products = [] }) {
                      }
                   }}
                   className={cn(
-                     'relative z-10 w-full h-[54dvh] min-h-[380px] sm:h-[48dvh] sm:min-h-[360px] md:h-[calc(100dvh-205px)] md:min-h-[480px] touch-pan-y outline-none',
+                     'relative z-10 w-full h-[52svh] min-h-[380px] sm:h-[48svh] sm:min-h-[360px] md:h-[calc(100svh-205px)] md:min-h-[480px] touch-pan-y outline-none will-change-transform',
                      isDraggingUI
                         ? (dragKindUI === 'spin' ? 'cursor-ew-resize' : 'cursor-grabbing')
                         : 'cursor-grab'

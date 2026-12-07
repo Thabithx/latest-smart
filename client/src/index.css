@@ -241,8 +241,8 @@
     border-left: 0 !important;
     border-right: 0 !important;
     box-shadow: none !important;
-    -webkit-backdrop-filter: blur(8px) !important;
-    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
   }
 }
 
@@ -259,8 +259,8 @@ html[data-theme="crimson"] .ls-hero-glass {
   border-left: 0 !important;
   border-right: 0 !important;
   box-shadow: none !important;
-  -webkit-backdrop-filter: blur(8px) !important;
-  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* Architectural Square Geometry across Storefront */
