@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
    MapPin,
@@ -25,8 +25,33 @@ const SHOWROOM_FLOORS = [
       label: '01 · First Floor',
       title: 'First Floor — Streetwear, Denim & Essentials',
       subtitle: 'Casual essentials, denim racks, outerwear, footwear, and everyday accessories.',
-      image: '/images/showroom/floor-1.webp',
-      alt: 'Latest Smart Anuradhapura First Floor showroom featuring casual apparel, denim, and accessories',
+      photos: [
+         {
+            src: '/images/showroom/floor-1-overview.webp',
+            thumb: '/images/showroom/floor-1-overview-thumb.webp',
+            alt: 'Latest Smart Anuradhapura First Floor showroom wide view showing casual shirts, polos, and display racks'
+         },
+         {
+            src: '/images/showroom/floor-1-polos.webp',
+            thumb: '/images/showroom/floor-1-polos-thumb.webp',
+            alt: 'Latest Smart First Floor knitted polos, collared t-shirts, and casual racks'
+         },
+         {
+            src: '/images/showroom/floor-1-denim.webp',
+            thumb: '/images/showroom/floor-1-denim-thumb.webp',
+            alt: 'Latest Smart First Floor denim jeans, black trousers, and denim shorts section'
+         },
+         {
+            src: '/images/showroom/floor-1-aisle.webp',
+            thumb: '/images/showroom/floor-1-aisle-thumb.webp',
+            alt: 'Latest Smart First Floor denim and cargo aisle with wall shelving'
+         },
+         {
+            src: '/images/showroom/floor-1-streetwear.webp',
+            thumb: '/images/showroom/floor-1-streetwear-thumb.webp',
+            alt: 'Latest Smart First Floor front showroom featuring graphic tank top mannequin, hoodies, backpacks, and tees'
+         }
+      ],
       sections: [
          'Denims',
          'Denim Shorts',
@@ -49,8 +74,18 @@ const SHOWROOM_FLOORS = [
       label: '02 · Second Floor',
       title: 'Second Floor — Formal, Tailored & Smart Casual',
       subtitle: 'Structured menswear tailored for work, occasions, and refined everyday dressing.',
-      image: '/images/showroom/floor-2.webp',
-      alt: 'Latest Smart Anuradhapura Second Floor featuring formal shirts, trousers, casual shirts, and ties',
+      photos: [
+         {
+            src: '/images/showroom/floor-2-formal-wall.webp',
+            thumb: '/images/showroom/floor-2-formal-wall-thumb.webp',
+            alt: 'Latest Smart Anuradhapura Second Floor showing boxed formal shirts wall, ties, and casual shirts'
+         },
+         {
+            src: '/images/showroom/floor-2-tailored.webp',
+            thumb: '/images/showroom/floor-2-tailored-thumb.webp',
+            alt: 'Latest Smart Second Floor tailored shirts, formal trousers, and fitting section'
+         }
+      ],
       sections: [
          'Formal Shirts',
          'Trousers',
@@ -65,9 +100,23 @@ const SHOWROOM_FLOORS = [
 export function ShowroomSection({ products = [] }) {
    const { isWhiteMode } = useTheme();
    const [floorIndex, setFloorIndex] = useState(0);
+   const [photoIndex, setPhotoIndex] = useState(0);
    const [showMap, setShowMap] = useState(false);
 
    const currentFloor = SHOWROOM_FLOORS[floorIndex] || SHOWROOM_FLOORS[0];
+   const floorPhotos = currentFloor.photos;
+   const currentPhoto = floorPhotos[photoIndex] || floorPhotos[0];
+
+   // Preload next photo in active floor so switching store angles feels instant
+   useEffect(() => {
+      if (typeof window === 'undefined' || floorPhotos.length < 2) return;
+      const nextPhoto = floorPhotos[(photoIndex + 1) % floorPhotos.length];
+      if (nextPhoto?.src) {
+         const img = new Image();
+         img.decoding = 'async';
+         img.src = nextPhoto.src;
+      }
+   }, [floorPhotos, photoIndex]);
 
    const floorHighlight = useMemo(() => {
       const matched = products.find((p) =>
@@ -90,12 +139,13 @@ export function ShowroomSection({ products = [] }) {
 
    const handleSelectFloor = (index) => {
       setFloorIndex(index);
+      setPhotoIndex(0);
       setShowMap(false);
    };
 
-   const stepFloor = (delta) => {
+   const stepPhoto = (delta) => {
       setShowMap(false);
-      setFloorIndex((prev) => (prev + delta + SHOWROOM_FLOORS.length) % SHOWROOM_FLOORS.length);
+      setPhotoIndex((prev) => (prev + delta + floorPhotos.length) % floorPhotos.length);
    };
 
    return (
@@ -188,61 +238,96 @@ export function ShowroomSection({ products = [] }) {
                            type="button"
                            data-on-photo="true"
                            onClick={() => setShowMap(false)}
-                           className="ls-keep-dark ls-keep-white absolute top-3.5 left-3.5 z-10 px-3 py-1.5 bg-[#141414]/88 text-white border border-white/25 text-[11px] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-1.5 hover:bg-[#E53935] hover:border-[#E53935] transition-colors"
+                           className="ls-keep-dark ls-keep-white absolute top-3.5 left-3.5 z-10 px-3 py-1.5 bg-[#141414]/90 text-white border border-white/25 text-[11px] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-1.5 hover:bg-[#E53935] hover:border-[#E53935] transition-colors"
                         >
-                           <Camera size={13} /> Show Photo
+                           <Camera size={13} /> Show Photos
                         </button>
                      </>
                   ) : (
-                     <>
-                        <img
-                           src={currentFloor.image}
-                           alt={currentFloor.alt}
-                           width="1000"
-                           height="750"
-                           loading="lazy"
-                           decoding="async"
-                           className="w-full h-full object-cover"
-                        />
-                        <div
-                           aria-hidden="true"
-                           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/15"
-                        />
+                     <div className="flex flex-col h-full">
+                        <div className="relative flex-1 min-h-[260px] overflow-hidden">
+                           <img
+                              key={currentPhoto.src}
+                              src={currentPhoto.src}
+                              alt={currentPhoto.alt}
+                              width="960"
+                              height="720"
+                              loading="eager"
+                              decoding="async"
+                              className="w-full h-full object-cover transition-opacity duration-300"
+                           />
+                           <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/15"
+                           />
 
-                        {/* Clean Caption & Floor Switch Arrows */}
-                        <div
-                           data-on-photo="true"
-                           className="ls-keep-dark ls-keep-white absolute inset-x-0 bottom-0 p-4 sm:p-6 flex items-end justify-between gap-4"
-                        >
-                           <div className="min-w-0">
-                              <span className="inline-block text-[10px] font-bold uppercase tracking-[0.2em] text-white/75">
-                                 Floor {currentFloor.code} / 02
-                              </span>
-                              <p className="text-base sm:text-xl font-semibold text-white tracking-[-0.015em] truncate mt-0.5">
-                                 {currentFloor.title}
-                              </p>
-                           </div>
+                           {/* Clean Caption & Store Photo Switch Arrows */}
+                           <div
+                              data-on-photo="true"
+                              className="ls-keep-dark ls-keep-white absolute inset-x-0 bottom-0 p-4 sm:p-5 flex items-end justify-between gap-4"
+                           >
+                              <div className="min-w-0">
+                                 <span className="inline-block text-[10px] font-bold uppercase tracking-[0.2em] text-white/80">
+                                    Floor {currentFloor.code} · Photo {photoIndex + 1} / {floorPhotos.length}
+                                 </span>
+                                 <p className="text-base sm:text-xl font-semibold text-white tracking-[-0.015em] truncate mt-0.5">
+                                    {currentFloor.title}
+                                 </p>
+                              </div>
 
-                           <div className="flex items-center gap-1.5 shrink-0">
-                              <button
-                                 type="button"
-                                 onClick={() => stepFloor(-1)}
-                                 aria-label="Previous showroom floor"
-                                 className="w-9 h-9 border border-white/30 bg-black/50 text-white inline-flex items-center justify-center hover:bg-white hover:text-[#141414] transition-colors"
-                              >
-                                 <ChevronLeft size={16} />
-                              </button>
-                              <button
-                                 type="button"
-                                 onClick={() => stepFloor(1)}
-                                 aria-label="Next showroom floor"
-                                 className="w-9 h-9 border border-white/30 bg-black/50 text-white inline-flex items-center justify-center hover:bg-white hover:text-[#141414] transition-colors"
-                              >
-                                 <ChevronRight size={16} />
-                              </button>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                 <button
+                                    type="button"
+                                    onClick={() => stepPhoto(-1)}
+                                    aria-label="Previous store photo"
+                                    className="w-9 h-9 border border-white/30 bg-black/60 text-white inline-flex items-center justify-center hover:bg-white hover:text-[#141414] transition-colors"
+                                 >
+                                    <ChevronLeft size={16} />
+                                 </button>
+                                 <button
+                                    type="button"
+                                    onClick={() => stepPhoto(1)}
+                                    aria-label="Next store photo"
+                                    className="w-9 h-9 border border-white/30 bg-black/60 text-white inline-flex items-center justify-center hover:bg-white hover:text-[#141414] transition-colors"
+                                 >
+                                    <ChevronRight size={16} />
+                                 </button>
+                              </div>
                            </div>
                         </div>
-                     </>
+
+                        {/* Ultra-Fast Thumbnail Strip */}
+                        {floorPhotos.length > 1 && (
+                           <div className="grid grid-cols-5 sm:flex items-center gap-1.5 p-2 bg-[#161616] border-t border-white/10 overflow-x-auto no-scrollbar">
+                              {floorPhotos.map((ph, idx) => {
+                                 const selected = idx === photoIndex;
+                                 return (
+                                    <button
+                                       key={ph.src}
+                                       type="button"
+                                       onClick={() => setPhotoIndex(idx)}
+                                       aria-label={`View ${currentFloor.label} photo ${idx + 1}`}
+                                       aria-pressed={selected}
+                                       className={cn(
+                                          'relative shrink-0 h-12 sm:h-14 w-full sm:w-20 overflow-hidden border transition-all',
+                                          selected ? 'border-[#E53935] ring-1 ring-[#E53935]' : 'border-white/15 opacity-70 hover:opacity-100'
+                                       )}
+                                    >
+                                       <img
+                                          src={ph.thumb}
+                                          alt=""
+                                          width="160"
+                                          height="120"
+                                          loading="lazy"
+                                          decoding="async"
+                                          className="w-full h-full object-cover"
+                                       />
+                                    </button>
+                                 );
+                              })}
+                           </div>
+                        )}
+                     </div>
                   )}
                </div>
 

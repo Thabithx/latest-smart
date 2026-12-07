@@ -404,8 +404,8 @@ export function ProductDetail() {
                            className="group inline-flex items-center gap-2 px-3.5 py-1.5 border border-[#D71920]/45 bg-[#D71920]/10 hover:bg-[#D71920] hover:border-[#D71920] text-white text-[11px] font-bold uppercase tracking-[0.14em] shadow-sm transition-all duration-200 cursor-pointer"
                         >
                            <Ruler size={13} className="text-[#D71920] group-hover:text-white transition-colors" />
-                           <span className="group-hover:text-white">Size Guide</span>
-                           <span className="text-[9px] font-semibold opacity-70 border-l border-current/25 pl-1.5 group-hover:text-white">
+                           <span>Size Guide</span>
+                           <span className="text-[9px] font-semibold opacity-75 border-l border-current/25 pl-1.5">
                               {product.sizeChartData?.unit || 'Fit'}
                            </span>
                         </button>

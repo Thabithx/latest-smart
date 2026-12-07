@@ -90,6 +90,9 @@ export default function Hero3DShowroom({ products = [] }) {
    const stateRef = useRef({
       railX: DEFAULT_INDEX * GARMENT_SPACES,
       targetRailX: DEFAULT_INDEX * GARMENT_SPACES,
+      railDragVel: 0,
+      wheelAccum: 0,
+      wheelCooldownAt: 0,
       activeIdx: DEFAULT_INDEX,
       spinY: 0,
       targetSpinY: 0,
@@ -372,9 +375,11 @@ export default function Hero3DShowroom({ products = [] }) {
 
          if (stateRef.current.dragAxisLocked === 'y') return;
 
-         const sensitivity = mount.clientWidth < 640 ? 0.011 : 0.0085;
+         const sensitivity = mount.clientWidth < 640 ? 0.012 : 0.0095;
+         const deltaRail = -dx * sensitivity;
+         stateRef.current.railDragVel = THREE.MathUtils.lerp(stateRef.current.railDragVel, deltaRail * 55, 0.35);
          const nextTarget = THREE.MathUtils.clamp(
-            stateRef.current.targetRailX - dx * sensitivity,
+            stateRef.current.targetRailX + deltaRail,
             -0.35,
             (garments.length - 1) * GARMENT_SPACES + 0.35
          );
@@ -385,9 +390,11 @@ export default function Hero3DShowroom({ products = [] }) {
          if (!stateRef.current.isDragging) return;
          const wasTap = stateRef.current.dragDistance < 10;
          const finishedDragType = stateRef.current.dragType;
+         const releaseVel = stateRef.current.railDragVel;
          stateRef.current.isDragging = false;
          stateRef.current.dragAxisLocked = null;
          stateRef.current.targetTiltX = 0;
+         stateRef.current.railDragVel = 0;
          setIsDraggingUI(false);
 
          if (wasTap) {
@@ -413,13 +420,30 @@ export default function Hero3DShowroom({ products = [] }) {
          }
 
          if (finishedDragType === 'rail') {
-            const snapped = Math.round(stateRef.current.targetRailX / GARMENT_SPACES);
+            const momentumTarget = stateRef.current.targetRailX + releaseVel * 0.14;
+            const snapped = Math.round(momentumTarget / GARMENT_SPACES);
             selectIndex(THREE.MathUtils.clamp(snapped, 0, garments.length - 1));
+         }
+      };
+
+      const onWheel = (e) => {
+         // Passive listener keeps vertical page scrolling on compositor thread with zero blocking
+         if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 3) return;
+         const st = stateRef.current;
+         const nowMs = performance.now();
+         if (nowMs < st.wheelCooldownAt) return;
+         st.wheelAccum += e.deltaX;
+         if (Math.abs(st.wheelAccum) >= 38) {
+            const dir = st.wheelAccum > 0 ? 1 : -1;
+            st.wheelAccum = 0;
+            st.wheelCooldownAt = nowMs + 220;
+            selectIndex(st.activeIdx + dir);
          }
       };
 
       const dom = renderer.domElement;
       dom.addEventListener('pointerdown', onPointerDown);
+      dom.addEventListener('wheel', onWheel, { passive: true });
       window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', onPointerUp);
       window.addEventListener('pointercancel', onPointerUp);
@@ -444,13 +468,18 @@ export default function Hero3DShowroom({ products = [] }) {
          rafId = requestAnimationFrame(animate);
          if (!stateRef.current.isVisible || document.hidden) return;
 
-         const dt = Math.min(0.05, (now - prevTime) / 1000);
+         const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
          prevTime = now;
          const st = stateRef.current;
 
          const prevRailX = st.railX;
-         const stiffness = st.reducedMotion ? 0.35 : 0.14;
-         st.railX += (st.targetRailX - st.railX) * stiffness;
+         const railAlpha = st.reducedMotion ? 0.5 : 1 - Math.exp(-10.5 * dt);
+         const spinAlpha = st.reducedMotion ? 0.5 : 1 - Math.exp(-12.0 * dt);
+         const tiltAlpha = 1 - Math.exp(-10.0 * dt);
+         const scaleAlpha = 1 - Math.exp(-9.5 * dt);
+         const camAlpha = 1 - Math.exp(-7.5 * dt);
+
+         st.railX += (st.targetRailX - st.railX) * railAlpha;
          const railVelocity = (st.railX - prevRailX) / Math.max(dt, 0.008);
          railGroup.position.x = -st.railX;
 
@@ -460,8 +489,8 @@ export default function Hero3DShowroom({ products = [] }) {
          } else if (!st.isDragging && !st.reducedMotion) {
             st.targetSpinY += dt * 0.105;
          }
-         st.spinY = THREE.MathUtils.lerp(st.spinY, st.targetSpinY, st.reducedMotion ? 0.4 : 0.14);
-         st.tiltX = THREE.MathUtils.lerp(st.tiltX, st.targetTiltX, 0.12);
+         st.spinY = THREE.MathUtils.lerp(st.spinY, st.targetSpinY, spinAlpha);
+         st.tiltX = THREE.MathUtils.lerp(st.tiltX, st.targetTiltX, tiltAlpha);
 
          garments.forEach((g, idx) => {
             const worldX = idx * GARMENT_SPACES - st.railX;
@@ -473,7 +502,7 @@ export default function Hero3DShowroom({ products = [] }) {
             const targetScale = isActive
                ? activeScale
                : THREE.MathUtils.clamp(idleBase - distFromCenter * 0.05, 0.72, isMobileStage ? 0.88 : 0.90);
-            g.group.scale.setScalar(THREE.MathUtils.lerp(g.group.scale.x, targetScale, 0.12));
+            g.group.scale.setScalar(THREE.MathUtils.lerp(g.group.scale.x, targetScale, scaleAlpha));
             g.group.position.z = 0;
 
             if (!st.reducedMotion) {
@@ -490,13 +519,14 @@ export default function Hero3DShowroom({ products = [] }) {
                   g.group.rotation.x = st.tiltX;
                } else {
                   const neighborTurn = Math.sin(now * 0.00045 + idx * 1.2) * 0.14;
-                  g.group.rotation.y = THREE.MathUtils.lerp(g.group.rotation.y, neighborTurn, 0.06);
-                  g.group.rotation.x = THREE.MathUtils.lerp(g.group.rotation.x, 0, 0.1);
+                  const neighborAlpha = 1 - Math.exp(-5.0 * dt);
+                  g.group.rotation.y = THREE.MathUtils.lerp(g.group.rotation.y, neighborTurn, neighborAlpha);
+                  g.group.rotation.x = THREE.MathUtils.lerp(g.group.rotation.x, 0, tiltAlpha);
                }
 
                const instRotVel = (g.group.rotation.y - g.physics.prevRotY) / Math.max(dt, 0.008);
                g.physics.prevRotY = g.group.rotation.y;
-               g.physics.smoothSpinVel = THREE.MathUtils.lerp(g.physics.smoothSpinVel, instRotVel, 0.22);
+               g.physics.smoothSpinVel = THREE.MathUtils.lerp(g.physics.smoothSpinVel, instRotVel, Math.min(1, dt * 14));
                if (g.clothUniform) {
                   const motionEnergy = Math.min(1.0, Math.abs(g.physics.smoothSpinVel) * 0.2 + Math.abs(railVelocity) * 0.25);
                   g.clothUniform.value.set(g.physics.smoothSpinVel, railVelocity, now * 0.001, motionEnergy);
@@ -513,9 +543,9 @@ export default function Hero3DShowroom({ products = [] }) {
             const targetCamX = !st.isDragging ? st.hoverX * 0.14 : 0;
             const targetCamY = camLookY + (!st.isDragging ? st.hoverY * 0.08 : 0);
             const targetCamZ = baseCamZ - (st.isDragging && st.dragType === 'spin' ? 0.16 : 0);
-            camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.06);
-            camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, 0.06);
-            camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.08);
+            camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, camAlpha);
+            camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, camAlpha);
+            camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, camAlpha);
             camera.lookAt(0, camLookY, 0);
          }
 
@@ -532,6 +562,7 @@ export default function Hero3DShowroom({ products = [] }) {
          mountResizeObserver?.disconnect();
          if (onContextLost) dom.removeEventListener('webglcontextlost', onContextLost);
          dom.removeEventListener('pointerdown', onPointerDown);
+         dom.removeEventListener('wheel', onWheel);
          window.removeEventListener('pointermove', onPointerMove);
          window.removeEventListener('pointerup', onPointerUp);
          window.removeEventListener('pointercancel', onPointerUp);

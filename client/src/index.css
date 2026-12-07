@@ -241,6 +241,8 @@
     border-left: 0 !important;
     border-right: 0 !important;
     box-shadow: none !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    backdrop-filter: blur(8px) !important;
   }
 }
 
@@ -257,6 +259,8 @@ html[data-theme="crimson"] .ls-hero-glass {
   border-left: 0 !important;
   border-right: 0 !important;
   box-shadow: none !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
 }
 
 /* Architectural Square Geometry across Storefront */
@@ -340,7 +344,7 @@ html[data-theme="white"] .ls-storefront dialog:not(.luzzio-drawer) {
   background-position: center top !important;
 }
 
-html[data-theme="white"] .ls-storefront [class*="text-white"]:not([data-on-photo="true"]):not([data-on-photo="true"] *):not(.ls-keep-white):not(.ls-keep-white *):not(.btn-brand):not(.btn-brand *):not([class*="bg-[#D71920]"]):not([class*="bg-[#D71920]"] *):not([class*="bg-[#E53935]"]):not([class*="bg-[#E53935]"] *) {
+html[data-theme="white"] .ls-storefront [class*="text-white"]:not([data-on-photo="true"]):not([data-on-photo="true"] *):not(.ls-keep-white):not(.ls-keep-white *):not(.btn-brand):not(.btn-brand *):not(.bg-\[\#D71920\]):not(.bg-\[\#D71920\] *):not(.bg-\[\#E53935\]):not(.bg-\[\#E53935\] *) {
   color: #141414 !important;
 }
 
@@ -390,18 +394,29 @@ html[data-theme="white"] .ls-storefront :is(
 
 html[data-theme="white"] .ls-storefront :is(
   [class*="hover:text-white"]
-):hover:not([data-on-photo="true"]):not(.ls-keep-dark):not(.btn-brand):not([class*="hover:bg-[#141414]"]):not([class*="bg-[#E53935]"]):not([class*="bg-[#D71920]"]) {
+):hover:not([data-on-photo="true"]):not(.ls-keep-dark):not(.btn-brand):not(.hover\:bg-\[\#141414\]):not(.hover\:bg-black):not(.hover\:bg-\[\#E53935\]):not(.hover\:bg-\[\#D71920\]):not(.bg-\[\#E53935\]):not(.bg-\[\#D71920\]) {
   color: #000000 !important;
 }
 
 html[data-theme="white"] .ls-storefront .btn-brand-outline:hover,
-html[data-theme="white"] .ls-storefront [class*="hover:bg-[#141414]"]:hover {
+html[data-theme="white"] .ls-storefront .hover\:bg-\[\#141414\]:hover,
+html[data-theme="white"] .ls-storefront .hover\:bg-black:hover,
+html[data-theme="white"] .ls-storefront .hover\:bg-white:hover:not([data-on-photo="true"]):not(.ls-keep-dark) {
   background-color: #141414 !important;
   color: #ffffff !important;
 }
 
-html[data-theme="white"] .ls-storefront [class*="hover:bg-[#E53935]"]:hover {
-  background-color: #E53935 !important;
+html[data-theme="white"] .ls-storefront .hover\:bg-white:hover:not([data-on-photo="true"]):not(.ls-keep-dark) * {
+  color: #ffffff !important;
+}
+
+html[data-theme="white"] .ls-storefront .hover\:bg-\[\#E53935\]:hover,
+html[data-theme="white"] .ls-storefront .hover\:bg-\[\#D71920\]:hover {
+  background-color: #D71920 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="white"] .ls-storefront :is(.hover\:bg-\[\#E53935\], .hover\:bg-\[\#D71920\]):hover * {
   color: #ffffff !important;
 }
 
@@ -409,6 +424,13 @@ html[data-theme="white"] .ls-storefront .bg-white.text-\[\#1C1C1C\]:not([data-on
 html[data-theme="white"] .ls-storefront .bg-white.text-\[\#141414\]:not([data-on-photo="true"]):not([data-on-photo="true"] *) {
   background-color: #141414 !important;
   border-color: #141414 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="white"] .ls-storefront .bg-white.text-\[\#1C1C1C\]:hover:not([data-on-photo="true"]),
+html[data-theme="white"] .ls-storefront .bg-white.text-\[\#141414\]:hover:not([data-on-photo="true"]) {
+  background-color: #000000 !important;
+  border-color: #000000 !important;
   color: #ffffff !important;
 }
 

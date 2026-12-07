@@ -96,7 +96,7 @@ export function ProductCard({ product }) {
                )}
             </Link>
 
-            {/* Slim 1-Tap Quick Add Size Bar (on image bottom) */}
+            {/* Slim 1-Tap Quick Add Size Bar (high contrast for PC & dark/light themes) */}
             {anyInStock && (
                <div
                   data-on-photo="true"
@@ -104,8 +104,14 @@ export function ProductCard({ product }) {
                      e.preventDefault();
                      e.stopPropagation();
                   }}
+                  style={{
+                     backgroundColor: isWhiteMode ? 'rgba(255, 255, 255, 0.96)' : 'rgba(20, 20, 20, 0.94)'
+                  }}
                   className={cn(
-                     "ls-keep-dark ls-keep-white absolute inset-x-0 bottom-0 z-20 bg-[#141414]/92 backdrop-blur-sm border-t border-white/20 px-2.5 py-2 transition-all duration-200 text-white",
+                     "ls-opaque-surface absolute inset-x-0 bottom-0 z-20 backdrop-blur-md border-t px-2.5 py-2 transition-all duration-200",
+                     isWhiteMode
+                        ? "border-black/15 text-[#141414]"
+                        : "ls-keep-dark ls-keep-white border-white/20 text-white",
                      quickOpen
                         ? "opacity-100 translate-y-0 pointer-events-auto"
                         : "opacity-0 translate-y-2 pointer-events-none lg:group-hover:opacity-100 lg:group-hover:translate-y-0 lg:group-hover:pointer-events-auto lg:group-focus-within:opacity-100 lg:group-focus-within:translate-y-0 lg:group-focus-within:pointer-events-auto"
@@ -119,7 +125,10 @@ export function ProductCard({ product }) {
                            animate={{ opacity: 1, y: 0 }}
                            exit={{ opacity: 0, y: -4 }}
                            transition={{ duration: 0.15 }}
-                           className="h-7 flex items-center justify-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-white"
+                           className={cn(
+                              "h-7 flex items-center justify-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider",
+                              isWhiteMode ? "text-[#141414]" : "text-white"
+                           )}
                         >
                            <Check size={13} className="text-[#E53935]" />
                            Added Size {addedSize}
@@ -128,7 +137,10 @@ export function ProductCard({ product }) {
                         <button
                            type="button"
                            onClick={() => handleOneTapBuy(sizes[0])}
-                           className="w-full h-7 text-[11px] font-semibold uppercase tracking-[0.14em] text-white hover:text-[#E53935] flex items-center justify-center gap-1.5 transition-colors"
+                           className={cn(
+                              "w-full h-7 text-[11px] font-semibold uppercase tracking-[0.14em] flex items-center justify-center gap-1.5 transition-colors",
+                              isWhiteMode ? "text-[#141414] hover:text-[#D71920]" : "text-white hover:text-[#E53935]"
+                           )}
                         >
                            <ShoppingBag size={12} /> Add to Bag
                         </button>
@@ -144,10 +156,14 @@ export function ProductCard({ product }) {
                                        disabled={!available}
                                        onClick={() => handleOneTapBuy(size)}
                                        className={cn(
-                                          "min-w-[28px] h-7 px-1.5 text-[10px] font-semibold uppercase border transition-colors",
+                                          "min-w-[28px] h-7 px-1.5 text-[10px] font-bold uppercase border transition-colors",
                                           available
-                                             ? "border-white/25 text-white hover:bg-white hover:text-[#141414] hover:border-white"
-                                             : "border-white/10 text-white/25 line-through cursor-not-allowed"
+                                             ? isWhiteMode
+                                                ? "border-black/25 bg-white text-[#141414] hover:bg-[#141414] hover:text-white hover:border-[#141414]"
+                                                : "border-white/30 bg-[#1C1C1C] text-white hover:bg-white hover:text-[#141414] hover:border-white"
+                                             : isWhiteMode
+                                                ? "border-black/10 text-black/30 line-through cursor-not-allowed"
+                                                : "border-white/10 text-white/30 line-through cursor-not-allowed"
                                        )}
                                     >
                                        {size}
@@ -160,7 +176,10 @@ export function ProductCard({ product }) {
                                  type="button"
                                  onClick={() => setQuickOpen(false)}
                                  aria-label="Close quick add"
-                                 className="p-1 text-white/60 hover:text-white"
+                                 className={cn(
+                                    "p-1 transition-colors",
+                                    isWhiteMode ? "text-[#141414]/60 hover:text-[#141414]" : "text-white/60 hover:text-white"
+                                 )}
                               >
                                  <X size={13} />
                               </button>
