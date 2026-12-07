@@ -114,6 +114,7 @@ const NAV_GROUPS = [
       label: 'ANALYTICS',
       items: [
          { to: '/admin/analytics', label: 'Overview', icon: BarChart3, module: 'analytics' },
+         { to: '/admin/analytics?tab=pixel', label: 'Meta Pixel & Activity', icon: Activity, module: 'analytics' },
          { to: '/admin/reports', label: 'Reports', icon: FolderKanban, module: 'reports' }
       ]
    },

@@ -3,10 +3,11 @@ import { useSearchParams } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { ProductCard } from '../components/ui/ProductCard';
 import Meta from '../components/ui/Meta';
-import { SlidersHorizontal, Search, X, RefreshCw, ChevronDown } from 'lucide-react';
+import { SlidersHorizontal, Search, X, RefreshCw, ChevronDown, Sparkles } from 'lucide-react';
 import api from '../services/api';
 import { getColorHex } from '../utils/colorSwatch';
 import { cn } from '../utils/cn';
+import * as metaPixel from '../utils/metaPixel';
 
 const canonicalCategoryKey = (val) => {
    const s = String(val || '').trim().toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ');
@@ -107,6 +108,15 @@ export function ProductList() {
 
    useEffect(() => {
       fetchData();
+      const onSwrUpdate = (ev) => {
+         if (ev?.detail?.url === '/products?limit=1000' && Array.isArray(ev?.detail?.data?.data)) {
+            setProducts(ev.detail.data.data);
+         } else if (ev?.detail?.url === '/categories' && Array.isArray(ev?.detail?.data?.data)) {
+            setCategories(ev.detail.data.data);
+         }
+      };
+      window.addEventListener('ls:api-updated', onSwrUpdate);
+      return () => window.removeEventListener('ls:api-updated', onSwrUpdate);
    }, []);
 
    const categoryFilterButtons = useMemo(() => {
@@ -215,6 +225,27 @@ export function ProductList() {
       (colorFilter !== 'all' ? 1 : 0) +
       (sizeFilter !== 'all' ? 1 : 0);
 
+   const affinityProfile = useMemo(() => metaPixel.getAffinityProfile(), []);
+   const recommendedPicks = useMemo(
+      () => metaPixel.rankRecommendedProducts(products, { limit: 4 }),
+      [products]
+   );
+
+   useEffect(() => {
+      if (!loading && activeCategory && activeCategory !== 'all') {
+         metaPixel.viewCategory(activeCategory, sortedProducts.length);
+      }
+   }, [activeCategory, loading, sortedProducts.length]);
+
+   useEffect(() => {
+      const q = localSearch.trim();
+      if (q.length < 2) return;
+      const timer = window.setTimeout(() => {
+         metaPixel.search(q, sortedProducts.length);
+      }, 600);
+      return () => clearTimeout(timer);
+   }, [localSearch, sortedProducts.length]);
+
    const resetFilters = () => {
       setColorFilter('all');
       setSizeFilter('all');
@@ -229,84 +260,85 @@ export function ProductList() {
             description="Browse the Latest Smart showroom collection."
          />
 
-         {/* Header & Search */}
-         <div className="w-full px-3 sm:px-5 pt-4 pb-3 border-b border-white/12 space-y-3">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-               <div className="flex items-baseline gap-3">
-                  <h1 className="text-xl sm:text-2xl font-semibold tracking-tight capitalize text-white">
-                     {activeCategory === 'all' ? 'All Pieces' : activeCategory.replace(/[+-]/g, ' ')}
-                  </h1>
-                  <span className="text-xs text-white/45">
-                     {loading ? 'Loading...' : `${sortedProducts.length} ${sortedProducts.length === 1 ? 'piece' : 'pieces'}`}
-                  </span>
+         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 pt-4 space-y-5">
+            {/* Header, Search & Category Filter Glass Card */}
+            <div className="ls-glass-section rounded-xl px-4 sm:px-6 pt-5 pb-4 space-y-3">
+               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="flex items-baseline gap-3">
+                     <h1 className="text-xl sm:text-2xl font-semibold tracking-tight capitalize text-white">
+                        {activeCategory === 'all' ? 'All Pieces' : activeCategory.replace(/[+-]/g, ' ')}
+                     </h1>
+                     <span className="text-xs text-white/45">
+                        {loading ? 'Loading...' : `${sortedProducts.length} ${sortedProducts.length === 1 ? 'piece' : 'pieces'}`}
+                     </span>
+                  </div>
+
+                  <div className="relative w-full md:w-72">
+                     <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+                     <input
+                        type="search"
+                        aria-label="Filter collection by keyword"
+                        placeholder="Search styles..."
+                        value={localSearch}
+                        onChange={(e) => handleSearchChange(e.target.value)}
+                        className="w-full h-10 md:h-9 bg-[#181818] border border-white/12 pl-9 pr-8 text-base md:text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-white/40 transition-colors"
+                     />
+                     {localSearch && (
+                        <button
+                           type="button"
+                           aria-label="Clear search"
+                           onClick={() => handleSearchChange('')}
+                           className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-white/45 hover:text-white"
+                        >
+                           <X size={14} />
+                        </button>
+                     )}
+                  </div>
                </div>
 
-               <div className="relative w-full md:w-72">
-                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
-                  <input
-                     type="search"
-                     aria-label="Filter collection by keyword"
-                     placeholder="Search styles..."
-                     value={localSearch}
-                     onChange={(e) => handleSearchChange(e.target.value)}
-                     className="w-full h-10 md:h-9 bg-[#181818] border border-white/12 pl-9 pr-8 text-base md:text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-white/40 transition-colors"
-                  />
-                  {localSearch && (
-                     <button
-                        type="button"
-                        aria-label="Clear search"
-                        onClick={() => handleSearchChange('')}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-white/45 hover:text-white"
-                     >
-                        <X size={14} />
-                     </button>
-                  )}
+               {/* Category Filter Buttons */}
+               <div role="group" aria-label="Filter collection by category" className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                     type="button"
+                     onClick={() => setActiveCategory('all')}
+                     aria-pressed={activeCategory === 'all'}
+                     className={cn(
+                        'px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] border whitespace-nowrap transition-colors inline-flex items-center gap-1.5',
+                        activeCategory === 'all'
+                           ? 'bg-[#D71920] border-[#D71920] text-white'
+                           : 'bg-[#181818] border-white/15 text-white/75 hover:border-white/40 hover:text-white'
+                     )}
+                  >
+                     <span>All</span>
+                     <span className="text-[10px] opacity-75 tabular-nums">({products.length})</span>
+                  </button>
+                  {categoryFilterButtons.map((cat) => {
+                     const isActive = canonicalCategoryKey(activeCategory) === cat.key && activeCategory !== 'all';
+                     return (
+                        <button
+                           type="button"
+                           key={cat.key}
+                           onClick={() => setActiveCategory(cat.value)}
+                           aria-pressed={isActive}
+                           className={cn(
+                              'px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] border whitespace-nowrap transition-colors inline-flex items-center gap-1.5',
+                              isActive
+                                 ? 'bg-[#D71920] border-[#D71920] text-white'
+                                 : 'bg-[#181818] border-white/15 text-white/75 hover:border-white/40 hover:text-white'
+                           )}
+                        >
+                           <span>{cat.label}</span>
+                           {cat.count > 0 && (
+                              <span className="text-[10px] opacity-75 tabular-nums">({cat.count})</span>
+                           )}
+                        </button>
+                     );
+                  })}
                </div>
             </div>
 
-            {/* Category Filter Buttons */}
-            <div role="group" aria-label="Filter collection by category" className="flex flex-wrap items-center gap-2 pt-1">
-               <button
-                  type="button"
-                  onClick={() => setActiveCategory('all')}
-                  aria-pressed={activeCategory === 'all'}
-                  className={cn(
-                     'px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] border whitespace-nowrap transition-colors inline-flex items-center gap-1.5',
-                     activeCategory === 'all'
-                        ? 'bg-[#D71920] border-[#D71920] text-white'
-                        : 'bg-[#181818] border-white/15 text-white/75 hover:border-white/40 hover:text-white'
-                  )}
-               >
-                  <span>All</span>
-                  <span className="text-[10px] opacity-75 tabular-nums">({products.length})</span>
-               </button>
-               {categoryFilterButtons.map((cat) => {
-                  const isActive = canonicalCategoryKey(activeCategory) === cat.key && activeCategory !== 'all';
-                  return (
-                     <button
-                        type="button"
-                        key={cat.key}
-                        onClick={() => setActiveCategory(cat.value)}
-                        aria-pressed={isActive}
-                        className={cn(
-                           'px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] border whitespace-nowrap transition-colors inline-flex items-center gap-1.5',
-                           isActive
-                              ? 'bg-[#D71920] border-[#D71920] text-white'
-                              : 'bg-[#181818] border-white/15 text-white/75 hover:border-white/40 hover:text-white'
-                        )}
-                     >
-                        <span>{cat.label}</span>
-                        {cat.count > 0 && (
-                           <span className="text-[10px] opacity-75 tabular-nums">({cat.count})</span>
-                        )}
-                     </button>
-                  );
-               })}
-            </div>
-         </div>
-
-         {/* Sticky Filter & Sort Toolbar */}
-         <div className="sticky top-16 z-40 bg-[#1C1C1C]/95 backdrop-blur-md border-b border-white/12">
+            {/* Sticky Filter & Sort Glass Toolbar */}
+            <div className="sticky top-16 z-40 ls-glass-section rounded-xl overflow-hidden">
             <div className="w-full px-3 sm:px-5 h-11 flex items-center justify-between gap-4">
                <button
                   type="button"
@@ -424,8 +456,32 @@ export function ProductList() {
             </AnimatePresence>
          </div>
 
-         {/* Edge-to-Edge Zero-Gap Product Grid */}
-         <div className="w-full">
+         {/* Personalized Picks Banner when browsing All without active search */}
+         {!loading && activeCategory === 'all' && !localSearch.trim() && affinityProfile.hasSignal && recommendedPicks.length > 0 && (
+            <div className="ls-glass-section rounded-xl overflow-hidden w-full">
+               <div className="px-4 sm:px-5 py-3 border-b border-white/12 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                     <Sparkles size={13} className="text-[#D71920] shrink-0" />
+                     <span className="text-xs font-semibold uppercase tracking-[0.14em] text-white/85">
+                        Picked From Your Activity
+                     </span>
+                  </div>
+                  {affinityProfile.topCategories.length > 0 && (
+                     <span className="text-[11px] text-white/50 capitalize truncate">
+                        {affinityProfile.topCategories.slice(0, 2).join(' · ')}
+                     </span>
+                  )}
+               </div>
+               <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
+                  {recommendedPicks.map((p) => (
+                     <ProductCard key={`shop-rec-${p._id}`} product={p} />
+                  ))}
+               </div>
+            </div>
+         )}
+
+         {/* Glass Product Grid */}
+         <div className="ls-glass-section rounded-xl overflow-hidden w-full">
             {loading ? (
                <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
                   {Array(8).fill(0).map((_, i) => (
@@ -433,7 +489,7 @@ export function ProductList() {
                   ))}
                </div>
             ) : error ? (
-               <div className="p-10 border-b border-white/12 text-center space-y-4">
+               <div className="p-10 text-center space-y-4">
                   <p className="text-sm font-medium text-white">Couldn't load the collection</p>
                   <button type="button" onClick={fetchData} className="btn-brand-outline">
                      <RefreshCw size={14} /> Try Again
@@ -442,7 +498,7 @@ export function ProductList() {
             ) : sortedProducts.length > 0 ? (
                <Motion.div
                   layout
-                  className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 bg-[#1C1C1C] [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0"
+                  className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0"
                >
                   <AnimatePresence mode="popLayout">
                      {sortedProducts.map((product) => (
@@ -460,7 +516,7 @@ export function ProductList() {
                   </AnimatePresence>
                </Motion.div>
             ) : (
-               <div className="p-12 border-b border-white/12 text-center space-y-4">
+               <div className="p-12 text-center space-y-4">
                   <p className="text-base font-medium text-white">No matching pieces found</p>
                   <p className="text-xs text-white/50 max-w-md mx-auto">
                      Try clearing one of your active filters or searching for another style.
@@ -470,6 +526,7 @@ export function ProductList() {
                   </button>
                </div>
             )}
+         </div>
          </div>
       </div>
    );

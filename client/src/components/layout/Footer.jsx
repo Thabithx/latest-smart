@@ -66,7 +66,7 @@ export function Footer() {
          whileInView={{ opacity: 1, y: 0 }}
          viewport={{ once: true, amount: 0.08 }}
          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-         className="ls-glass-section mt-6 sm:mt-10 text-white border-t border-white/15"
+         className="ls-glass-section mt-6 sm:mt-10 text-white border-t border-white/15 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-0"
       >
          <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-5">

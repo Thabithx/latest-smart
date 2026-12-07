@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ChevronDown, RefreshCw, MessageSquareQuote, Quote, Star } from 'lucide-react';
+import { ArrowRight, ChevronDown, RefreshCw, MessageSquareQuote, Quote, Star, Sparkles } from 'lucide-react';
 import Meta from '../components/ui/Meta';
 import { ProductCard } from '../components/ui/ProductCard';
 import { ShowroomSection } from '../components/ShowroomSection';
@@ -10,6 +10,7 @@ import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { HeroFallbackShowroom } from '../components/hero/HeroFallbackShowroom';
 import api from '../services/api';
 import { cn } from '../utils/cn';
+import * as metaPixel from '../utils/metaPixel';
 
 const Hero3DShowroom = lazy(() => import('../components/hero/Hero3DShowroom'));
 
@@ -77,10 +78,12 @@ const DEFAULT_TESTIMONIALS = [
 
 function HeroSkeleton() {
    return (
-      <div className="w-full min-h-[70dvh] sm:min-h-[60dvh] md:min-h-[74dvh] ls-wave-bg flex flex-col items-center justify-center px-3 sm:px-6 border-b">
-         <p className="font-black uppercase tracking-tighter opacity-15 text-[clamp(3.0rem,16vw,4.9rem)] sm:text-[clamp(3.8rem,12vw,9.8rem)] max-w-[8.2ch] sm:max-w-[10.5ch] text-center leading-[0.82]">
-            Make it yours.
-         </p>
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 pt-3 sm:pt-4">
+         <div className="ls-glass-section rounded-xl w-full min-h-[68dvh] sm:min-h-[60dvh] md:min-h-[74dvh] flex flex-col items-center justify-center px-3 sm:px-6">
+            <p className="font-black uppercase tracking-tighter opacity-15 text-[clamp(3.85rem,20.5vw,5.75rem)] sm:text-[clamp(3.8rem,12vw,9.8rem)] max-w-[7.4ch] sm:max-w-[10.5ch] text-center leading-[0.82]">
+               Make it yours<span className="text-[#E53935]">.</span>
+            </p>
+         </div>
       </div>
    );
 }
@@ -109,7 +112,20 @@ export function Home() {
 
    useEffect(() => {
       loadStorefront();
+      const onSwrUpdate = (ev) => {
+         if (ev?.detail?.url === '/products?limit=1000' && Array.isArray(ev?.detail?.data?.data)) {
+            setAllProducts(ev.detail.data.data);
+         }
+      };
+      window.addEventListener('ls:api-updated', onSwrUpdate);
+      return () => window.removeEventListener('ls:api-updated', onSwrUpdate);
    }, []);
+
+   const affinityProfile = useMemo(() => metaPixel.getAffinityProfile(), []);
+   const recommendedProducts = useMemo(
+      () => metaPixel.rankRecommendedProducts(allProducts, { limit: 4 }),
+      [allProducts]
+   );
 
    const showroomProducts = useMemo(() => {
       const filtered = allProducts.filter((product) => {
@@ -175,7 +191,7 @@ export function Home() {
          </ErrorBoundary>
 
          {/* GLASS-SEPARATED STOREFRONT SECTIONS */}
-         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 py-6 sm:py-10 space-y-8 sm:space-y-12">
+         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 pt-6 pb-12 sm:py-10 space-y-8 sm:space-y-12">
             {/* 2. LATEST COLLECTION GRID */}
             <Motion.section
                initial={{ opacity: 0, y: 16 }}
@@ -294,6 +310,40 @@ export function Home() {
                </div>
             )}
             </Motion.section>
+
+            {/* 2B. PERSONALIZED RECOMMENDATIONS POWERED BY BROWSING & PIXEL ACTIVITY */}
+            {!loading && recommendedProducts.length > 0 && (
+               <section className="ls-glass-section rounded-2xl overflow-hidden">
+                  <MotionReveal>
+                     <div className="px-4 sm:px-6 py-3.5 border-b border-white/12 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                           <Sparkles size={14} className="text-[#D71920] shrink-0" />
+                           <div>
+                              <h2 className="text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-white/90">
+                                 {affinityProfile.hasSignal ? 'Recommended For You' : 'Trending In Store'}
+                              </h2>
+                              {affinityProfile.hasSignal && affinityProfile.topCategories.length > 0 && (
+                                 <p className="text-[11px] text-white/55 capitalize mt-0.5">
+                                    Matched to your interest in {affinityProfile.topCategories.slice(0, 2).join(' & ')}
+                                 </p>
+                              )}
+                           </div>
+                        </div>
+                        <Link
+                           to="/products"
+                           className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/65 hover:text-white inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                        >
+                           Explore <ArrowRight size={12} />
+                        </Link>
+                     </div>
+                     <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
+                        {recommendedProducts.map((product) => (
+                           <ProductCard key={`rec-${product._id}`} product={product} />
+                        ))}
+                     </div>
+                  </MotionReveal>
+               </section>
+            )}
 
             {/* 3. PHYSICAL STORE WALKTHROUGH */}
             <MotionReveal>

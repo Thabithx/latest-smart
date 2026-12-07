@@ -1,0 +1,79 @@
+const CACHE_NAME = 'ls-store-static-v1';
+
+// Skip dynamic API calls, tracking scripts, non-GET requests, and cross-origin assets
+function isStaticAsset(url) {
+  if (url.origin !== self.location.origin) return false;
+  const p = url.pathname;
+  return (
+    p.startsWith('/assets/') ||
+    p.startsWith('/models/') ||
+    p.startsWith('/draco/') ||
+    p.startsWith('/images/') ||
+    p.endsWith('.png') ||
+    p.endsWith('.webp') ||
+    p.endsWith('.svg') ||
+    p.endsWith('.woff2')
+  );
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.pathname.startsWith('/api/')) return;
+
+  if (!isStaticAsset(url)) return;
+
+  // Immutable hashed assets, 3D GLBs, and Draco WASM: Cache-First (instant 0ms repeat load)
+  const isImmutable =
+    url.pathname.startsWith('/assets/') ||
+    url.pathname.startsWith('/models/') ||
+    url.pathname.startsWith('/draco/');
+
+  if (isImmutable) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(request).then((cached) => {
+          if (cached) return cached;
+          return fetch(request).then((networkRes) => {
+            if (networkRes && networkRes.ok && networkRes.status === 200) {
+              cache.put(request, networkRes.clone()).catch(() => {});
+            }
+            return networkRes;
+          });
+        })
+      )
+    );
+    return;
+  }
+
+  // Other static images/icons: Stale-While-Revalidate
+  event.respondWith(
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(request).then((cached) => {
+        const networkFetch = fetch(request)
+          .then((networkRes) => {
+            if (networkRes && networkRes.ok && networkRes.status === 200) {
+              cache.put(request, networkRes.clone()).catch(() => {});
+            }
+            return networkRes;
+          })
+          .catch(() => cached);
+        return cached || networkFetch;
+      })
+    )
+  );
+});

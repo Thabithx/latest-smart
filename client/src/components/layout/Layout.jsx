@@ -10,7 +10,7 @@ export function Layout({ children }) {
             Skip to main content
          </a>
          <Navbar />
-         <main id="main-content" className="flex-grow pb-16 md:pb-0">
+         <main id="main-content" className="flex-grow pb-4 md:pb-0">
             {children}
          </main>
          <Footer />

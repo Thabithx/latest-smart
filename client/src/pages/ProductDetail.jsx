@@ -101,9 +101,24 @@ export function ProductDetail() {
 
             metaPixel.viewContent(prodData);
 
-            const allRes = await api.get('/products?limit=100');
+            const allRes = await api.get('/products?limit=1000');
             const allProds = allRes.data.data || [];
-            setRecommendedProducts(allProds.filter((p) => p._id !== id).slice(0, 4));
+            const catHint = prodData.category?.name || prodData.productType || '';
+            const rankedLocal = metaPixel.rankRecommendedProducts(allProds, {
+               excludeIds: [id],
+               categoryHint: catHint,
+               limit: 4
+            });
+            setRecommendedProducts(rankedLocal);
+
+            api.get(`/analytics/recommendations?visitorId=${encodeURIComponent(metaPixel.getVisitorId())}&excludeId=${encodeURIComponent(id)}&categories=${encodeURIComponent(catHint)}&limit=4`)
+               .then((recRes) => {
+                  const serverRecs = recRes.data?.data;
+                  if (Array.isArray(serverRecs) && serverRecs.length > 0) {
+                     setRecommendedProducts(serverRecs);
+                  }
+               })
+               .catch(() => {});
          } catch (err) {
             console.error('Error fetching product:', err);
          } finally {
@@ -205,16 +220,17 @@ export function ProductDetail() {
             }}
          />
 
-         <div className="px-3 sm:px-5 pt-5 pb-4">
-            <Link to="/products" className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/55 hover:text-white transition-colors">
-               <ArrowLeft size={14} /> Back to Shop
-            </Link>
-         </div>
+         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 pt-4 space-y-6">
+            <div>
+               <Link to="/products" className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/60 hover:text-white transition-colors">
+                  <ArrowLeft size={14} /> Back to Shop
+               </Link>
+            </div>
 
-         <div className="max-w-7xl mx-auto px-3 sm:px-5 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+            <div className="ls-glass-section rounded-xl p-3 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
             {/* LEFT: GALLERY */}
             <div className="lg:col-span-7 space-y-3">
-               <div className="relative -mx-3 sm:mx-0 lg:mx-0 bg-[#161616] border-y sm:border border-white/12 overflow-hidden">
+               <div className="relative bg-[#161616] border border-white/12 overflow-hidden rounded-lg">
                   <div
                      ref={scrollContainerRef}
                      onScroll={handleScroll}
@@ -516,7 +532,7 @@ export function ProductDetail() {
          </div>
 
          {/* Reviews */}
-         <section className="max-w-7xl mx-auto px-3 sm:px-5 py-16 mt-12 border-t border-white/15">
+         <section className="ls-glass-section rounded-xl p-5 sm:p-8 lg:p-10">
             <Reviews
                productId={product._id}
                reviews={product.reviews || []}
@@ -541,8 +557,8 @@ export function ProductDetail() {
 
          {/* Related Showroom Pieces */}
          {recommendedProducts.length > 0 && (
-            <section className="w-full border-t border-white/12">
-               <div className="px-3 sm:px-5 py-3 border-b border-white/12">
+            <section className="ls-glass-section rounded-xl overflow-hidden">
+               <div className="px-4 sm:px-6 py-3.5 border-b border-white/12">
                   <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">Complete the Look</h2>
                </div>
                <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
@@ -552,6 +568,7 @@ export function ProductDetail() {
                </div>
             </section>
          )}
+         </div>
 
          {/* Sticky Mobile Buy CTA Bar */}
          <div className="lg:hidden fixed bottom-0 inset-x-0 z-[85] bg-[#161616]/95 backdrop-blur-md border-t border-white/15 px-4 py-3 flex items-center justify-between gap-2.5">

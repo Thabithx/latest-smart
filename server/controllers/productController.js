@@ -44,6 +44,10 @@ exports.getProducts = async (req, res) => {
       // 1. Optimized Fast-Path for global fetching (Home/ProductList defaults)
       const isSimpleFetch = Object.keys(req.query).length === 0 || (req.query.limit === '1000' && Object.keys(req.query).length === 1);
 
+      if (isSimpleFetch) {
+         res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+      }
+
       if (isSimpleFetch && cache.products && (Date.now() - cache.lastFetch < cache.ttl)) {
          return res.status(200).json({
             success: true,
@@ -102,8 +106,8 @@ exports.getProducts = async (req, res) => {
 
       query = query.skip(startIndex).limit(limit);
 
-      // Executing query
-      const products = await query;
+      // Executing query with lean() for faster serialization & lower memory
+      const products = await query.lean();
 
       // Update cache if it was a simple fetch
       if (isSimpleFetch) {
@@ -127,6 +131,7 @@ exports.getProducts = async (req, res) => {
 // @access  Public
 exports.getProduct = async (req, res) => {
    try {
+      res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
       if (isDevStore()) {
          const product = devStore.getProduct(req.params.id);
          if (!product) {
@@ -135,7 +140,7 @@ exports.getProduct = async (req, res) => {
          return res.status(200).json({ success: true, data: product });
       }
 
-      const product = await Product.findById(req.params.id).populate('categories').populate('category');
+      const product = await Product.findById(req.params.id).populate('categories').populate('category').lean();
 
       if (!product) {
          return res.status(404).json({ success: false, message: 'Product not found' });

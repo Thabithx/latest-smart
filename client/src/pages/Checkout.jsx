@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Input } from '../components/ui/Input';
 import { SRI_LANKA_LOCATIONS } from '../constants/sl-locations';
@@ -11,6 +11,7 @@ import { cn } from '../utils/cn';
 import { KokoWidget } from '../components/ui/KokoWidget';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { getProductFallbackImage } from '../utils/colorSwatch';
+import * as metaPixel from '../utils/metaPixel';
 
 function launchPayHereSdk(params, { onCompleted, onDismissed, onError }) {
    const ph = window.payhere;
@@ -112,12 +113,18 @@ export function Checkout() {
          .catch(() => {});
    }, []);
 
-   const validCart = cart.filter((item) => item && item.product);
+   const validCart = useMemo(() => cart.filter((item) => item && item.product), [cart]);
 
-   const subtotal = validCart.reduce((acc, item) => {
+   const subtotal = useMemo(() => validCart.reduce((acc, item) => {
       const price = item.product.salePrice > 0 ? item.product.salePrice : item.product.price;
       return acc + price * item.quantity;
-   }, 0);
+   }, 0), [validCart]);
+
+   useEffect(() => {
+      if (validCart.length > 0) {
+         metaPixel.initiateCheckout(validCart, subtotal);
+      }
+   }, [validCart, subtotal]);
 
    const matchedRule = shippingRules.find((r) =>
       formData.city && String(r.zone || '').toLowerCase().includes(String(formData.city).toLowerCase())
@@ -183,6 +190,7 @@ export function Checkout() {
 
       setLoading(true);
       try {
+         metaPixel.addPaymentInfo(validCart, totalPrice, paymentMethod);
          const orderItems = validCart.map((item) => ({
             name: item.product.name,
             qty: item.quantity,

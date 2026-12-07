@@ -6,14 +6,19 @@ if (baseUrl && !baseUrl.endsWith('/api')) {
 }
 
 const api = axios.create({
-   baseURL: baseUrl
+   baseURL: baseUrl,
+   timeout: 15000
 });
 
-// Lightweight session read cache & in-flight deduplication so storefront route changes feel instant
+// Persistent Stale-While-Revalidate + in-memory cache so slow networks render catalog instantly
 const CACHEABLE_PREFIXES = ['/products', '/categories', '/settings', '/faqs'];
 const READ_CACHE_TTL_MS = 90 * 1000;
+const PERSIST_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const SWR_STORAGE_PREFIX = 'ls_swr_v2:';
+
 const responseCache = new Map();
 const inflightReads = new Map();
+const inflightBackground = new Map();
 
 function getCacheKey(url = '', config = {}) {
    const qs = config.params ? new URLSearchParams(config.params).toString() : '';
@@ -22,14 +27,84 @@ function getCacheKey(url = '', config = {}) {
 
 function isCacheablePublicRead(url = '', config = {}) {
    if (config.headers?.['x-no-cache']) return false;
+   if (url.includes('/recommendations')) return false;
    return CACHEABLE_PREFIXES.some((prefix) => url.startsWith(prefix));
+}
+
+function readPersistentCache(key) {
+   try {
+      const raw = localStorage.getItem(SWR_STORAGE_PREFIX + key);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed.ts !== 'number' || !parsed.data) return null;
+      if (Date.now() - parsed.ts > PERSIST_MAX_AGE_MS) {
+         localStorage.removeItem(SWR_STORAGE_PREFIX + key);
+         return null;
+      }
+      return parsed;
+   } catch {
+      return null;
+   }
+}
+
+function writePersistentCache(key, data) {
+   try {
+      const serialized = JSON.stringify({ ts: Date.now(), data });
+      if (serialized.length > 900_000) return;
+      localStorage.setItem(SWR_STORAGE_PREFIX + key, serialized);
+   } catch {
+      try {
+         Object.keys(localStorage)
+            .filter((k) => k.startsWith(SWR_STORAGE_PREFIX))
+            .forEach((k) => localStorage.removeItem(k));
+      } catch {
+         // Ignore quota / Safari private browsing errors
+      }
+   }
 }
 
 export function clearApiCache() {
    responseCache.clear();
+   try {
+      Object.keys(localStorage)
+         .filter((k) => k.startsWith(SWR_STORAGE_PREFIX))
+         .forEach((k) => localStorage.removeItem(k));
+   } catch {
+      // Ignore storage access errors
+   }
 }
 
 const rawGet = api.get.bind(api);
+
+async function fetchWithRetry(url, config = {}) {
+   try {
+      return await rawGet(url, config);
+   } catch (err) {
+      const isTransient = !err.response || err.code === 'ECONNABORTED';
+      if (!isTransient || config._retried) throw err;
+      await new Promise((r) => setTimeout(r, 700));
+      return rawGet(url, { ...config, _retried: true });
+   }
+}
+
+function revalidateInBackground(key, url, config) {
+   if (inflightBackground.has(key)) return;
+   const p = rawGet(url, config)
+      .then((res) => {
+         responseCache.set(key, { ts: Date.now(), response: res });
+         writePersistentCache(key, res.data);
+         if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('ls:api-updated', { detail: { key, url, data: res.data } }));
+         }
+         return res;
+      })
+      .catch(() => null)
+      .finally(() => {
+         inflightBackground.delete(key);
+      });
+   inflightBackground.set(key, p);
+}
+
 api.get = (url, config = {}) => {
    if (!isCacheablePublicRead(url, config)) {
       return rawGet(url, config);
@@ -41,13 +116,25 @@ api.get = (url, config = {}) => {
       return Promise.resolve({ ...cached.response, cached: true });
    }
 
+   // Serve persistent warm cache immediately (<2ms) and silently refresh in background
+   const persisted = readPersistentCache(key);
+   if (persisted) {
+      const warmRes = { status: 200, data: persisted.data, headers: {}, config, cached: true, stale: true };
+      responseCache.set(key, { ts: persisted.ts, response: warmRes });
+      if (Date.now() - persisted.ts >= READ_CACHE_TTL_MS) {
+         revalidateInBackground(key, url, config);
+      }
+      return Promise.resolve(warmRes);
+   }
+
    if (inflightReads.has(key)) {
       return inflightReads.get(key);
    }
 
-   const reqPromise = rawGet(url, config)
+   const reqPromise = fetchWithRetry(url, config)
       .then((res) => {
          responseCache.set(key, { ts: Date.now(), response: res });
+         writePersistentCache(key, res.data);
          return res;
       })
       .finally(() => {

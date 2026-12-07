@@ -77,21 +77,43 @@ function PixelTracker() {
 
   React.useEffect(() => {
     metaPixel.init(user);
+    api.get('/settings')
+      .then((res) => {
+        const cfgPixel = res.data?.data?.metaPixelId;
+        if (cfgPixel) {
+          metaPixel.configurePixelId(cfgPixel);
+          metaPixel.init(user, cfgPixel);
+        }
+      })
+      .catch(() => {});
   }, [user]);
 
   React.useEffect(() => {
-    metaPixel.pageview();
+    const fullPath = `${location.pathname}${location.search || ''}`;
+    metaPixel.pageview(fullPath);
 
-    // Log visit to internal analytics
-    const logInternalVisit = async () => {
-      try {
-        await api.post('/analytics/log-visit', { path: location.pathname });
-      } catch {
-        // Fail silently
-      }
-    };
-    logInternalVisit();
+    // Log visit to internal analytics (ignore admin)
+    if (!location.pathname.startsWith('/admin')) {
+      api.post('/analytics/log-visit', { path: location.pathname }).catch(() => {});
+    }
   }, [location]);
+
+  // Idle-prefetch main shop routes & chunks on fast connections (respect Data Saver / 2G)
+  React.useEffect(() => {
+    const conn = typeof navigator !== 'undefined' ? (navigator.connection || navigator.mozConnection || navigator.webkitConnection) : null;
+    if (conn?.saveData || conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g') return;
+    const warm = () => {
+      import('./pages/ProductList').catch(() => {});
+      import('./pages/ProductDetail').catch(() => {});
+    };
+    const timer = window.requestIdleCallback
+      ? window.requestIdleCallback(warm, { timeout: 2500 })
+      : window.setTimeout(warm, 1400);
+    return () => {
+      if (window.cancelIdleCallback && typeof timer === 'number') window.cancelIdleCallback(timer);
+      else clearTimeout(timer);
+    };
+  }, []);
 
   return null;
 }

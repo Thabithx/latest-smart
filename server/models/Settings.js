@@ -131,6 +131,22 @@ const settingsSchema = new mongoose.Schema({
    siteMaintenance: {
       type: Boolean,
       default: false
+   },
+   metaPixelId: {
+      type: String,
+      default: '1388521279443283'
+   },
+   ga4MeasurementId: {
+      type: String,
+      default: ''
+   },
+   metaCapiEnabled: {
+      type: Boolean,
+      default: true
+   },
+   metaCapiTestEventCode: {
+      type: String,
+      default: ''
    }
 }, { timestamps: true });
 

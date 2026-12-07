@@ -152,6 +152,7 @@ export default function Hero3DShowroom({ products = [] }) {
       let envRenderTarget = null;
       let rafId = 0;
       let observer = null;
+      let mountResizeObserver = null;
       let onContextLost = null;
       let cancelled = false;
       let prefetchTimer = 0;
@@ -164,7 +165,10 @@ export default function Hero3DShowroom({ products = [] }) {
             powerPreference: 'high-performance'
          });
          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-         renderer.setSize(mount.clientWidth || window.innerWidth || 390, mount.clientHeight || 320);
+         renderer.setSize(mount.clientWidth || window.innerWidth || 390, mount.clientHeight || 320, false);
+         renderer.domElement.style.width = '100%';
+         renderer.domElement.style.height = '100%';
+         renderer.domElement.style.display = 'block';
          renderer.toneMapping = THREE.ACESFilmicToneMapping;
          renderer.toneMappingExposure = 0.86;
          renderer.shadowMap.enabled = false;
@@ -203,6 +207,7 @@ export default function Hero3DShowroom({ products = [] }) {
       const updateCameraForViewport = () => {
          const w = mount.clientWidth || window.innerWidth;
          const h = mount.clientHeight || window.innerHeight;
+         if (w <= 0 || h <= 0) return;
          isMobileStage = w < 640;
          camera.fov = isMobileStage ? 39 : 36;
          camera.aspect = w / Math.max(1, h);
@@ -210,7 +215,7 @@ export default function Hero3DShowroom({ products = [] }) {
          camLookY = isMobileStage ? 0.34 : 0.44;
          camera.position.set(0, camLookY, baseCamZ);
          camera.updateProjectionMatrix();
-         renderer.setSize(w, h);
+         renderer.setSize(w, h, false);
       };
       updateCameraForViewport();
 
@@ -428,6 +433,11 @@ export default function Hero3DShowroom({ products = [] }) {
       );
       observer.observe(container);
 
+      if (typeof ResizeObserver !== 'undefined') {
+         mountResizeObserver = new ResizeObserver(() => updateCameraForViewport());
+         mountResizeObserver.observe(mount);
+      }
+
       let prevTime = performance.now();
 
       const animate = (now) => {
@@ -519,6 +529,7 @@ export default function Hero3DShowroom({ products = [] }) {
          clearTimeout(prefetchTimer);
          cancelAnimationFrame(rafId);
          observer?.disconnect();
+         mountResizeObserver?.disconnect();
          if (onContextLost) dom.removeEventListener('webglcontextlost', onContextLost);
          dom.removeEventListener('pointerdown', onPointerDown);
          window.removeEventListener('pointermove', onPointerMove);
@@ -549,17 +560,18 @@ export default function Hero3DShowroom({ products = [] }) {
    const activeItem = showroomCatalog[activeIndex] || showroomCatalog[DEFAULT_INDEX];
 
    return (
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 pt-3 sm:pt-4">
       <section
          ref={containerRef}
          aria-label="Interactive 3D Clothing Showroom"
-         className="relative w-full min-h-[70dvh] sm:min-h-[60dvh] md:min-h-[74dvh] bg-transparent overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
+         className="ls-glass-section rounded-xl relative w-full min-h-[68dvh] sm:min-h-[60dvh] md:min-h-[74dvh] overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
       >
          <div
             aria-hidden="true"
             className="absolute inset-0 pointer-events-none"
             style={{
                background: isWhiteMode
-                  ? 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 68%), linear-gradient(to bottom, transparent 82%, rgba(255,255,255,0.45) 100%)'
+                  ? 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0) 68%), linear-gradient(to bottom, transparent 82%, rgba(255,255,255,0.40) 100%)'
                   : 'radial-gradient(circle at 50% 42%, rgba(75,2,4,0.22) 0%, rgba(78,0,2,0) 68%), linear-gradient(to bottom, transparent 82%, rgba(48,0,2,0.34) 100%)'
             }}
          />
@@ -572,7 +584,7 @@ export default function Hero3DShowroom({ products = [] }) {
             >
                <h1
                   className={cn(
-                     'font-black tracking-tighter leading-[0.82] uppercase text-[clamp(3.0rem,16vw,4.9rem)] sm:text-[clamp(3.8rem,12vw,9.8rem)] max-w-[8.2ch] sm:max-w-[10.5ch]',
+                     'font-black tracking-tighter leading-[0.82] uppercase text-[clamp(3.85rem,20.5vw,5.75rem)] sm:text-[clamp(3.8rem,12vw,9.8rem)] max-w-[7.4ch] sm:max-w-[10.5ch]',
                      isWhiteMode ? 'text-[#141414]/[0.08]' : 'text-white/[0.16]'
                   )}
                >
@@ -703,5 +715,6 @@ export default function Hero3DShowroom({ products = [] }) {
             </Motion.div>
          )}
       </section>
+      </div>
    );
 }

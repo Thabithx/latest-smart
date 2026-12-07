@@ -1,14 +1,29 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, Truck } from 'lucide-react';
+import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, Truck, Sparkles } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import { toThumbnailImageSrc } from '../utils/imageOptimizer';
+import api from '../services/api';
+import * as metaPixel from '../utils/metaPixel';
 
 export function CartDrawer() {
-   const { cart, isCartOpen, closeCart, updateQuantity, removeFromCart } = useCart();
+   const { cart, isCartOpen, closeCart, updateQuantity, removeFromCart, addToCart } = useCart();
+   const [catalog, setCatalog] = useState([]);
    const dialogRef = useRef(null);
    const navigate = useNavigate();
+
+   useEffect(() => {
+      if (!isCartOpen || catalog.length > 0) return;
+      api.get('/products?limit=1000')
+         .then((res) => setCatalog(res.data?.data || []))
+         .catch(() => {});
+   }, [isCartOpen, catalog.length]);
+
+   const upsellItems = useMemo(
+      () => metaPixel.rankRecommendedProducts(catalog, { cartItems: cart, limit: 2 }),
+      [catalog, cart]
+   );
 
    const validItems = cart.filter((item) => item && item.product);
    const itemCount = validItems.reduce((acc, item) => acc + item.quantity, 0);
@@ -213,6 +228,43 @@ export function CartDrawer() {
                   );
                })
             )}
+
+            {validItems.length > 0 && upsellItems.length > 0 && (
+               <div className="pt-3 border-t border-white/10 space-y-2.5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/55 flex items-center gap-1.5">
+                     <Sparkles size={11} className="text-[#D71920]" /> Complete Your Look
+                  </p>
+                  <div className="space-y-2">
+                     {upsellItems.map((up) => {
+                        const upPrice = up.salePrice > 0 ? up.salePrice : up.price || 0;
+                        const upSize = up.sizes?.find((s) => {
+                           const v = up.variants?.find((item) => item.size === s);
+                           return v ? v.stock > 0 : true;
+                        }) || up.sizes?.[0] || 'One Size';
+                        return (
+                           <div key={`up-${up._id}`} className="flex items-center gap-2.5 p-2 bg-[#1C1C1C] border border-white/10">
+                              <Link to={`/products/${up._id}`} onClick={closeCart} className="w-11 aspect-[3/4] shrink-0 overflow-hidden bg-[#141414]">
+                                 <img src={toThumbnailImageSrc(up.images?.[0] || getProductFallbackImage(up))} alt={up.name} className="w-full h-full object-cover" />
+                              </Link>
+                              <div className="flex-1 min-w-0">
+                                 <Link to={`/products/${up._id}`} onClick={closeCart} className="text-xs font-semibold text-white truncate block hover:text-[#D71920]">
+                                    {up.name}
+                                 </Link>
+                                 <p className="text-[11px] text-white/60 tabular-nums">LKR {upPrice.toLocaleString()}</p>
+                              </div>
+                              <button
+                                 type="button"
+                                 onClick={() => addToCart(up, 1, upSize, up.colors?.[0] || 'Charcoal')}
+                                 className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-white/10 hover:bg-[#D71920] text-white transition-colors shrink-0"
+                              >
+                                 + Add
+                              </button>
+                           </div>
+                        );
+                     })}
+                  </div>
+               </div>
+            )}
          </div>
 
          {/* Footer */}
@@ -245,7 +297,10 @@ export function CartDrawer() {
                   </button>
                   <button
                      type="button"
-                     onClick={() => goTo('/checkout')}
+                     onClick={() => {
+                        metaPixel.initiateCheckout(validItems, subtotal);
+                        goTo('/checkout');
+                     }}
                      className="btn-brand py-3 text-[11px]"
                   >
                      Checkout <ArrowRight size={14} />

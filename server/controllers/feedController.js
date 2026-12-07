@@ -1,6 +1,7 @@
 const Product = require('../models/Product');
+const { isDevStore } = require('../config/database');
+const devStore = require('../devStore');
 
-// Helper to escape XML special characters
 const escapeXml = (unsafe) => {
    if (!unsafe) return '';
    return unsafe.toString()
@@ -11,62 +12,55 @@ const escapeXml = (unsafe) => {
       .replace(/'/g, '&apos;');
 };
 
-// Start of XML Feed
-const FEED_HEADER = `<?xml version="1.0"?>
-<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">
-<channel>
-<title>Luzzio Product Feed</title>
-<link>${process.env.CLIENT_URL || 'https://luzziopremium.com'}</link>
-<description>Premium Lifestyle Products</description>
-`;
-
-const FEED_FOOTER = `
-</channel>
-</rss>`;
-
 exports.getFacebookFeed = async (req, res) => {
    try {
-      // Fetch all products
-      const products = await Product.find({}).sort({ createdAt: -1 });
-
-      let itemsXml = '';
-      const baseUrl = process.env.CLIENT_URL || 'https://luzziopremium.com';
-
-      // Ensure no trailing slash for clean concatenation
+      const baseUrl = process.env.CLIENT_URL || 'https://latest-smart-store.01frost2222.workers.dev';
       const cleanBaseUrl = baseUrl.replace(/\/$/, '');
 
+      let products = [];
+      if (isDevStore()) {
+         products = devStore.getProducts({ status: 'active' });
+      } else {
+         products = await Product.find({ status: { $nin: ['draft', 'archived'] } })
+            .populate('category', 'name')
+            .sort({ createdAt: -1 })
+            .lean();
+      }
+
+      const feedHeader = `<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">
+<channel>
+<title>Latest Smart Product Catalog</title>
+<link>${escapeXml(cleanBaseUrl)}</link>
+<description>Latest Smart — Make it yours. Contemporary menswear in Sri Lanka.</description>
+`;
+
+      let itemsXml = '';
       for (const product of products) {
-         // SKIP invalid products
-         if (!product.stock && product.stock !== 0) continue; // Must have stock defined (even if 0)
+         if (product.stock === undefined && product.stock !== 0) continue;
          if (!product.price) continue;
          if (!product.images || product.images.length === 0) continue;
 
-         // Required Fields
-         const id = product._id.toString();
+         const id = String(product._id);
          const title = escapeXml(product.name);
          const description = escapeXml(product.description || product.name);
-
-         // Generate Product URL - Match site structure: /products/:id
          const link = `${cleanBaseUrl}/products/${id}`;
 
-         // Image needs HTTPS
          let imageLink = product.images[0];
          if (imageLink && !imageLink.startsWith('http')) {
-            // Handle relative paths if any (though usually Cloudinary links are full URLs)
             imageLink = `${cleanBaseUrl}${imageLink.startsWith('/') ? '' : '/'}${imageLink}`;
          }
          imageLink = escapeXml(imageLink);
 
-         // Price with currency
-         const price = `${product.price.toFixed(2)} LKR`;
+         const price = `${Number(product.price).toFixed(2)} LKR`;
+         const hasSale = product.salePrice > 0 && product.salePrice < product.price;
+         const saleXml = hasSale ? `\n<g:sale_price>${Number(product.salePrice).toFixed(2)} LKR</g:sale_price>` : '';
+         const totalStock = Array.isArray(product.variants) && product.variants.length > 0
+            ? product.variants.reduce((acc, v) => acc + Math.max(0, Number(v.stock || 0)), 0)
+            : Number(product.stock || 0);
+         const availability = totalStock > 0 ? 'in_stock' : 'out_of_stock';
+         const categoryLabel = escapeXml(product.category?.name || product.productType || 'Menswear');
 
-         // Availability
-         const availability = product.stock > 0 ? 'in_stock' : 'out_of_stock';
-
-         // Optional: Brand (Static for now or from schema if exists)
-         const brand = 'Luzzio';
-
-         // Build Item XML
          itemsXml += `
 <item>
 <g:id>${id}</g:id>
@@ -74,19 +68,18 @@ exports.getFacebookFeed = async (req, res) => {
 <g:description>${description}</g:description>
 <g:link>${link}</g:link>
 <g:image_link>${imageLink}</g:image_link>
-<g:brand>${brand}</g:brand>
+<g:brand>Latest Smart</g:brand>
 <g:condition>new</g:condition>
 <g:availability>${availability}</g:availability>
-<g:price>${price}</g:price>
+<g:price>${price}</g:price>${saleXml}
+<g:product_type>${categoryLabel}</g:product_type>
+<g:google_product_category>Apparel &amp; Accessories &gt; Clothing</g:google_product_category>
 </item>`;
       }
 
-      const fullFeed = FEED_HEADER + itemsXml + FEED_FOOTER;
-
-      // Set content type to XML
-      res.set('Content-Type', 'application/xml');
-      res.send(fullFeed);
-
+      res.set('Content-Type', 'application/xml; charset=utf-8');
+      res.set('Cache-Control', 'public, max-age=300');
+      res.send(feedHeader + itemsXml + '\n</channel>\n</rss>');
    } catch (err) {
       console.error('Feed generation error:', err);
       res.status(500).send('Error generating product feed');

@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext';
 import Meta from '../components/ui/Meta';
 import { KokoWidget } from '../components/ui/KokoWidget';
 import { getProductFallbackImage } from '../utils/colorSwatch';
+import * as metaPixel from '../utils/metaPixel';
 
 export function Cart() {
    const { cart, removeFromCart, updateQuantity, loading } = useCart();
@@ -183,7 +184,11 @@ export function Cart() {
                      </div>
 
                      <div className="space-y-3">
-                        <Link to="/checkout" className="btn-brand w-full min-h-[52px]">
+                        <Link
+                           to="/checkout"
+                           onClick={() => metaPixel.initiateCheckout(validItems, subtotal)}
+                           className="btn-brand w-full min-h-[52px]"
+                        >
                            Proceed to Checkout <ArrowRight size={15} />
                         </Link>
                         <Link to="/products" className="btn-brand-outline w-full min-h-[46px]">
