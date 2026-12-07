@@ -114,8 +114,8 @@ export function FAQ() {
 
             <div className="bg-[#161616] border border-white/15 p-8 text-center space-y-4">
                <h2 className="text-lg font-extrabold">Still have questions?</h2>
-               <p className="text-xs text-white/60">Our client concierge is ready to assist with sizing, orders, or returns.</p>
-               <Link to="/contact" className="btn-brand inline-flex">Contact Concierge</Link>
+               <p className="text-xs text-white/60">Our support team is ready to help with sizing, orders, or returns.</p>
+               <Link to="/contact" className="btn-brand inline-flex">Contact Us</Link>
             </div>
          </div>
       </div>

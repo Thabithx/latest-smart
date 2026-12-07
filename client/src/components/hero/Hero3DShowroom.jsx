@@ -166,7 +166,7 @@ export default function Hero3DShowroom({ products = [] }) {
          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
          renderer.setSize(mount.clientWidth || window.innerWidth || 390, mount.clientHeight || 320);
          renderer.toneMapping = THREE.ACESFilmicToneMapping;
-         renderer.toneMappingExposure = 1.08;
+         renderer.toneMappingExposure = 0.86;
          renderer.shadowMap.enabled = false;
          mount.innerHTML = '';
          mount.appendChild(renderer.domElement);
@@ -189,7 +189,7 @@ export default function Hero3DShowroom({ products = [] }) {
          const studioEnv = new RoomEnvironment();
          envRenderTarget = pmremGenerator.fromScene(studioEnv, 0.045);
          scene.environment = envRenderTarget.texture;
-         scene.environmentIntensity = 0.72;
+         scene.environmentIntensity = 0.40;
          studioEnv.dispose();
          pmremGenerator.dispose();
       } catch {
@@ -197,38 +197,45 @@ export default function Hero3DShowroom({ products = [] }) {
       }
 
       let baseCamZ = 3.85;
+      let camLookY = 0.44;
       let isMobileStage = false;
       const camera = new THREE.PerspectiveCamera(36, mount.clientWidth / Math.max(1, mount.clientHeight), 0.1, 45);
       const updateCameraForViewport = () => {
          const w = mount.clientWidth || window.innerWidth;
          const h = mount.clientHeight || window.innerHeight;
          isMobileStage = w < 640;
+         camera.fov = isMobileStage ? 39 : 36;
          camera.aspect = w / Math.max(1, h);
-         baseCamZ = isMobileStage ? 4.65 : w < 1024 ? 4.15 : 3.78;
-         camera.position.set(0, 0.44, baseCamZ);
+         baseCamZ = isMobileStage ? 3.72 : w < 1024 ? 4.05 : 3.78;
+         camLookY = isMobileStage ? 0.34 : 0.44;
+         camera.position.set(0, camLookY, baseCamZ);
          camera.updateProjectionMatrix();
          renderer.setSize(w, h);
       };
       updateCameraForViewport();
 
-      // Balanced studio softbox rig illuminating dark weaves & tailored textures evenly
-      scene.add(new THREE.HemisphereLight(0xffffff, 0x7c808a, 0.88));
+      // Cinematic editorial dark-contrast lighting: strong warm key + sculpted rim + deep shadow floor
+      scene.add(new THREE.HemisphereLight(0xf0f4fb, 0x161820, 0.42));
 
-      const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.25);
-      keyLight.position.set(2.8, 4.2, 4.4);
+      const keyLight = new THREE.DirectionalLight(0xffeed8, 1.65);
+      keyLight.position.set(3.8, 4.4, 3.1);
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xf0f4fa, 0.85);
-      fillLight.position.set(-3.6, 1.8, 3.8);
-      scene.add(fillLight);
+      const coolRimLight = new THREE.DirectionalLight(0xb8c8e8, 0.92);
+      coolRimLight.position.set(-3.8, 2.6, -3.2);
+      scene.add(coolRimLight);
 
-      const rimLight = new THREE.SpotLight(0xffffff, 1.45, 16, Math.PI / 2.8, 0.85, 1.0);
-      rimLight.position.set(0, 3.0, -3.6);
-      scene.add(rimLight);
+      const frontSubtleFill = new THREE.DirectionalLight(0xa4aec2, 0.28);
+      frontSubtleFill.position.set(-2.4, 0.6, 3.8);
+      scene.add(frontSubtleFill);
 
-      const focusSpot = new THREE.SpotLight(0xffffff, 1.35, 14, Math.PI / 3.0, 0.9, 1.0);
-      focusSpot.position.set(0, 2.2, 4.6);
-      scene.add(focusSpot);
+      const topRimSpot = new THREE.SpotLight(0xffffff, 2.25, 16, Math.PI / 3.2, 0.78, 1.0);
+      topRimSpot.position.set(0, 3.5, -3.3);
+      scene.add(topRimSpot);
+
+      const heroAccentSpot = new THREE.SpotLight(0xfff8f0, 1.15, 14, Math.PI / 3.6, 0.92, 1.1);
+      heroAccentSpot.position.set(1.2, 2.8, 3.9);
+      scene.add(heroAccentSpot);
 
       const railGroup = new THREE.Group();
       const silverRailMat = new THREE.MeshStandardMaterial({
@@ -451,11 +458,11 @@ export default function Hero3DShowroom({ products = [] }) {
             const distFromCenter = Math.abs(worldX);
             const isActive = idx === st.activeIdx;
 
-            const activeScale = isMobileStage ? 1.05 : 1.18;
-            const idleBase = isMobileStage ? 0.86 : 0.94;
+            const activeScale = isMobileStage ? 1.24 : 1.18;
+            const idleBase = isMobileStage ? 0.96 : 0.94;
             const targetScale = isActive
                ? activeScale
-               : THREE.MathUtils.clamp(idleBase - distFromCenter * 0.05, 0.72, isMobileStage ? 0.82 : 0.90);
+               : THREE.MathUtils.clamp(idleBase - distFromCenter * 0.05, 0.72, isMobileStage ? 0.88 : 0.90);
             g.group.scale.setScalar(THREE.MathUtils.lerp(g.group.scale.x, targetScale, 0.12));
             g.group.position.z = 0;
 
@@ -494,12 +501,12 @@ export default function Hero3DShowroom({ products = [] }) {
 
          if (!st.reducedMotion) {
             const targetCamX = !st.isDragging ? st.hoverX * 0.14 : 0;
-            const targetCamY = 0.44 + (!st.isDragging ? st.hoverY * 0.08 : 0);
+            const targetCamY = camLookY + (!st.isDragging ? st.hoverY * 0.08 : 0);
             const targetCamZ = baseCamZ - (st.isDragging && st.dragType === 'spin' ? 0.16 : 0);
             camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.06);
             camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, 0.06);
             camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.08);
-            camera.lookAt(0, 0.44, 0);
+            camera.lookAt(0, camLookY, 0);
          }
 
          renderer.render(scene, camera);
@@ -545,33 +552,34 @@ export default function Hero3DShowroom({ products = [] }) {
       <section
          ref={containerRef}
          aria-label="Interactive 3D Clothing Showroom"
-         className="relative w-full min-h-[48dvh] sm:min-h-[54dvh] md:min-h-[74dvh] bg-transparent overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
+         className="relative w-full min-h-[70dvh] sm:min-h-[60dvh] md:min-h-[74dvh] bg-transparent overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
       >
          <div
             aria-hidden="true"
             className="absolute inset-0 pointer-events-none"
             style={{
                background: isWhiteMode
-                  ? 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 68%), linear-gradient(to bottom, transparent 78%, rgba(255,255,255,0.45) 100%)'
-                  : 'radial-gradient(circle at 50% 42%, rgba(75,2,4,0.22) 0%, rgba(78,0,2,0) 68%), linear-gradient(to bottom, transparent 78%, rgba(48,0,2,0.34) 100%)'
+                  ? 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 68%), linear-gradient(to bottom, transparent 82%, rgba(255,255,255,0.45) 100%)'
+                  : 'radial-gradient(circle at 50% 42%, rgba(75,2,4,0.22) 0%, rgba(78,0,2,0) 68%), linear-gradient(to bottom, transparent 82%, rgba(48,0,2,0.34) 100%)'
             }}
          />
 
-         <div
-            aria-hidden="true"
-            className="absolute inset-0 flex items-center justify-center pointer-events-none px-1.5 sm:px-6 text-center z-0 overflow-hidden"
-         >
-            <h1
-               className={cn(
-                  'font-black tracking-tighter leading-[0.80] uppercase text-[clamp(3.9rem,20.8vw,6.5rem)] sm:text-[clamp(4.4rem,16vw,14.8rem)] max-w-[7.8ch] sm:max-w-[10ch]',
-                  isWhiteMode ? 'text-[#141414]/[0.08]' : 'text-white/[0.16]'
-               )}
+         {/* Upper 3D Stage — Bigger on Mobile; Motto Contained Strictly Above Dock Buttons */}
+         <div className="relative z-10 flex-1 w-full min-h-[380px] sm:min-h-[350px] md:min-h-[430px] flex items-center justify-center pt-0 overflow-hidden">
+            <div
+               aria-hidden="true"
+               className="absolute inset-0 flex items-center justify-center pointer-events-none px-2 sm:px-6 pb-4 text-center z-0 overflow-hidden"
             >
-               Make it yours<span className="text-[#E53935]">.</span>
-            </h1>
-         </div>
+               <h1
+                  className={cn(
+                     'font-black tracking-tighter leading-[0.82] uppercase text-[clamp(3.0rem,16vw,4.9rem)] sm:text-[clamp(3.8rem,12vw,9.8rem)] max-w-[8.2ch] sm:max-w-[10.5ch]',
+                     isWhiteMode ? 'text-[#141414]/[0.08]' : 'text-white/[0.16]'
+                  )}
+               >
+                  Make it yours<span className="text-[#E53935]">.</span>
+               </h1>
+            </div>
 
-         <div className="relative z-10 flex-1 w-full min-h-[250px] sm:min-h-[330px] md:min-h-[430px] flex items-center justify-center pt-0">
             {webglOk ? (
                <div
                   ref={mountRef}
@@ -589,17 +597,19 @@ export default function Hero3DShowroom({ products = [] }) {
                      }
                   }}
                   className={cn(
-                     'w-full h-[38dvh] min-h-[250px] sm:h-[46dvh] sm:min-h-[330px] md:h-[58dvh] md:min-h-[430px] touch-pan-y outline-none',
+                     'relative z-10 w-full h-[54dvh] min-h-[380px] sm:h-[46dvh] sm:min-h-[350px] md:h-[58dvh] md:min-h-[430px] touch-pan-y outline-none',
                      isDraggingUI
                         ? (dragKindUI === 'spin' ? 'cursor-ew-resize' : 'cursor-grabbing')
                         : 'cursor-grab'
                   )}
                />
             ) : (
-               <HeroFallbackShowroom
-                  items={showroomCatalog}
-                  onSelectProduct={handleNavigateToGarment}
-               />
+               <div className="relative z-10 w-full h-full">
+                  <HeroFallbackShowroom
+                     items={showroomCatalog}
+                     onSelectProduct={handleNavigateToGarment}
+                  />
+               </div>
             )}
          </div>
 

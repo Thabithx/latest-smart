@@ -59,7 +59,7 @@ export function Contact() {
 
          <div className="max-w-6xl mx-auto space-y-10">
             <div className="border-b border-white/15 pb-6">
-               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">Concierge</p>
+               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">Customer Support</p>
                <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Contact Us</h1>
             </div>
 
@@ -115,13 +115,13 @@ export function Contact() {
 
                   <div className="pt-6 border-t border-white/15 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-white/65">
                      <div>
-                        <p className="font-bold text-white uppercase tracking-wider mb-1">Showroom</p>
+                        <p className="font-bold text-white uppercase tracking-wider mb-1">Our Store</p>
                         <p>New Bus Stand, Near BOC Bank, Anuradhapura</p>
                      </div>
                      <div>
                         <p className="font-bold text-white uppercase tracking-wider mb-1">Phone & WhatsApp</p>
                         <a href="tel:0720902629" className="hover:text-white underline block">072 090 2629</a>
-                        <a href="https://wa.me/94720902629" target="_blank" rel="noopener noreferrer" className="hover:text-white underline block mt-1">WhatsApp Concierge</a>
+                        <a href="https://wa.me/94720902629" target="_blank" rel="noopener noreferrer" className="hover:text-white underline block mt-1">Chat on WhatsApp</a>
                      </div>
                   </div>
                </div>
@@ -151,7 +151,7 @@ export function Contact() {
                               <p className="text-xs text-white/75 leading-relaxed">{msg.message}</p>
                               {msg.adminReply && (
                                  <div className="bg-[#1C1C1C] border-l-2 border-[#D71920] p-3.5">
-                                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#D71920] mb-1">Concierge Reply</p>
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#D71920] mb-1">Support Reply</p>
                                     <p className="text-xs text-white/85">{msg.adminReply}</p>
                                  </div>
                               )}

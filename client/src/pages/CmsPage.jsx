@@ -26,7 +26,7 @@ export function CmsPage({ mode = 'page' }) {
             <Meta title={selectedPost ? selectedPost.title : 'Editorial Journal'} />
             <div className="space-y-2 border-b pb-6">
                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920]">Latest Smart Journal</p>
-               <h1 className="text-3xl sm:text-4xl font-black tracking-tight">{selectedPost ? selectedPost.title : 'Lookbooks & Atelier Dispatches'}</h1>
+               <h1 className="text-3xl sm:text-4xl font-black tracking-tight">{selectedPost ? selectedPost.title : 'Lookbooks & Style Guides'}</h1>
             </div>
 
             {selectedPost ? (

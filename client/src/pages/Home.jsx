@@ -70,15 +70,15 @@ const DEFAULT_TESTIMONIALS = [
       id: 't3',
       name: 'Dilantha S.',
       location: 'Anuradhapura',
-      item: 'Atelier Camp Overshirt',
-      quote: 'Visited the showroom near New Bus Stand, explored the upper polo vault, and found the exact fit in minutes.'
+      item: 'Camp Collar Overshirt',
+      quote: 'Visited the store near New Bus Stand and found the exact fit within minutes.'
    }
 ];
 
 function HeroSkeleton() {
    return (
-      <div className="w-full min-h-[48dvh] sm:min-h-[54dvh] md:min-h-[74dvh] ls-wave-bg flex flex-col items-center justify-center px-3 sm:px-6 border-b">
-         <p className="font-black uppercase tracking-tighter opacity-15 text-[clamp(3.9rem,20.8vw,6.5rem)] sm:text-[clamp(4.4rem,16vw,14.8rem)] max-w-[7.8ch] sm:max-w-[10ch] text-center leading-[0.80]">
+      <div className="w-full min-h-[70dvh] sm:min-h-[60dvh] md:min-h-[74dvh] ls-wave-bg flex flex-col items-center justify-center px-3 sm:px-6 border-b">
+         <p className="font-black uppercase tracking-tighter opacity-15 text-[clamp(3.0rem,16vw,4.9rem)] sm:text-[clamp(3.8rem,12vw,9.8rem)] max-w-[8.2ch] sm:max-w-[10.5ch] text-center leading-[0.82]">
             Make it yours.
          </p>
       </div>
@@ -148,8 +148,8 @@ export function Home() {
          .flatMap((p) =>
             (p.reviews || []).map((r) => ({
                id: r._id || `${p._id}-${r.name}`,
-               name: r.name || 'Verified Visitor',
-               location: 'Showroom Client',
+               name: r.name || 'Verified Buyer',
+               location: 'Verified Customer',
                item: p.name,
                quote: r.comment
             }))
@@ -167,21 +167,23 @@ export function Home() {
             description="Latest Smart — Make it yours. Interactive digital & physical menswear flagship in Anuradhapura & online across Sri Lanka."
          />
 
-         {/* 1. INTERACTIVE 3D CLOTHING SHOWROOM HERO */}
+         {/* 1. INTERACTIVE 3D CLOTHING HERO */}
          <ErrorBoundary fallback={<HeroFallbackShowroom />}>
             <Suspense fallback={<HeroSkeleton />}>
                <Hero3DShowroom products={allProducts} />
             </Suspense>
          </ErrorBoundary>
 
-         {/* 2. EDGE-TO-EDGE COLLECTION SHOWROOM GRID */}
-         <Motion.section
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.08 }}
-            transition={{ duration: 0.45 }}
-            className="w-full"
-         >
+         {/* GLASS-SEPARATED STOREFRONT SECTIONS */}
+         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 py-6 sm:py-10 space-y-8 sm:space-y-12">
+            {/* 2. LATEST COLLECTION GRID */}
+            <Motion.section
+               initial={{ opacity: 0, y: 16 }}
+               whileInView={{ opacity: 1, y: 0 }}
+               viewport={{ once: true, amount: 0.08 }}
+               transition={{ duration: 0.45 }}
+               className="ls-glass-section rounded-2xl overflow-hidden"
+            >
             <div className="px-3 sm:px-5 py-3 border-b border-white/12 flex flex-wrap items-center justify-between gap-3">
                <div
                   role="tablist"
@@ -291,142 +293,143 @@ export function Home() {
                   </button>
                </div>
             )}
-         </Motion.section>
+            </Motion.section>
 
-         {/* 3. INTERACTIVE PHYSICAL SHOWROOM WALKTHROUGH */}
-         <MotionReveal>
-            <ShowroomSection products={allProducts} />
-         </MotionReveal>
-
-         {/* 4. EDGE-TO-EDGE SILHOUETTE INDEX */}
-         <section className="w-full">
+            {/* 3. PHYSICAL STORE WALKTHROUGH */}
             <MotionReveal>
-               <div className="px-3 sm:px-5 py-3 border-t border-b border-white/12 flex items-center justify-between">
-                  <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">
-                     Silhouettes
-                  </h2>
-                  <Link
-                     to="/products"
-                     className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/55 hover:text-white inline-flex items-center gap-1 transition-colors"
-                  >
-                     Explore All <ArrowRight size={12} />
-                  </Link>
-               </div>
-
-               <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
-                  {COLLECTION_CARDS.map((col, idx) => {
-                     const count = allProducts.filter((p) =>
-                        p.categories?.some((c) => c?.slug === col.slug || c?.name?.toLowerCase() === col.title.toLowerCase()) ||
-                        p.category?.slug === col.slug ||
-                        p.productType?.toLowerCase() === col.title.toLowerCase()
-                     ).length;
-                     return (
-                        <Motion.div
-                           key={col.slug}
-                           initial={{ opacity: 0, y: 14 }}
-                           whileInView={{ opacity: 1, y: 0 }}
-                           viewport={{ once: true, amount: 0.12 }}
-                           transition={{ duration: 0.35, delay: idx * 0.06 }}
-                        >
-                           <Link
-                              to={`/products?category=${col.slug}`}
-                              className="group flex flex-col bg-[#1C1C1C] h-full"
-                           >
-                              <div className="relative aspect-[4/5] bg-[#161616] overflow-hidden">
-                                 <img
-                                    src={col.image}
-                                    alt={col.title}
-                                    loading="lazy"
-                                    width="600"
-                                    height="750"
-                                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                                 />
-                                 {count > 0 && (
-                                    <span data-on-photo="true" className="ls-keep-dark ls-keep-white absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#141414]/85 border border-white/20 text-[10px] font-semibold uppercase tracking-wider text-white">
-                                       {count} Pieces
-                                    </span>
-                                 )}
-                              </div>
-                              <div className="px-3 py-2.5 border-t border-white/10 flex items-center justify-between gap-2 group-hover:bg-[#191919] transition-colors">
-                                 <div className="min-w-0">
-                                    <h3 className="text-xs sm:text-[13px] font-medium text-white truncate">{col.title}</h3>
-                                    <p className="text-[11px] text-white/45 truncate">{col.subtitle}</p>
-                                 </div>
-                                 <ArrowRight
-                                    size={13}
-                                    className="text-white/40 group-hover:text-[#D71920] group-hover:translate-x-1 transition-all duration-200 shrink-0"
-                                 />
-                              </div>
-                           </Link>
-                        </Motion.div>
-                     );
-                  })}
-               </div>
+               <ShowroomSection products={allProducts} />
             </MotionReveal>
-         </section>
 
-         {/* 5. HIGHLIGHTED VISITOR NOTES */}
-         <section className="w-full border-t border-white/15 border-b-2 border-b-[#E53935] pb-2 sm:pb-4">
-            <MotionReveal>
-               <div className="px-4 sm:px-6 py-5 border-b border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#191919]/40 backdrop-blur-[2px]">
-                  <div className="flex items-center gap-3">
-                     <span className="w-8 h-8 border border-white/15 bg-[#161616] flex items-center justify-center text-[#D71920]">
-                        <MessageSquareQuote size={16} strokeWidth={1.8} />
-                     </span>
-                     <h2 className="text-sm sm:text-base font-bold uppercase tracking-[0.2em] text-white">
-                        Visitor Notes
+            {/* 4. SHOP BY CATEGORY GRID */}
+            <section className="ls-glass-section rounded-2xl overflow-hidden">
+               <MotionReveal>
+                  <div className="px-4 sm:px-6 py-4 border-b border-white/12 flex items-center justify-between">
+                     <h2 className="text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-white/85">
+                        Categories
                      </h2>
+                     <Link
+                        to="/products"
+                        className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/60 hover:text-white inline-flex items-center gap-1 transition-colors"
+                     >
+                        Shop All <ArrowRight size={12} />
+                     </Link>
                   </div>
-                  <p className="text-xs font-medium text-white/75 flex items-center gap-1.5">
-                     <Star size={12} className="text-[#D71920] fill-[#D71920]" />
-                     <span>4.9 / 5 Average · Anuradhapura Flagship Showroom</span>
-                  </p>
-               </div>
 
-               <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-white/15">
-                  {testimonials.map((t, idx) => {
-                     const isHighlighted = activeNoteIdx === idx;
-                     return (
-                        <Motion.blockquote
-                           key={t.id}
-                           onClick={() => setActiveNoteIdx(idx)}
-                           initial={{ opacity: 0, y: 12 }}
-                           whileInView={{ opacity: 1, y: 0 }}
-                           viewport={{ once: true, amount: 0.15 }}
-                           transition={{ duration: 0.35, delay: idx * 0.08 }}
-                           className={cn(
-                              "p-6 sm:p-8 flex flex-col justify-between gap-6 cursor-pointer transition-colors relative",
-                              isHighlighted ? "bg-[#1D1D1D]" : "bg-[#161616] hover:bg-[#1B1B1B]"
-                           )}
-                        >
-                           <div className="space-y-3">
-                              <div className="flex items-center justify-between">
-                                 <Quote size={16} className={isHighlighted ? "text-[#D71920]" : "text-[#D71920]/70"} />
-                                 <div className="flex items-center gap-0.5 text-[#D71920]">
-                                    {[1, 2, 3, 4, 5].map((s) => (
-                                       <Star key={s} size={10} fill="currentColor" />
-                                    ))}
+                  <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
+                     {COLLECTION_CARDS.map((col, idx) => {
+                        const count = allProducts.filter((p) =>
+                           p.categories?.some((c) => c?.slug === col.slug || c?.name?.toLowerCase() === col.title.toLowerCase()) ||
+                           p.category?.slug === col.slug ||
+                           p.productType?.toLowerCase() === col.title.toLowerCase()
+                        ).length;
+                        return (
+                           <Motion.div
+                              key={col.slug}
+                              initial={{ opacity: 0, y: 14 }}
+                              whileInView={{ opacity: 1, y: 0 }}
+                              viewport={{ once: true, amount: 0.12 }}
+                              transition={{ duration: 0.35, delay: idx * 0.06 }}
+                           >
+                              <Link
+                                 to={`/products?category=${col.slug}`}
+                                 className="group flex flex-col bg-[#1C1C1C] h-full"
+                              >
+                                 <div className="relative aspect-[4/5] bg-[#161616] overflow-hidden">
+                                    <img
+                                       src={col.image}
+                                       alt={col.title}
+                                       loading="lazy"
+                                       width="600"
+                                       height="750"
+                                       className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                                    />
+                                    {count > 0 && (
+                                       <span data-on-photo="true" className="ls-keep-dark ls-keep-white absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#141414]/85 border border-white/20 text-[10px] font-semibold uppercase tracking-wider text-white">
+                                          {count} Items
+                                       </span>
+                                    )}
                                  </div>
-                              </div>
-                              <p className="text-sm sm:text-base font-medium text-white/95 leading-relaxed">
-                                 “{t.quote}”
-                              </p>
-                           </div>
+                                 <div className="px-3 py-2.5 border-t border-white/10 flex items-center justify-between gap-2 group-hover:bg-[#191919] transition-colors">
+                                    <div className="min-w-0">
+                                       <h3 className="text-xs sm:text-[13px] font-medium text-white truncate">{col.title}</h3>
+                                       <p className="text-[11px] text-white/45 truncate">{col.subtitle}</p>
+                                    </div>
+                                    <ArrowRight
+                                       size={13}
+                                       className="text-white/40 group-hover:text-[#D71920] group-hover:translate-x-1 transition-all duration-200 shrink-0"
+                                    />
+                                 </div>
+                              </Link>
+                           </Motion.div>
+                        );
+                     })}
+                  </div>
+               </MotionReveal>
+            </section>
 
-                           <footer className="pt-4 border-t border-white/12 flex items-center justify-between gap-2 text-xs">
-                              <span className="font-semibold text-white">
-                                 {t.name} <span className="text-white/50 font-normal">· {t.location}</span>
-                              </span>
-                              <span className="text-white/65 font-medium truncate max-w-[170px]">
-                                 {t.item}
-                              </span>
-                           </footer>
-                        </Motion.blockquote>
-                     );
-                  })}
-               </div>
-            </MotionReveal>
-         </section>
+            {/* 5. CUSTOMER REVIEWS */}
+            <section className="ls-glass-section rounded-2xl overflow-hidden border-b-2 border-b-[#E53935]">
+               <MotionReveal>
+                  <div className="px-4 sm:px-6 py-5 border-b border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#191919]/40 backdrop-blur-[2px]">
+                     <div className="flex items-center gap-3">
+                        <span className="w-8 h-8 border border-white/15 bg-[#161616] flex items-center justify-center text-[#D71920]">
+                           <MessageSquareQuote size={16} strokeWidth={1.8} />
+                        </span>
+                        <h2 className="text-sm sm:text-base font-bold uppercase tracking-[0.2em] text-white">
+                           Customer Reviews
+                        </h2>
+                     </div>
+                     <p className="text-xs font-medium text-white/75 flex items-center gap-1.5">
+                        <Star size={12} className="text-[#D71920] fill-[#D71920]" />
+                        <span>4.9 / 5 Average · Anuradhapura Store</span>
+                     </p>
+                  </div>
+
+                  <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-white/15">
+                     {testimonials.map((t, idx) => {
+                        const isHighlighted = activeNoteIdx === idx;
+                        return (
+                           <Motion.blockquote
+                              key={t.id}
+                              onClick={() => setActiveNoteIdx(idx)}
+                              initial={{ opacity: 0, y: 12 }}
+                              whileInView={{ opacity: 1, y: 0 }}
+                              viewport={{ once: true, amount: 0.15 }}
+                              transition={{ duration: 0.35, delay: idx * 0.08 }}
+                              className={cn(
+                                 "p-6 sm:p-8 flex flex-col justify-between gap-6 cursor-pointer transition-colors relative",
+                                 isHighlighted ? "bg-[#1D1D1D]" : "bg-[#161616] hover:bg-[#1B1B1B]"
+                              )}
+                           >
+                              <div className="space-y-3">
+                                 <div className="flex items-center justify-between">
+                                    <Quote size={16} className={isHighlighted ? "text-[#D71920]" : "text-[#D71920]/70"} />
+                                    <div className="flex items-center gap-0.5 text-[#D71920]">
+                                       {[1, 2, 3, 4, 5].map((s) => (
+                                          <Star key={s} size={10} fill="currentColor" />
+                                       ))}
+                                    </div>
+                                 </div>
+                                 <p className="text-sm sm:text-base font-medium text-white/95 leading-relaxed">
+                                    “{t.quote}”
+                                 </p>
+                              </div>
+
+                              <footer className="pt-4 border-t border-white/12 flex items-center justify-between gap-2 text-xs">
+                                 <span className="font-semibold text-white">
+                                    {t.name} <span className="text-white/50 font-normal">· {t.location}</span>
+                                 </span>
+                                 <span className="text-white/65 font-medium truncate max-w-[170px]">
+                                    {t.item}
+                                 </span>
+                              </footer>
+                           </Motion.blockquote>
+                        );
+                     })}
+                  </div>
+               </MotionReveal>
+            </section>
+         </div>
       </div>
    );
 }

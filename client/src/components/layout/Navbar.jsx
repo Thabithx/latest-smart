@@ -416,7 +416,7 @@ export function Navbar() {
                   </div>
 
                   <div className="space-y-1">
-                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 px-2 pb-2">Showroom</p>
+                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 px-2 pb-2">Shop</p>
                      {desktopLinks.map((item) => (
                         <Link
                            key={item.label}
@@ -431,11 +431,11 @@ export function Navbar() {
                   </div>
 
                   <div className="border-t border-white/15 pt-5 space-y-1">
-                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 px-2 pb-2">Atelier</p>
+                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 px-2 pb-2">Support &amp; Info</p>
                      {[
                         { name: 'My Profile & Orders', link: '/profile' },
-                        { name: 'Physical Showroom', link: '/#showroom' },
-                        { name: 'Contact Concierge', link: '/contact' },
+                        { name: 'Visit Our Store', link: '/#showroom' },
+                        { name: 'Contact Us', link: '/contact' },
                         { name: 'FAQ', link: '/faq' },
                         { name: 'Privacy Policy', link: '/privacy-policy' }
                      ].map((item) => (

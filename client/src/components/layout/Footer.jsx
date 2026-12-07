@@ -66,19 +66,19 @@ export function Footer() {
          whileInView={{ opacity: 1, y: 0 }}
          viewport={{ once: true, amount: 0.08 }}
          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-         className="bg-[#161616] text-white border-t border-white/10"
+         className="ls-glass-section mt-6 sm:mt-10 text-white border-t border-white/15"
       >
          <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-5">
                <FooterSection
-                  title="Showroom Care"
+                  title="Help & Orders"
                   id="services"
                   activeSection={activeSection}
                   toggleSection={toggleSection}
                >
                   <ul className="space-y-3 text-xs font-medium text-white/65">
-                     <li><Link to="/products" className="hover:text-white transition-colors">Full Collection</Link></li>
-                     <li><Link to="/#showroom" className="hover:text-white transition-colors">Book Fitting</Link></li>
+                     <li><Link to="/products" className="hover:text-white transition-colors">Shop All</Link></li>
+                     <li><Link to="/#showroom" className="hover:text-white transition-colors">Store Location</Link></li>
                      <li><Link to="/faq" className="hover:text-white transition-colors">FAQ</Link></li>
                      <li><Link to="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
                   </ul>
@@ -91,15 +91,15 @@ export function Footer() {
                   toggleSection={toggleSection}
                >
                   <ul className="space-y-3 text-xs font-medium text-white/65">
-                     <li><Link to="/#showroom" className="hover:text-white transition-colors">Physical Showroom</Link></li>
+                     <li><Link to="/#showroom" className="hover:text-white transition-colors">Our Store</Link></li>
                      <li><Link to="/contact" className="hover:text-white transition-colors">Contact Us</Link></li>
                      <li><Link to="/terms-and-conditions" className="hover:text-white transition-colors">Terms & Conditions</Link></li>
-                     <li><Link to="/exchange-policy" className="hover:text-white transition-colors">In-Store Exchange</Link></li>
+                     <li><Link to="/exchange-policy" className="hover:text-white transition-colors">Exchange Policy</Link></li>
                   </ul>
                </FooterSection>
 
                <FooterSection
-                  title="Showroom & Social"
+                  title="Store & Social"
                   id="follow"
                   activeSection={activeSection}
                   toggleSection={toggleSection}
@@ -165,7 +165,7 @@ export function Footer() {
                </FooterSection>
 
                <FooterSection
-                  title="Concierge"
+                  title="Customer Support"
                   id="contact"
                   activeSection={activeSection}
                   toggleSection={toggleSection}

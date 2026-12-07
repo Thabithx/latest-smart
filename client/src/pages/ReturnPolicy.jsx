@@ -13,7 +13,7 @@ export function ReturnPolicy() {
          <section className="bg-[#161616] p-6 border border-white/15 space-y-4">
             <h2 className="text-base font-extrabold text-white border-b border-white/15 pb-3">Defect Reporting Steps</h2>
             <ul className="space-y-3 text-white/75">
-               <li>• Contact our client concierge within <span className="font-bold text-white">48 hours</span> of delivery.</li>
+               <li>• Contact our support team within <span className="font-bold text-white">48 hours</span> of delivery.</li>
                <li>• Include clear <span className="font-bold text-white">photographic evidence</span> of the defect and your order ID.</li>
                <li>• Every piece undergoes quality inspection prior to dispatch.</li>
             </ul>

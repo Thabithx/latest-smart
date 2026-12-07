@@ -277,10 +277,10 @@ function attachLazyGlbGarment({ spec, garmentBody, clothUniform, onModelUpdate }
                         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
                         mats.forEach((m) => {
                            if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-                           // Balanced bright studio PBR fabric calibration so dark pieces reveal rich weave
-                           m.envMapIntensity = Math.min(m.envMapIntensity ?? 0.65, 0.65);
+                           // Cinematic low-glare fabric sheen so key & rim lights sculpt deep contrasty folds
+                           m.envMapIntensity = Math.min(m.envMapIntensity ?? 0.44, 0.44);
                            if ('roughness' in m) {
-                              m.roughness = Math.max(0.58, Math.min(0.92, m.roughness ?? 0.85));
+                              m.roughness = Math.max(0.62, Math.min(0.92, m.roughness ?? 0.86));
                            }
                            attachClothWaveShader(
                               m,

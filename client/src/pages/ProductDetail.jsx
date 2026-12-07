@@ -619,7 +619,7 @@ export function ProductDetail() {
             {product.sizeChartData?.rows?.length > 0 && product.sizeChartData?.columns?.length > 0 ? (
                <div className="space-y-4">
                   <p className="text-xs text-white/70 leading-relaxed">
-                     {product.sizeChartData.fitNote || 'Measurements are taken flat on the garment. Choose your usual size for our intended silhouette.'}
+                     {product.sizeChartData.fitNote || 'Measurements are taken flat on the garment. Choose your usual size for a comfortable fit.'}
                   </p>
                   <div className="overflow-x-auto">
                      <table className="w-full text-left text-xs border border-white/15 border-collapse">

@@ -101,18 +101,18 @@ export function ShowroomSection({ products = [] }) {
    return (
       <section
          id="showroom"
-         aria-label="Anuradhapura Physical Showroom"
-         className="relative w-full py-12 sm:py-16 lg:py-20 border-t border-white/12"
+         aria-label="Anuradhapura Store"
+         className="ls-glass-section rounded-2xl overflow-hidden p-4 sm:p-7 lg:p-9"
       >
-         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 space-y-6">
-            {/* Calm Architectural Header + Inline Floor Selector */}
+         <div className="space-y-6">
+            {/* Calm Header + Inline Floor Selector */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#D71920]">
-                     Anuradhapura Flagship · 2 Floors
+                     Anuradhapura Store · 2 Floors
                   </p>
                   <h2 className="text-2xl sm:text-4xl font-semibold tracking-[-0.025em] text-white uppercase mt-1 flex flex-wrap items-baseline gap-2.5">
-                     <BrandMark /> <span>Physical Space</span>
+                     <BrandMark /> <span>Visit Our Store</span>
                   </h2>
                </div>
 
