@@ -323,8 +323,8 @@ export function ProductList() {
                </div>
             </div>
 
-            {/* Sticky Filter & Sort Glass Toolbar */}
-            <div className="sticky top-16 z-40 ls-glass-section rounded-none overflow-hidden">
+            {/* Inline Filter & Sort Glass Toolbar */}
+            <div className="ls-glass-section rounded-none overflow-hidden">
             <div className="w-full px-3 sm:px-5 h-11 flex items-center justify-between gap-4">
                <button
                   type="button"

@@ -92,6 +92,7 @@ export default function Hero3DShowroom({ products = [] }) {
       targetRailX: DEFAULT_INDEX * GARMENT_SPACES,
       railDragVel: 0,
       wheelAccum: 0,
+      wheelLastEventAt: 0,
       wheelCooldownAt: 0,
       activeIdx: DEFAULT_INDEX,
       spinY: 0,
@@ -161,7 +162,7 @@ export default function Hero3DShowroom({ products = [] }) {
       let prefetchTimer = 0;
 
       try {
-         const maxDpr = window.innerWidth < 640 ? 1.5 : 1.75;
+         const maxDpr = window.innerWidth < 640 ? 2 : 2.25;
          renderer = new THREE.WebGLRenderer({
             antialias: true,
             alpha: true,
@@ -173,7 +174,7 @@ export default function Hero3DShowroom({ products = [] }) {
          renderer.domElement.style.height = '100%';
          renderer.domElement.style.display = 'block';
          renderer.toneMapping = THREE.ACESFilmicToneMapping;
-         renderer.toneMappingExposure = 0.86;
+         renderer.toneMappingExposure = 1.0;
          renderer.shadowMap.enabled = false;
          mount.innerHTML = '';
          mount.appendChild(renderer.domElement);
@@ -194,9 +195,9 @@ export default function Hero3DShowroom({ products = [] }) {
       try {
          const pmremGenerator = new THREE.PMREMGenerator(renderer);
          const studioEnv = new RoomEnvironment();
-         envRenderTarget = pmremGenerator.fromScene(studioEnv, 0.045);
+         envRenderTarget = pmremGenerator.fromScene(studioEnv, 0.04);
          scene.environment = envRenderTarget.texture;
-         scene.environmentIntensity = 0.40;
+         scene.environmentIntensity = 0.60;
          studioEnv.dispose();
          pmremGenerator.dispose();
       } catch {
@@ -233,26 +234,26 @@ export default function Hero3DShowroom({ products = [] }) {
       };
       updateCameraForViewport(true);
 
-      // Editorial studio 3-point lighting: warm key + soft front fill + crisp cool rim for rich fabric dimension
-      scene.add(new THREE.HemisphereLight(0xf4f7fc, 0x181a22, 0.56));
+      // Editorial studio 4-point lighting: warm key + balanced front fill + crisp rim for sculpted cloth detail
+      scene.add(new THREE.HemisphereLight(0xf6f8fc, 0x20222a, 0.66));
 
-      const keyLight = new THREE.DirectionalLight(0xfff1de, 1.85);
+      const keyLight = new THREE.DirectionalLight(0xfff2e0, 2.0);
       keyLight.position.set(3.6, 4.4, 3.6);
       scene.add(keyLight);
 
-      const coolRimLight = new THREE.DirectionalLight(0xc2d2f0, 1.05);
+      const coolRimLight = new THREE.DirectionalLight(0xc6d6f4, 1.2);
       coolRimLight.position.set(-3.8, 2.7, -3.2);
       scene.add(coolRimLight);
 
-      const frontSubtleFill = new THREE.DirectionalLight(0xe2e8f4, 0.54);
+      const frontSubtleFill = new THREE.DirectionalLight(0xe4eaf6, 0.68);
       frontSubtleFill.position.set(-2.2, 0.9, 4.1);
       scene.add(frontSubtleFill);
 
-      const topRimSpot = new THREE.SpotLight(0xffffff, 2.35, 16, Math.PI / 3.2, 0.78, 1.0);
+      const topRimSpot = new THREE.SpotLight(0xffffff, 2.5, 16, Math.PI / 3.2, 0.78, 1.0);
       topRimSpot.position.set(0, 3.5, -3.3);
       scene.add(topRimSpot);
 
-      const heroAccentSpot = new THREE.SpotLight(0xfff8f0, 1.35, 14, Math.PI / 3.4, 0.88, 1.05);
+      const heroAccentSpot = new THREE.SpotLight(0xfff8f0, 1.5, 14, Math.PI / 3.4, 0.88, 1.05);
       heroAccentSpot.position.set(1.1, 2.6, 4.0);
       scene.add(heroAccentSpot);
 
@@ -272,7 +273,8 @@ export default function Hero3DShowroom({ products = [] }) {
       railBar.position.set(0, 1.56, 0);
       scene.add(railBar);
 
-      const garments = buildShowroomGarments();
+      const maxAniso = renderer.capabilities?.getMaxAnisotropy?.() || 4;
+      const garments = buildShowroomGarments({ maxAnisotropy: maxAniso });
       garmentsRef.current = garments;
       garments.forEach((g, idx) => {
          g.group.position.set(idx * GARMENT_SPACES, 1.56, 0);
@@ -369,14 +371,14 @@ export default function Hero3DShowroom({ products = [] }) {
          stateRef.current.dragDistance += Math.abs(dx) + Math.abs(dy);
 
          if (stateRef.current.dragType === 'spin') {
-            const spinSensitivity = mount.clientWidth < 640 ? 0.016 : 0.013;
+            const spinSensitivity = mount.clientWidth < 640 ? 0.011 : 0.0085;
             const deltaYaw = dx * spinSensitivity;
             stateRef.current.targetSpinY += deltaYaw;
-            stateRef.current.spinVelY = deltaYaw * 48;
+            stateRef.current.spinVelY = deltaYaw * 24;
 
             if (stateRef.current.dragAxisLocked === 'x') {
                stateRef.current.targetTiltX = THREE.MathUtils.clamp(
-                  stateRef.current.targetTiltX + dy * 0.004,
+                  stateRef.current.targetTiltX + dy * 0.0035,
                   -0.22,
                   0.22
                );
@@ -386,9 +388,9 @@ export default function Hero3DShowroom({ products = [] }) {
 
          if (stateRef.current.dragAxisLocked === 'y') return;
 
-         const sensitivity = mount.clientWidth < 640 ? 0.012 : 0.0095;
+         const sensitivity = mount.clientWidth < 640 ? 0.0068 : 0.0052;
          const deltaRail = -dx * sensitivity;
-         stateRef.current.railDragVel = THREE.MathUtils.lerp(stateRef.current.railDragVel, deltaRail * 55, 0.35);
+         stateRef.current.railDragVel = THREE.MathUtils.lerp(stateRef.current.railDragVel, deltaRail * 26, 0.35);
          const nextTarget = THREE.MathUtils.clamp(
             stateRef.current.targetRailX + deltaRail,
             -0.35,
@@ -431,23 +433,27 @@ export default function Hero3DShowroom({ products = [] }) {
          }
 
          if (finishedDragType === 'rail') {
-            const momentumTarget = stateRef.current.targetRailX + releaseVel * 0.14;
+            const momentumTarget = stateRef.current.targetRailX + releaseVel * 0.055;
             const snapped = Math.round(momentumTarget / GARMENT_SPACES);
             selectIndex(THREE.MathUtils.clamp(snapped, 0, garments.length - 1));
          }
       };
 
       const onWheel = (e) => {
-         // Passive listener keeps vertical page scrolling on compositor thread with zero blocking
-         if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 3) return;
+         // Passive listener keeps vertical page scrolling on compositor thread with 1-item-per-swipe pacing
+         if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 8) return;
          const st = stateRef.current;
          const nowMs = performance.now();
+         if (nowMs - st.wheelLastEventAt > 160) {
+            st.wheelAccum = 0;
+         }
+         st.wheelLastEventAt = nowMs;
          if (nowMs < st.wheelCooldownAt) return;
          st.wheelAccum += e.deltaX;
-         if (Math.abs(st.wheelAccum) >= 38) {
+         if (Math.abs(st.wheelAccum) >= 115) {
             const dir = st.wheelAccum > 0 ? 1 : -1;
             st.wheelAccum = 0;
-            st.wheelCooldownAt = nowMs + 220;
+            st.wheelCooldownAt = nowMs + 620;
             selectIndex(st.activeIdx + dir);
          }
       };
@@ -484,10 +490,10 @@ export default function Hero3DShowroom({ products = [] }) {
          const st = stateRef.current;
 
          const prevRailX = st.railX;
-         const railAlpha = st.reducedMotion ? 0.5 : 1 - Math.exp(-10.5 * dt);
-         const spinAlpha = st.reducedMotion ? 0.5 : 1 - Math.exp(-12.0 * dt);
+         const railAlpha = st.reducedMotion ? 0.5 : 1 - Math.exp(-8.0 * dt);
+         const spinAlpha = st.reducedMotion ? 0.5 : 1 - Math.exp(-9.8 * dt);
          const tiltAlpha = 1 - Math.exp(-10.0 * dt);
-         const scaleAlpha = 1 - Math.exp(-9.5 * dt);
+         const scaleAlpha = 1 - Math.exp(-8.5 * dt);
          const camAlpha = 1 - Math.exp(-7.5 * dt);
 
          st.railX += (st.targetRailX - st.railX) * railAlpha;
@@ -496,9 +502,9 @@ export default function Hero3DShowroom({ products = [] }) {
 
          if (!st.isDragging && Math.abs(st.spinVelY) > 0.001) {
             st.targetSpinY += st.spinVelY * dt;
-            st.spinVelY *= Math.exp(-3.4 * dt);
+            st.spinVelY *= Math.exp(-4.2 * dt);
          } else if (!st.isDragging && !st.reducedMotion) {
-            st.targetSpinY += dt * 0.105;
+            st.targetSpinY += dt * 0.09;
          }
          st.spinY = THREE.MathUtils.lerp(st.spinY, st.targetSpinY, spinAlpha);
          st.tiltX = THREE.MathUtils.lerp(st.tiltX, st.targetTiltX, tiltAlpha);
@@ -605,17 +611,16 @@ export default function Hero3DShowroom({ products = [] }) {
       <section
          ref={containerRef}
          aria-label="Interactive 3D Clothing Showroom"
-         className="ls-glass-section ls-hero-glass rounded-none relative w-full m-0 p-0 min-h-[68svh] sm:min-h-[64svh] md:min-h-[calc(100svh-93px)] overflow-hidden flex flex-col justify-between select-none transition-colors duration-300"
+         style={{
+            background: isWhiteMode
+               ? 'radial-gradient(circle at 50% 42%, #FFFFFF 0%, #F7F7F7 68%, #EFEFEF 100%)'
+               : 'radial-gradient(circle at 50% 42%, #630306 0%, #4E0002 68%, #340001 100%)'
+         }}
+         className={cn(
+            'rounded-none relative w-full m-0 p-0 min-h-[68svh] sm:min-h-[64svh] md:min-h-[calc(100svh-93px)] overflow-hidden flex flex-col justify-between select-none transition-colors duration-300 border-b',
+            isWhiteMode ? 'border-black/10' : 'border-white/15'
+         )}
       >
-         <div
-            aria-hidden="true"
-            className="absolute inset-0 pointer-events-none"
-            style={{
-               background: isWhiteMode
-                  ? 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0) 68%), linear-gradient(to bottom, transparent 82%, rgba(255,255,255,0.40) 100%)'
-                  : 'radial-gradient(circle at 50% 42%, rgba(75,2,4,0.22) 0%, rgba(78,0,2,0) 68%), linear-gradient(to bottom, transparent 82%, rgba(48,0,2,0.34) 100%)'
-            }}
-         />
 
          {/* Upper 3D Stage — Stable svh prevents mobile/desktop scroll resize glitches */}
          <div className="relative z-10 flex-1 w-full min-h-[380px] sm:min-h-[360px] md:min-h-[calc(100svh-205px)] flex items-center justify-center m-0 p-0 overflow-hidden">

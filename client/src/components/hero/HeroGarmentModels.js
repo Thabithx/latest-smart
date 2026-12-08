@@ -3,6 +3,46 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 
 let sharedLoader = null;
+let sharedWeaveBump = null;
+
+function getSharedWeaveBumpTexture(maxAniso = 4) {
+   if (sharedWeaveBump) return sharedWeaveBump;
+   if (typeof document === 'undefined') return null;
+
+   const size = 128;
+   const canvas = document.createElement('canvas');
+   canvas.width = size;
+   canvas.height = size;
+   const ctx = canvas.getContext('2d');
+   if (!ctx) return null;
+
+   const imgData = ctx.createImageData(size, size);
+   const data = imgData.data;
+   for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+         // Fine diagonal cotton twill / knit weave relief
+         const warp = Math.sin((x + y * 0.5) * Math.PI * 0.5) * 0.5;
+         const weft = Math.sin((y - x * 0.25) * Math.PI * 0.5) * 0.5;
+         const grain = (((x * 37 + y * 17) % 13) - 6) * 1.4;
+         const v = Math.max(0, Math.min(255, Math.round(128 + (warp + weft) * 38 + grain)));
+         const idx = (y * size + x) * 4;
+         data[idx] = v;
+         data[idx + 1] = v;
+         data[idx + 2] = v;
+         data[idx + 3] = 255;
+      }
+   }
+   ctx.putImageData(imgData, 0, 0);
+
+   const tex = new THREE.CanvasTexture(canvas);
+   tex.wrapS = THREE.RepeatWrapping;
+   tex.wrapT = THREE.RepeatWrapping;
+   tex.repeat.set(16, 16);
+   tex.anisotropy = Math.min(8, Math.max(1, maxAniso));
+   tex.needsUpdate = true;
+   sharedWeaveBump = tex;
+   return tex;
+}
 
 function getSharedGltfLoader() {
    if (sharedLoader) return sharedLoader;
@@ -223,7 +263,7 @@ function measureAnchorBand(model, totalBox, fracMin, fracMax) {
    };
 }
 
-function attachLazyGlbGarment({ spec, garmentBody, clothUniform, onModelUpdate }) {
+function attachLazyGlbGarment({ spec, garmentBody, clothUniform, onModelUpdate, maxAnisotropy = 4 }) {
    const proxyGroup = createQuickProxySilhouette(spec.kind, spec.proxyColor || 0x2a2c32);
    garmentBody.add(proxyGroup);
 
@@ -276,16 +316,39 @@ function attachLazyGlbGarment({ spec, garmentBody, clothUniform, onModelUpdate }
                      if (obj.material) {
                         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
                         mats.forEach((m) => {
+                           [m.map, m.normalMap, m.roughnessMap, m.bumpMap, m.aoMap].forEach((tex) => {
+                              if (!tex) return;
+                              tex.anisotropy = Math.min(8, Math.max(1, maxAnisotropy));
+                              tex.needsUpdate = true;
+                           });
                            if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+                           // Procedural micro-weave fabric relief for crisp textile definition
+                           if (!m.normalMap && !m.bumpMap && 'bumpMap' in m) {
+                              const weaveTex = getSharedWeaveBumpTexture(maxAnisotropy);
+                              if (weaveTex) {
+                                 m.bumpMap = weaveTex;
+                                 m.bumpScale = spec.kind === 'bottom' ? 0.0085 : 0.0055;
+                              }
+                           }
                            // Sculpted knit relief & balanced studio light response
                            const isTee = spec.id === 'tshirt';
-                           m.envMapIntensity = isTee ? 0.58 : Math.min(m.envMapIntensity ?? 0.44, 0.44);
+                           const isDarkGarment = spec.id === 'tank' || spec.id === 'tshirt' || spec.id === 'jeans' || spec.id === 'trousers';
+                           m.envMapIntensity = isTee ? 0.72 : isDarkGarment ? 0.64 : 0.56;
                            if ('roughness' in m) {
-                              m.roughness = isTee ? 0.70 : Math.max(0.62, Math.min(0.92, m.roughness ?? 0.86));
+                              m.roughness = isTee
+                                 ? 0.68
+                                 : spec.id === 'shirt'
+                                    ? 0.62
+                                    : Math.max(0.58, Math.min(0.88, m.roughness ?? 0.80));
+                           }
+                           if ('sheen' in m) {
+                              m.sheen = Math.max(m.sheen || 0, 0.28);
+                              m.sheenRoughness = 0.65;
                            }
                            if (isTee && m.normalMap && m.normalScale?.set) {
-                              m.normalScale.set(0.78, 0.78);
+                              m.normalScale.set(0.88, 0.88);
                            }
+                           m.needsUpdate = true;
                            attachClothWaveShader(
                               m,
                               clothUniform,
@@ -436,7 +499,7 @@ export const SHOWROOM_GARMENT_SPECS = [
 /**
  * Builds the 6 curated compressed-GLB garments with calibrated hangers and on-demand progressive loading.
  */
-export function buildShowroomGarments({ onModelUpdate } = {}) {
+export function buildShowroomGarments({ onModelUpdate, maxAnisotropy = 4 } = {}) {
    const steelHookMat = new THREE.MeshStandardMaterial({
       color: 0xd2d6de,
       metalness: 0.88,
@@ -470,7 +533,8 @@ export function buildShowroomGarments({ onModelUpdate } = {}) {
          spec,
          garmentBody,
          clothUniform,
-         onModelUpdate
+         onModelUpdate,
+         maxAnisotropy
       });
       root.add(garmentBody);
 
