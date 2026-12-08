@@ -1,20 +1,19 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 
+const CANONICAL_ORIGIN = 'https://latestsmartclothing.com';
+
 const Meta = ({ title, description, keywords, image = '/og-logo.jpg', type = 'website', jsonLd = null }) => {
    const siteTitle = 'Latest Smart';
-   const fullTitle = title ? `${title} | ${siteTitle}` : `${siteTitle} — Make it yours.`;
+   const fullTitle = title ? `${title} | ${siteTitle}` : `${siteTitle} | Official Menswear & Clothing Store`;
    const defaultDescription =
-      'Latest Smart — Make it yours. Contemporary menswear online store and flagship showroom in Anuradhapura, Sri Lanka. Shop tailored shirts, varsity bomber jackets, knit polos, tees, and hoodies.';
+      'Latest Smart (latestsmartclothing.com): Contemporary menswear online store and flagship showroom in Anuradhapura, Sri Lanka. Shop tailored shirts, varsity bomber jackets, knit polos, tees, and hoodies. Make it yours.';
    const defaultKeywords =
-      'Latest Smart, Latest Smart Sri Lanka, Latest Smart Anuradhapura, Make it yours, menswear Sri Lanka, shirts, varsity bomber jackets, knit polos, oversized tees, hoodies';
+      'Latest Smart, latest smart, Latest Smart Clothing, latestsmartclothing.com, Latest Smart Sri Lanka, Latest Smart Anuradhapura, Make it yours, menswear Sri Lanka, shirts, varsity bomber jackets, knit polos, oversized tees, hoodies';
 
-   const canonicalUrl =
-      typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : undefined;
-   const resolvedImage =
-      typeof window !== 'undefined' && image?.startsWith('/')
-         ? `${window.location.origin}${image}`
-         : image;
+   const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+   const canonicalUrl = `${CANONICAL_ORIGIN}${pathname}`;
+   const resolvedImage = image?.startsWith('/') ? `${CANONICAL_ORIGIN}${image}` : image;
 
    return (
       <Helmet>

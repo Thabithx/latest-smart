@@ -17,7 +17,7 @@ export function ShippingPolicy() {
                </div>
                <div className="pt-4 border-t border-white/15">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-white/50">Estimated Delivery</h2>
-                  <p className="text-base font-bold text-white mt-1">1–3 Business Days</p>
+                  <p className="text-base font-bold text-white mt-1">1-3 Business Days</p>
                   <p className="text-xs text-white/55 mt-1">Free delivery on orders above LKR 10,000.</p>
                </div>
             </section>

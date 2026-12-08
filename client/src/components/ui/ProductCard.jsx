@@ -7,7 +7,7 @@ import { cn } from '../../utils/cn';
 import { getColorHex, getProductFallbackImage } from '../../utils/colorSwatch';
 import { toThumbnailImageSrc } from '../../utils/imageOptimizer';
 
-export function ProductCard({ product }) {
+export function ProductCard({ product, priority = false }) {
    const { addToCart } = useCart();
    const { isWhiteMode } = useTheme();
    const [selectedColorIdx, setSelectedColorIdx] = useState(0);
@@ -38,6 +38,13 @@ export function ProductCard({ product }) {
       product.categories?.[0]?.name ||
       "Men's";
 
+   const preloadSecondary = () => {
+      if (!secondaryImage || typeof window === 'undefined') return;
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = secondaryImage;
+   };
+
    const handleOneTapBuy = async (size) => {
       if (!anyInStock || !isSizeInStock(size)) return;
       await addToCart(product, 1, size, activeColor, { openDrawer: true });
@@ -49,9 +56,13 @@ export function ProductCard({ product }) {
    };
 
    return (
-      <article className="ls-product-card group relative flex flex-col bg-[#1C1C1C] h-full">
-         {/* Uncropped Product Image Frame */}
-         <div className="relative aspect-[3/4] bg-[#1C1C1C] overflow-hidden">
+      <article
+         onMouseEnter={preloadSecondary}
+         onFocus={preloadSecondary}
+         className="ls-product-card group relative flex flex-col bg-[#1C1C1C] h-full transition-colors duration-300"
+      >
+         {/* Edge-to-Edge Zero-Margin Quick-Add Product Frame */}
+         <div className="relative aspect-[4/5] bg-[#1C1C1C] overflow-hidden">
             <Link to={`/products/${product._id}`} className="block w-full h-full">
                {!anyInStock && (
                   <span
@@ -65,20 +76,18 @@ export function ProductCard({ product }) {
                <img
                   src={imageUrl}
                   alt={product.name}
-                  loading="lazy"
+                  loading={priority ? 'eager' : 'lazy'}
+                  fetchPriority={priority ? 'high' : 'auto'}
                   decoding="async"
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
-                  width="675"
-                  height="900"
+                  width="800"
+                  height="1000"
                   onError={(e) => {
                      if (e.currentTarget.src !== window.location.origin + fallbackImg) {
                         e.currentTarget.src = fallbackImg;
                      }
                   }}
-                  className={cn(
-                     "w-full h-full object-contain object-center transition-all duration-500 ease-out",
-                     secondaryImage ? "lg:group-hover:opacity-0" : "lg:group-hover:scale-[1.03]"
-                  )}
+                  className="w-full h-full object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform lg:group-hover:scale-[1.045]"
                />
 
                {secondaryImage && (
@@ -88,9 +97,9 @@ export function ProductCard({ product }) {
                      loading="lazy"
                      decoding="async"
                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
-                     width="675"
-                     height="900"
-                     className="hidden lg:block absolute inset-0 w-full h-full object-contain object-center opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300"
+                     width="800"
+                     height="1000"
+                     className="hidden lg:block absolute inset-0 w-full h-full object-cover object-center opacity-0 scale-[1.02] lg:group-hover:opacity-100 lg:group-hover:scale-100 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform] pointer-events-none"
                   />
                )}
             </Link>

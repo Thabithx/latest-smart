@@ -201,7 +201,7 @@ export function ProductDetail() {
       <div className="min-h-screen bg-[#1C1C1C] text-white pb-28 lg:pb-12">
          <Meta
             title={product.name}
-            description={product.description || `Buy ${product.name} at Latest Smart — Make it yours.`}
+            description={product.description || `Buy ${product.name} at Latest Smart. Make it yours.`}
             image={productImages[0] || '/og-logo.jpg'}
             type="product"
             jsonLd={{
@@ -242,7 +242,7 @@ export function ProductDetail() {
                               src={img}
                               alt={`${product.name} view ${index + 1}`}
                               loading={index === 0 ? 'eager' : 'lazy'}
-                              fetchpriority={index === 0 ? 'high' : 'low'}
+                              fetchPriority={index === 0 ? 'high' : 'low'}
                               decoding="async"
                               sizes="(max-width: 1024px) 100vw, 58vw"
                               onError={(e) => { e.currentTarget.src = fallbackImg; }}
@@ -274,11 +274,11 @@ export function ProductDetail() {
                      </div>
                   )}
 
-                  <div className="hidden lg:block aspect-[3/4]">
+                  <div className="hidden lg:block aspect-[4/5]">
                      <img
                         src={productImages[activeImageIndex] || productImages[0]}
                         alt={product.name}
-                        fetchpriority="high"
+                        fetchPriority="high"
                         decoding="async"
                         onError={(e) => { e.currentTarget.src = fallbackImg; }}
                         className="w-full h-full object-cover object-center"
@@ -519,7 +519,7 @@ export function ProductDetail() {
                      <div className="pt-3 border-t border-white/10 grid grid-cols-2 gap-3 text-xs text-white/65">
                         <div className="flex items-center gap-2">
                            <Truck size={15} className="text-[#D71920] shrink-0" />
-                           <span>1–3 day delivery</span>
+                           <span>1-3 day delivery</span>
                         </div>
                         <div className="flex items-center gap-2">
                            <ShieldCheck size={15} className="text-[#D71920] shrink-0" />
@@ -665,7 +665,7 @@ export function ProductDetail() {
                                        key={`${col}-${colIdx}`}
                                        className="py-3 px-3 text-white/80 border-r last:border-r-0 border-white/10 tabular-nums"
                                     >
-                                       {row.values?.[colIdx] ?? row.measurements?.[col] ?? '—'}
+                                       {row.values?.[colIdx] ?? row.measurements?.[col] ?? '-'}
                                     </td>
                                  ))}
                               </tr>

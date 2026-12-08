@@ -356,7 +356,7 @@ export function ProductList() {
                   >
                      <option value="newest">Newest</option>
                      <option value="featured">Featured</option>
-                     <option value="name-asc">Name: A – Z</option>
+                     <option value="name-asc">Name: A to Z</option>
                   </select>
                   <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none" />
                </div>
@@ -447,7 +447,7 @@ export function ProductList() {
             {loading ? (
                <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
                   {Array(8).fill(0).map((_, i) => (
-                     <div key={i} className="aspect-[3/4] bg-[#181818] animate-pulse" />
+                     <div key={i} className="aspect-[4/5] bg-[#181818] animate-pulse" />
                   ))}
                </div>
             ) : error ? (
@@ -463,7 +463,7 @@ export function ProductList() {
                   className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0"
                >
                   <AnimatePresence mode="popLayout">
-                     {sortedProducts.map((product) => (
+                     {sortedProducts.map((product, idx) => (
                         <Motion.div
                            key={product._id}
                            layout
@@ -472,7 +472,7 @@ export function ProductList() {
                            exit={{ opacity: 0 }}
                            transition={{ duration: 0.2 }}
                         >
-                           <ProductCard product={product} />
+                           <ProductCard product={product} priority={idx < 4} />
                         </Motion.div>
                      ))}
                   </AnimatePresence>

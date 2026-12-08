@@ -36,6 +36,9 @@ function createApp({ enableRateLimit = true } = {}) {
    app.set('trust proxy', 1);
 
    const baseAllowedOrigins = [
+      'https://latestsmartclothing.com',
+      'https://www.latestsmartclothing.com',
+      'https://latest-smart-store.01frost2222.workers.dev',
       'https://luzziopremium.com',
       'https://www.luzziopremium.com',
       'https://luzzio.vercel.app',
@@ -53,6 +56,7 @@ function createApp({ enableRateLimit = true } = {}) {
          const dynamicAllowed = clientUrl ? [...baseAllowedOrigins, clientUrl] : baseAllowedOrigins;
 
          const isAllowed = dynamicAllowed.some((allowed) => origin.startsWith(allowed)) ||
+            origin.includes('latestsmartclothing.com') ||
             origin.includes('luzziopremium.com') ||
             origin.includes('latestsmart.lk') ||
             origin.includes('pages.dev') ||

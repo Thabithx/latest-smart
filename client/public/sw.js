@@ -1,6 +1,7 @@
-const CACHE_NAME = 'ls-store-static-v1';
+const CACHE_NAME = 'ls-store-static-v2';
+const CDN_IMAGE_CACHE = 'ls-store-cdn-images-v1';
 
-// Skip dynamic API calls, tracking scripts, non-GET requests, and cross-origin assets
+// Static first-party assets eligible for Cache-First / SWR caching
 function isStaticAsset(url) {
   if (url.origin !== self.location.origin) return false;
   const p = url.pathname;
@@ -16,14 +17,23 @@ function isStaticAsset(url) {
   );
 }
 
+// Product photo CDNs (Cloudflare R2 & Cloudinary) cached locally for instant slow-data loads
+function isExternalProductImage(url) {
+  return (
+    url.hostname.endsWith('.r2.dev') ||
+    url.hostname === 'res.cloudinary.com'
+  );
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
+  const keep = new Set([CACHE_NAME, CDN_IMAGE_CACHE]);
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -34,6 +44,23 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.pathname.startsWith('/api/')) return;
+
+  if (isExternalProductImage(url)) {
+    event.respondWith(
+      caches.open(CDN_IMAGE_CACHE).then((cache) =>
+        cache.match(request).then((cached) => {
+          if (cached) return cached;
+          return fetch(request).then((networkRes) => {
+            if (networkRes && (networkRes.ok || networkRes.type === 'opaque')) {
+              cache.put(request, networkRes.clone()).catch(() => {});
+            }
+            return networkRes;
+          });
+        })
+      )
+    );
+    return;
+  }
 
   if (!isStaticAsset(url)) return;
 

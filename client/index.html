@@ -3,12 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Latest Smart — Make it yours.</title>
+    <title>Latest Smart | Latest Smart Clothing | Make it yours.</title>
+    <link rel="canonical" href="https://latestsmartclothing.com/" />
+    <link rel="alternate" hreflang="en-lk" href="https://latestsmartclothing.com/" />
+    <link rel="alternate" hreflang="x-default" href="https://latestsmartclothing.com/" />
     <meta name="application-name" content="Latest Smart" />
     <meta name="author" content="Latest Smart" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="description" content="Latest Smart — Make it yours. Contemporary menswear flagship and online store in Anuradhapura, Sri Lanka. Shop tailored shirts, varsity bomber jackets, knit polos, heavyweight tees, and hoodies with island-wide delivery." />
-    <meta name="keywords" content="Latest Smart, latest smart, Latest Smart Anuradhapura, Latest Smart Sri Lanka, Make it yours, menswear Sri Lanka, online clothing store Sri Lanka, knit polos, varsity jackets, oversized tees, hoodies" />
+    <meta name="description" content="Latest Smart (latestsmartclothing.com): Contemporary menswear flagship and official online clothing store in Anuradhapura, Sri Lanka. Shop tailored shirts, varsity bomber jackets, knit polos, heavyweight tees, and hoodies with island-wide delivery." />
+    <meta name="keywords" content="Latest Smart, latest smart, Latest Smart Clothing, latestsmartclothing.com, Latest Smart Anuradhapura, Latest Smart Sri Lanka, Make it yours, menswear Sri Lanka, online clothing store Sri Lanka, knit polos, varsity jackets, oversized tees, hoodies" />
     <meta name="theme-color" content="#FFFFFF" />
 
     <!-- Synchronize saved theme before first paint (White Mode default) -->
@@ -30,19 +33,23 @@
     <!-- Open Graph / Social Sharing -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Latest Smart" />
+    <meta property="og:url" content="https://latestsmartclothing.com/" />
     <meta property="og:locale" content="en_LK" />
-    <meta property="og:title" content="Latest Smart — Make it yours." />
-    <meta property="og:description" content="Contemporary menswear in Anuradhapura & online across Sri Lanka. Make it yours." />
-    <meta property="og:image" content="/og-logo.jpg" />
-    <meta property="og:image:alt" content="Latest Smart LS Logo — Make it yours." />
+    <meta property="og:title" content="Latest Smart | Official Menswear &amp; Clothing Store" />
+    <meta property="og:description" content="Latest Smart (latestsmartclothing.com): Contemporary menswear in Anuradhapura &amp; online across Sri Lanka. Make it yours." />
+    <meta property="og:image" content="https://latestsmartclothing.com/og-logo.jpg" />
+    <meta property="og:image:alt" content="Latest Smart LS Logo. Make it yours." />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Latest Smart — Make it yours." />
-    <meta name="twitter:description" content="Contemporary menswear flagship in Anuradhapura & online across Sri Lanka. Make it yours." />
-    <meta name="twitter:image" content="/og-logo.jpg" />
+    <meta name="twitter:url" content="https://latestsmartclothing.com/" />
+    <meta name="twitter:title" content="Latest Smart | Official Menswear &amp; Clothing Store" />
+    <meta name="twitter:description" content="Latest Smart (latestsmartclothing.com): Contemporary menswear flagship in Anuradhapura &amp; online across Sri Lanka. Make it yours." />
+    <meta name="twitter:image" content="https://latestsmartclothing.com/og-logo.jpg" />
 
-    <!-- Preconnect API & Tracking CDNs for faster first fetch on mobile/3G -->
+    <!-- Preconnect API, Product R2 CDN & Tracking CDNs for instant first fetch on mobile/3G -->
+    <link rel="preconnect" href="https://pub-e00c6eb1eb394a7595729efe36707d47.r2.dev" crossorigin />
+    <link rel="dns-prefetch" href="https://pub-e00c6eb1eb394a7595729efe36707d47.r2.dev" />
     <link rel="preconnect" href="https://latest-smart.onrender.com" crossorigin />
     <link rel="dns-prefetch" href="https://latest-smart.onrender.com" />
     <link rel="preconnect" href="https://connect.facebook.net" crossorigin />
@@ -71,12 +78,14 @@
         "@graph": [
           {
             "@type": "ClothingStore",
+            "@id": "https://latestsmartclothing.com/#store",
+            "url": "https://latestsmartclothing.com/",
             "name": "Latest Smart",
-            "alternateName": ["Latest Smart Flagship", "Latest Smart Anuradhapura", "LS Menswear"],
+            "alternateName": ["Latest Smart Clothing", "Latest Smart Flagship", "Latest Smart Anuradhapura", "LatestSmart"],
             "slogan": "Make it yours.",
-            "description": "Contemporary menswear boutique & online clothing store offering tailored shirts, varsity jackets, fine-knit polos, and heavyweight tees in Anuradhapura and island-wide across Sri Lanka.",
-            "image": "/og-logo.jpg",
-            "logo": "/icon-512.png",
+            "description": "Latest Smart (latestsmartclothing.com): Contemporary menswear boutique & online clothing store offering tailored shirts, varsity jackets, fine-knit polos, and heavyweight tees in Anuradhapura and island-wide across Sri Lanka.",
+            "image": "https://latestsmartclothing.com/og-logo.jpg",
+            "logo": "https://latestsmartclothing.com/icon-512.png",
             "telephone": "+94720902629",
             "priceRange": "LKR 4600 - LKR 22500",
             "address": {
@@ -95,17 +104,21 @@
               }
             ],
             "sameAs": [
+              "https://latestsmartclothing.com/",
               "https://www.instagram.com/luzziopremium?igsh=cDV2OGoyZjM5aXZx",
               "https://www.facebook.com/share/1CHDMDgT1Q/?mibextid=wwXIfr"
             ]
           },
           {
             "@type": "WebSite",
+            "@id": "https://latestsmartclothing.com/#website",
+            "url": "https://latestsmartclothing.com/",
             "name": "Latest Smart",
-            "alternateName": "Latest Smart — Make it yours.",
+            "alternateName": ["Latest Smart Clothing", "latestsmartclothing.com"],
+            "publisher": { "@id": "https://latestsmartclothing.com/#store" },
             "potentialAction": {
               "@type": "SearchAction",
-              "target": "/products?search={search_term_string}",
+              "target": "https://latestsmartclothing.com/products?search={search_term_string}",
               "query-input": "required name=search_term_string"
             }
           }

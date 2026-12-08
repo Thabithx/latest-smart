@@ -51,8 +51,9 @@ async function uploadToR2({ buffer, originalName, mimeType, folder = 'products' 
    const service = 's3';
 
    const payloadHash = sha256Hex(buffer);
-   const canonicalHeaders = `host:${host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
-   const signedHeaders = 'host;x-amz-content-sha256;x-amz-date';
+   const cacheControl = 'public, max-age=31536000, immutable';
+   const canonicalHeaders = `cache-control:${cacheControl}\nhost:${host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
+   const signedHeaders = 'cache-control;host;x-amz-content-sha256;x-amz-date';
 
    const canonicalRequest = [
       'PUT',
@@ -81,6 +82,7 @@ async function uploadToR2({ buffer, originalName, mimeType, folder = 'products' 
       headers: {
          'Host': host,
          'Content-Type': mimeType || 'application/octet-stream',
+         'Cache-Control': cacheControl,
          'x-amz-date': amzDate,
          'x-amz-content-sha256': payloadHash,
          'Authorization': authorization

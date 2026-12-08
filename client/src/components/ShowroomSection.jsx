@@ -23,18 +23,29 @@ const SHOWROOM_FLOORS = [
       id: 'floor-1',
       code: '01',
       label: '01 · First Floor',
-      title: 'First Floor — Streetwear, Denim & Essentials',
+      title: 'First Floor · Streetwear, Denim & Essentials',
       subtitle: 'Casual essentials, denim racks, outerwear, footwear, and everyday accessories.',
       photos: [
          {
-            src: '/images/showroom/floor-1-streetwear.webp',
-            thumb: '/images/showroom/floor-1-streetwear-thumb.webp',
-            alt: 'Latest Smart First Floor entrance featuring graphic tank top mannequin, hoodies, backpacks, and tees'
+            src: '/images/showroom/f1-entrance.webp',
+            src640: '/images/showroom/f1-entrance-640.webp',
+            thumb: '/images/showroom/f1-entrance-thumb.webp',
+            objectPos: 'object-[50%_62%]',
+            alt: 'Latest Smart First Floor entrance featuring graphic tank top mannequin, tees, wooden counter, and main streetwear aisle'
          },
          {
-            src: '/images/showroom/floor-1-belts-denims.webp',
-            thumb: '/images/showroom/floor-1-belts-denims-thumb.webp',
-            alt: 'Latest Smart First Floor denim jeans, denim shorts, belts, and trouser shelving'
+            src: '/images/showroom/f1-staircase.webp',
+            src640: '/images/showroom/f1-staircase-640.webp',
+            thumb: '/images/showroom/f1-staircase-thumb.webp',
+            objectPos: 'object-center',
+            alt: 'Latest Smart First Floor denim collection wall, racks, and staircase connecting to the upper floor'
+         },
+         {
+            src: '/images/showroom/f1-denim-wall.webp',
+            src640: '/images/showroom/f1-denim-wall-640.webp',
+            thumb: '/images/showroom/f1-denim-wall-thumb.webp',
+            objectPos: 'object-[50%_58%]',
+            alt: 'Latest Smart First Floor stacked denim jeans shelving, chinos racks, and spotlights'
          }
       ],
       sections: [
@@ -57,28 +68,29 @@ const SHOWROOM_FLOORS = [
       id: 'floor-2',
       code: '02',
       label: '02 · Second Floor',
-      title: 'Second Floor — Formal, Tailored & Smart Casual',
+      title: 'Second Floor · Formal, Tailored & Smart Casual',
       subtitle: 'Structured menswear tailored for work, occasions, and refined everyday dressing.',
       photos: [
          {
-            src: '/images/showroom/floor-2-formal-wall.webp',
-            thumb: '/images/showroom/floor-2-formal-wall-thumb.webp',
-            alt: 'Latest Smart Anuradhapura Second Floor showing boxed formal shirts wall, ties, and casual shirts'
+            src: '/images/showroom/f2-polos-lounge.webp',
+            src640: '/images/showroom/f2-polos-lounge-640.webp',
+            thumb: '/images/showroom/f2-polos-lounge-thumb.webp',
+            objectPos: 'object-[50%_56%]',
+            alt: 'Latest Smart Second Floor knitted polos wall, circular turf display, and striped linen shirt mannequin'
          },
          {
-            src: '/images/showroom/floor-2-tailored.webp',
-            thumb: '/images/showroom/floor-2-tailored-thumb.webp',
-            alt: 'Latest Smart Second Floor tailored shirts, formal trousers, and fitting section'
+            src: '/images/showroom/f2-casual-shirts.webp',
+            src640: '/images/showroom/f2-casual-shirts-640.webp',
+            thumb: '/images/showroom/f2-casual-shirts-thumb.webp',
+            objectPos: 'object-[50%_60%]',
+            alt: 'Latest Smart Second Floor casual shirts, patterned styles, and open display floor'
          },
          {
-            src: '/images/showroom/floor-2-casual-shirts.webp',
-            thumb: '/images/showroom/floor-2-casual-shirts-thumb.webp',
-            alt: 'Latest Smart Second Floor casual shirts, patterned styles, and display racks'
-         },
-         {
-            src: '/images/showroom/floor-2-polos-tees.webp',
-            thumb: '/images/showroom/floor-2-polos-tees-thumb.webp',
-            alt: 'Latest Smart Second Floor knitted polos, collared t-shirts, and casual racks'
+            src: '/images/showroom/f2-formal-wall.webp',
+            src640: '/images/showroom/f2-formal-wall-640.webp',
+            thumb: '/images/showroom/f2-formal-wall-thumb.webp',
+            objectPos: 'object-[50%_56%]',
+            alt: 'Latest Smart Second Floor boxed formal shirts wall, fitting area, and tailored trousers'
          }
       ],
       sections: [
@@ -97,19 +109,34 @@ export function ShowroomSection({ products = [] }) {
    const [floorIndex, setFloorIndex] = useState(0);
    const [photoIndex, setPhotoIndex] = useState(0);
    const [showMap, setShowMap] = useState(false);
+   const [loadedSrcs, setLoadedSrcs] = useState(() => new Set());
 
    const currentFloor = SHOWROOM_FLOORS[floorIndex] || SHOWROOM_FLOORS[0];
    const floorPhotos = currentFloor.photos;
    const currentPhoto = floorPhotos[photoIndex] || floorPhotos[0];
+   const isCurrentLoaded = loadedSrcs.has(currentPhoto.src);
 
-   // Preload next photo in active floor so switching store angles feels instant
+   const markLoaded = (src) => {
+      setLoadedSrcs((prev) => {
+         if (prev.has(src)) return prev;
+         const next = new Set(prev);
+         next.add(src);
+         return next;
+      });
+   };
+
+   // Preload next photo in active floor cleanly (skip heavy prefetch on Data Saver)
    useEffect(() => {
       if (typeof window === 'undefined' || floorPhotos.length < 2) return;
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (conn?.saveData || conn?.effectiveType === 'slow-2g') return;
+      const isNarrow = window.innerWidth < 768;
       const nextPhoto = floorPhotos[(photoIndex + 1) % floorPhotos.length];
-      if (nextPhoto?.src) {
+      const preloadUrl = isNarrow ? nextPhoto?.src640 || nextPhoto?.src : nextPhoto?.src;
+      if (preloadUrl) {
          const img = new Image();
          img.decoding = 'async';
-         img.src = nextPhoto.src;
+         img.src = preloadUrl;
       }
    }, [floorPhotos, photoIndex]);
 
@@ -240,16 +267,37 @@ export function ShowroomSection({ products = [] }) {
                      </div>
                   ) : (
                      <div className="flex flex-col lg:h-full">
-                        <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-[410px] overflow-hidden">
+                        <div className="relative w-full aspect-[4/5] sm:aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-[450px] overflow-hidden bg-[#141414]">
+                           {/* Instant 8KB blurred LQIP preview so mobile/slow connections paint immediately */}
+                           <img
+                              src={currentPhoto.thumb}
+                              alt=""
+                              aria-hidden="true"
+                              loading="eager"
+                              decoding="sync"
+                              className={cn(
+                                 'absolute inset-0 w-full h-full object-cover scale-105 blur-[8px] transition-opacity duration-300 pointer-events-none',
+                                 currentPhoto.objectPos || 'object-center',
+                                 isCurrentLoaded ? 'opacity-0' : 'opacity-100'
+                              )}
+                           />
                            <img
                               key={currentPhoto.src}
                               src={currentPhoto.src}
+                              srcSet={`${currentPhoto.src640} 640w, ${currentPhoto.src} 1080w`}
+                              sizes="(max-width: 768px) 100vw, 58vw"
                               alt={currentPhoto.alt}
-                              width="1024"
-                              height="768"
+                              width="1080"
+                              height="1440"
                               loading="eager"
+                              fetchPriority="high"
                               decoding="async"
-                              className="w-full h-full object-cover transition-opacity duration-300"
+                              onLoad={() => markLoaded(currentPhoto.src)}
+                              className={cn(
+                                 'relative w-full h-full object-cover transition-opacity duration-200',
+                                 currentPhoto.objectPos || 'object-center',
+                                 isCurrentLoaded ? 'opacity-100' : 'opacity-0'
+                              )}
                            />
                            <div
                               aria-hidden="true"
@@ -456,7 +504,7 @@ export function ShowroomSection({ products = [] }) {
                                     Hours
                                  </p>
                                  <p className="text-xs font-medium text-white/90 mt-0.5">
-                                    Mon – Sat · 9 AM – 7 PM
+                                    Mon - Sat · 9 AM - 7 PM
                                  </p>
                               </div>
                            </div>

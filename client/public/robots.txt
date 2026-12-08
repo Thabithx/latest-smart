@@ -4,4 +4,4 @@ Disallow: /admin/
 Disallow: /checkout
 Disallow: /profile
 
-Sitemap: /sitemap.xml
+Sitemap: https://latestsmartclothing.com/sitemap.xml

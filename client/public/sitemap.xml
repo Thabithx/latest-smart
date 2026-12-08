@@ -1,48 +1,48 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>/</loc>
+    <loc>https://latestsmartclothing.com/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>/products</loc>
+    <loc>https://latestsmartclothing.com/products</loc>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>/products?category=t-shirts</loc>
+    <loc>https://latestsmartclothing.com/products?category=t-shirts</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>/products?category=shirts</loc>
+    <loc>https://latestsmartclothing.com/products?category=shirts</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>/products?category=hoodies</loc>
+    <loc>https://latestsmartclothing.com/products?category=hoodies</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>/products?category=jackets</loc>
+    <loc>https://latestsmartclothing.com/products?category=jackets</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>/products?category=premium-polos</loc>
+    <loc>https://latestsmartclothing.com/products?category=premium-polos</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>/contact</loc>
+    <loc>https://latestsmartclothing.com/contact</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.75</priority>
   </url>
   <url>
-    <loc>/faq</loc>
+    <loc>https://latestsmartclothing.com/faq</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.65</priority>
   </url>
 </urlset>

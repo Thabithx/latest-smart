@@ -37,7 +37,7 @@ export function toThumbnailImageSrc(src) {
  * Downscales & encodes user-selected admin/review images to HD WebP in-browser before uploading
  * so Product Details stays crisp while preventing multi-megabyte uploads.
  */
-export function compressImageFileForUpload(file, { maxWidth = 1400, quality = 0.86 } = {}) {
+export function compressImageFileForUpload(file, { maxWidth = 1100, quality = 0.82 } = {}) {
    return new Promise((resolve) => {
       if (!file || !file.type?.startsWith('image/') || file.type === 'image/svg+xml' || file.size <= 110 * 1024) {
          resolve(file);

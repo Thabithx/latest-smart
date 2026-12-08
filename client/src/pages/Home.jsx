@@ -171,7 +171,7 @@ export function Home() {
       <div className="min-h-screen text-[var(--ls-ink)]">
          <Meta
             title="Make it yours."
-            description="Latest Smart — Make it yours. Interactive digital & physical menswear flagship in Anuradhapura & online across Sri Lanka."
+            description="Latest Smart (latestsmartclothing.com): Interactive digital & physical menswear flagship in Anuradhapura & online across Sri Lanka."
          />
 
          {/* 1. INTERACTIVE 3D CLOTHING HERO */}
@@ -237,7 +237,7 @@ export function Home() {
                      >
                         <option value="featured">Featured</option>
                         <option value="newest">Newest</option>
-                        <option value="name-asc">Name: A – Z</option>
+                        <option value="name-asc">Name: A to Z</option>
                      </select>
                      <ChevronDown
                         size={12}
@@ -264,7 +264,7 @@ export function Home() {
             ) : loading ? (
                <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
                   {[1, 2, 3, 4].map((i) => (
-                     <div key={i} className="aspect-[3/4] bg-[#181818] animate-pulse" />
+                     <div key={i} className="aspect-[4/5] bg-[#181818] animate-pulse" />
                   ))}
                </div>
             ) : showroomProducts.length > 0 ? (
@@ -283,7 +283,7 @@ export function Home() {
                            exit={{ opacity: 0 }}
                            transition={{ duration: 0.28, delay: Math.min(idx * 0.035, 0.24) }}
                         >
-                           <ProductCard product={product} />
+                           <ProductCard product={product} priority={idx < 4} />
                         </Motion.div>
                      ))}
                   </AnimatePresence>
@@ -348,7 +348,7 @@ export function Home() {
                                        loading="lazy"
                                        width="600"
                                        height="750"
-                                       className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                                       className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover:scale-[1.045]"
                                     />
                                     {count > 0 && (
                                        <span data-on-photo="true" className="ls-keep-dark ls-keep-white absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#141414]/85 border border-white/20 text-[10px] font-semibold uppercase tracking-wider text-white">
