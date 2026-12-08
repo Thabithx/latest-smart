@@ -327,19 +327,19 @@ function attachLazyGlbGarment({ spec, garmentBody, clothUniform, onModelUpdate, 
                               const weaveTex = getSharedWeaveBumpTexture(maxAnisotropy);
                               if (weaveTex) {
                                  m.bumpMap = weaveTex;
-                                 m.bumpScale = spec.kind === 'bottom' ? 0.0085 : 0.0055;
+                                 m.bumpScale = spec.kind === 'bottom' ? 0.010 : 0.0068;
                               }
                            }
-                           // Sculpted knit relief & balanced studio light response
+                           // Sculpted knit relief & balanced dark cinematic lighting response
                            const isTee = spec.id === 'tshirt';
                            const isDarkGarment = spec.id === 'tank' || spec.id === 'tshirt' || spec.id === 'jeans' || spec.id === 'trousers';
-                           m.envMapIntensity = isTee ? 0.72 : isDarkGarment ? 0.64 : 0.56;
+                           m.envMapIntensity = isTee ? 0.56 : isDarkGarment ? 0.48 : 0.42;
                            if ('roughness' in m) {
                               m.roughness = isTee
-                                 ? 0.68
+                                 ? 0.64
                                  : spec.id === 'shirt'
-                                    ? 0.62
-                                    : Math.max(0.58, Math.min(0.88, m.roughness ?? 0.80));
+                                    ? 0.58
+                                    : Math.max(0.55, Math.min(0.86, m.roughness ?? 0.78));
                            }
                            if ('sheen' in m) {
                               m.sheen = Math.max(m.sheen || 0, 0.28);

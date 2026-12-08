@@ -174,7 +174,7 @@ export default function Hero3DShowroom({ products = [] }) {
          renderer.domElement.style.height = '100%';
          renderer.domElement.style.display = 'block';
          renderer.toneMapping = THREE.ACESFilmicToneMapping;
-         renderer.toneMappingExposure = 1.0;
+         renderer.toneMappingExposure = 0.88;
          renderer.shadowMap.enabled = false;
          mount.innerHTML = '';
          mount.appendChild(renderer.domElement);
@@ -197,7 +197,7 @@ export default function Hero3DShowroom({ products = [] }) {
          const studioEnv = new RoomEnvironment();
          envRenderTarget = pmremGenerator.fromScene(studioEnv, 0.04);
          scene.environment = envRenderTarget.texture;
-         scene.environmentIntensity = 0.60;
+         scene.environmentIntensity = 0.24;
          studioEnv.dispose();
          pmremGenerator.dispose();
       } catch {
@@ -234,27 +234,27 @@ export default function Hero3DShowroom({ products = [] }) {
       };
       updateCameraForViewport(true);
 
-      // Editorial studio 4-point lighting: warm key + balanced front fill + crisp rim for sculpted cloth detail
-      scene.add(new THREE.HemisphereLight(0xf6f8fc, 0x20222a, 0.66));
+      // Dark cinematic chiaroscuro 4-point lighting: raking key + dramatic cool silhouette rim + low ambient shadow fill
+      scene.add(new THREE.HemisphereLight(0xdce6fa, 0x090a0f, 0.22));
 
-      const keyLight = new THREE.DirectionalLight(0xfff2e0, 2.0);
-      keyLight.position.set(3.6, 4.4, 3.6);
+      const keyLight = new THREE.DirectionalLight(0xffe6c7, 2.55);
+      keyLight.position.set(4.4, 4.0, 2.2);
       scene.add(keyLight);
 
-      const coolRimLight = new THREE.DirectionalLight(0xc6d6f4, 1.2);
-      coolRimLight.position.set(-3.8, 2.7, -3.2);
+      const coolRimLight = new THREE.DirectionalLight(0x9bb8f5, 1.85);
+      coolRimLight.position.set(-4.4, 2.9, -3.8);
       scene.add(coolRimLight);
 
-      const frontSubtleFill = new THREE.DirectionalLight(0xe4eaf6, 0.68);
-      frontSubtleFill.position.set(-2.2, 0.9, 4.1);
+      const frontSubtleFill = new THREE.DirectionalLight(0xd8e2f5, 0.28);
+      frontSubtleFill.position.set(-2.0, 0.8, 3.8);
       scene.add(frontSubtleFill);
 
-      const topRimSpot = new THREE.SpotLight(0xffffff, 2.5, 16, Math.PI / 3.2, 0.78, 1.0);
-      topRimSpot.position.set(0, 3.5, -3.3);
+      const topRimSpot = new THREE.SpotLight(0xffffff, 3.1, 16, Math.PI / 3.4, 0.72, 1.0);
+      topRimSpot.position.set(0, 3.8, -3.4);
       scene.add(topRimSpot);
 
-      const heroAccentSpot = new THREE.SpotLight(0xfff8f0, 1.5, 14, Math.PI / 3.4, 0.88, 1.05);
-      heroAccentSpot.position.set(1.1, 2.6, 4.0);
+      const heroAccentSpot = new THREE.SpotLight(0xfff4e6, 1.1, 14, Math.PI / 3.6, 0.90, 1.05);
+      heroAccentSpot.position.set(1.4, 2.5, 4.2);
       scene.add(heroAccentSpot);
 
       const railGroup = new THREE.Group();
@@ -613,8 +613,8 @@ export default function Hero3DShowroom({ products = [] }) {
          aria-label="Interactive 3D Clothing Showroom"
          style={{
             background: isWhiteMode
-               ? 'radial-gradient(circle at 50% 42%, #FFFFFF 0%, #F7F7F7 68%, #EFEFEF 100%)'
-               : 'radial-gradient(circle at 50% 42%, #630306 0%, #4E0002 68%, #340001 100%)'
+               ? 'radial-gradient(circle at 50% 42%, #F6F6F7 0%, #EAEBED 65%, #DEDFE2 100%)'
+               : 'radial-gradient(circle at 50% 42%, #520205 0%, #3A0002 68%, #220001 100%)'
          }}
          className={cn(
             'rounded-none relative w-full m-0 p-0 min-h-[68svh] sm:min-h-[64svh] md:min-h-[calc(100svh-93px)] overflow-hidden flex flex-col justify-between select-none transition-colors duration-300 border-b',
@@ -634,7 +634,7 @@ export default function Hero3DShowroom({ products = [] }) {
                      isWhiteMode ? 'text-[#141414]/[0.08]' : 'text-white/[0.16]'
                   )}
                >
-                  Make it yours<span className="text-[#E53935]">.</span>
+                  Make it yours<span className={isWhiteMode ? 'text-[#E53935]/28' : 'text-[#E53935]/38'}>.</span>
                </h1>
             </div>
 
