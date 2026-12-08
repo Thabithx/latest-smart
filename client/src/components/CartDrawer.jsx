@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, Truck, Sparkles } from 'lucide-react';
+import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, Truck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useTheme } from '../context/ThemeContext';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import { toThumbnailImageSrc } from '../utils/imageOptimizer';
 import api from '../services/api';
@@ -9,6 +10,7 @@ import * as metaPixel from '../utils/metaPixel';
 
 export function CartDrawer() {
    const { cart, isCartOpen, closeCart, updateQuantity, removeFromCart, addToCart } = useCart();
+   const { isWhiteMode } = useTheme();
    const [catalog, setCatalog] = useState([]);
    const dialogRef = useRef(null);
    const navigate = useNavigate();
@@ -138,7 +140,7 @@ export function CartDrawer() {
          )}
 
          {/* Items */}
-         <div className="flex-1 overflow-y-auto px-5 py-4 divide-y divide-white/10">
+         <div className="flex-1 overflow-y-auto px-5 py-5">
             {validItems.length === 0 ? (
                <div className="h-full flex flex-col items-center justify-center text-center py-16 space-y-5">
                   <div className="w-16 h-16 bg-[#1C1C1C] border border-white/15 flex items-center justify-center text-white/30">
@@ -157,84 +159,105 @@ export function CartDrawer() {
                   </button>
                </div>
             ) : (
-               validItems.map((item, idx) => {
-                  const unitPrice = item.product?.salePrice > 0 ? item.product.salePrice : item.product?.price || 0;
-                  const imgSrc = toThumbnailImageSrc(item.product?.images?.[0] || getProductFallbackImage(item.product));
-                  return (
-                     <div key={`${item.product?._id}-${item.size}-${item.color}-${idx}`} className="py-4 flex gap-4">
-                        <Link
-                           to={`/products/${item.product?._id}`}
-                           onClick={closeCart}
-                           className="w-20 aspect-[3/4] overflow-hidden bg-[#1C1C1C] border border-white/15 shrink-0"
-                        >
-                           <img
-                              src={imgSrc}
-                              alt={item.product?.name}
-                              onError={(e) => { e.currentTarget.src = getProductFallbackImage(item.product); }}
-                              className="w-full h-full object-cover"
-                           />
-                        </Link>
+               <div className="space-y-3">
+                  <div className="flex items-center justify-between pb-1">
+                     <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D71920]">
+                        In Your Bag ({itemCount})
+                     </span>
+                     <span className="text-[10px] uppercase tracking-[0.14em] text-white/50">
+                        Ready for Checkout
+                     </span>
+                  </div>
 
-                        <div className="flex-1 min-w-0 flex flex-col justify-between">
-                           <div className="flex justify-between gap-2">
-                              <div className="min-w-0">
-                                 <Link
-                                    to={`/products/${item.product?._id}`}
-                                    onClick={closeCart}
-                                    className="text-sm font-bold text-white hover:underline line-clamp-1"
+                  {validItems.map((item, idx) => {
+                     const unitPrice = item.product?.salePrice > 0 ? item.product.salePrice : item.product?.price || 0;
+                     const imgSrc = toThumbnailImageSrc(item.product?.images?.[0] || getProductFallbackImage(item.product));
+                     return (
+                        <div
+                           key={`${item.product?._id}-${item.size}-${item.color}-${idx}`}
+                           className={`p-3.5 flex gap-4 border border-l-4 border-l-[#D71920] ${
+                              isWhiteMode
+                                 ? 'bg-white border-black/20 shadow-[0_8px_22px_-12px_rgba(0,0,0,0.22)]'
+                                 : 'bg-[#222222] border-white/25 shadow-[0_10px_28px_-14px_rgba(0,0,0,0.65)]'
+                           }`}
+                        >
+                           <Link
+                              to={`/products/${item.product?._id}`}
+                              onClick={closeCart}
+                              className="w-20 aspect-[3/4] overflow-hidden bg-[#1C1C1C] border border-white/15 shrink-0"
+                           >
+                              <img
+                                 src={imgSrc}
+                                 alt={item.product?.name}
+                                 onError={(e) => { e.currentTarget.src = getProductFallbackImage(item.product); }}
+                                 className="w-full h-full object-contain object-center"
+                              />
+                           </Link>
+
+                           <div className="flex-1 min-w-0 flex flex-col justify-between">
+                              <div className="flex justify-between gap-2 items-start">
+                                 <div className="min-w-0">
+                                    <span className="ls-keep-white inline-block bg-[#D71920] text-white px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] mb-1">
+                                       Added
+                                    </span>
+                                    <Link
+                                       to={`/products/${item.product?._id}`}
+                                       onClick={closeCart}
+                                       className="text-sm font-bold text-white hover:underline line-clamp-1 block"
+                                    >
+                                       {item.product?.name}
+                                    </Link>
+                                    <p className="text-xs text-white/65 mt-0.5 font-medium">
+                                       Size {item.size} · {item.color || 'Obsidian'}
+                                    </p>
+                                 </div>
+                                 <button
+                                    type="button"
+                                    aria-label={`Remove ${item.product?.name}`}
+                                    onClick={() => removeFromCart(item.product?._id, item.size, item.color)}
+                                    className="p-1.5 text-white/45 hover:text-[#D71920] transition-colors shrink-0"
                                  >
-                                    {item.product?.name}
-                                 </Link>
-                                 <p className="text-xs text-white/55 mt-0.5">
-                                    Size {item.size} · {item.color || 'Obsidian'}
+                                    <Trash2 size={15} />
+                                 </button>
+                              </div>
+
+                              <div className="flex items-center justify-between mt-3">
+                                 <div className="inline-flex items-center border border-white/20 bg-[#1C1C1C]">
+                                    <button
+                                       type="button"
+                                       aria-label="Decrease quantity"
+                                       onClick={() => updateQuantity(item.product?._id, item.size, item.color, Math.max(1, item.quantity - 1))}
+                                       className="w-8 h-8 flex items-center justify-center text-white/75 hover:text-white border-r border-white/15"
+                                    >
+                                       <Minus size={12} />
+                                    </button>
+                                    <span className="px-3 text-xs font-bold tabular-nums">{item.quantity}</span>
+                                    <button
+                                       type="button"
+                                       aria-label="Increase quantity"
+                                       onClick={() => updateQuantity(item.product?._id, item.size, item.color, item.quantity + 1)}
+                                       className="w-8 h-8 flex items-center justify-center text-white/75 hover:text-white border-l border-white/15"
+                                    >
+                                       <Plus size={12} />
+                                    </button>
+                                 </div>
+                                 <p className="text-sm font-bold text-white tabular-nums">
+                                    LKR {(unitPrice * item.quantity).toLocaleString()}
                                  </p>
                               </div>
-                              <button
-                                 type="button"
-                                 aria-label={`Remove ${item.product?.name}`}
-                                 onClick={() => removeFromCart(item.product?._id, item.size, item.color)}
-                                 className="p-1.5 text-white/40 hover:text-[#D71920] transition-colors shrink-0"
-                              >
-                                 <Trash2 size={15} />
-                              </button>
-                           </div>
-
-                           <div className="flex items-center justify-between mt-3">
-                              <div className="inline-flex items-center border border-white/20 bg-[#1C1C1C]">
-                                 <button
-                                    type="button"
-                                    aria-label="Decrease quantity"
-                                    onClick={() => updateQuantity(item.product?._id, item.size, item.color, Math.max(1, item.quantity - 1))}
-                                    className="w-8 h-8 flex items-center justify-center text-white/75 hover:text-white border-r border-white/15"
-                                 >
-                                    <Minus size={12} />
-                                 </button>
-                                 <span className="px-3 text-xs font-bold tabular-nums">{item.quantity}</span>
-                                 <button
-                                    type="button"
-                                    aria-label="Increase quantity"
-                                    onClick={() => updateQuantity(item.product?._id, item.size, item.color, item.quantity + 1)}
-                                    className="w-8 h-8 flex items-center justify-center text-white/75 hover:text-white border-l border-white/15"
-                                 >
-                                    <Plus size={12} />
-                                 </button>
-                              </div>
-                              <p className="text-sm font-bold text-white tabular-nums">
-                                 LKR {(unitPrice * item.quantity).toLocaleString()}
-                              </p>
                            </div>
                         </div>
-                     </div>
-                  );
-               })
+                     );
+                  })}
+               </div>
             )}
 
             {validItems.length > 0 && upsellItems.length > 0 && (
-               <div className="pt-3 border-t border-white/10 space-y-2.5">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/55 flex items-center gap-1.5">
-                     <Sparkles size={11} className="text-[#D71920]" /> Complete Your Look
+               <div className="mt-10 pt-7 border-t border-white/15 space-y-3">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/50">
+                     Complete Your Look
                   </p>
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                      {upsellItems.map((up) => {
                         const upPrice = up.salePrice > 0 ? up.salePrice : up.price || 0;
                         const upSize = up.sizes?.find((s) => {
@@ -242,20 +265,27 @@ export function CartDrawer() {
                            return v ? v.stock > 0 : true;
                         }) || up.sizes?.[0] || 'One Size';
                         return (
-                           <div key={`up-${up._id}`} className="flex items-center gap-2.5 p-2 bg-[#1C1C1C] border border-white/10">
-                              <Link to={`/products/${up._id}`} onClick={closeCart} className="w-11 aspect-[3/4] shrink-0 overflow-hidden bg-[#141414]">
-                                 <img src={toThumbnailImageSrc(up.images?.[0] || getProductFallbackImage(up))} alt={up.name} className="w-full h-full object-cover" />
+                           <div
+                              key={`up-${up._id}`}
+                              className={`flex items-center gap-3 p-2.5 border transition-colors ${
+                                 isWhiteMode
+                                    ? 'bg-[#F7F7F7] border-black/10'
+                                    : 'bg-[#181818] border-white/10'
+                              }`}
+                           >
+                              <Link to={`/products/${up._id}`} onClick={closeCart} className="w-11 aspect-[3/4] shrink-0 overflow-hidden bg-[#1C1C1C] border border-white/10">
+                                 <img src={toThumbnailImageSrc(up.images?.[0] || getProductFallbackImage(up))} alt={up.name} className="w-full h-full object-contain object-center" />
                               </Link>
                               <div className="flex-1 min-w-0">
-                                 <Link to={`/products/${up._id}`} onClick={closeCart} className="text-xs font-semibold text-white truncate block hover:text-[#D71920]">
+                                 <Link to={`/products/${up._id}`} onClick={closeCart} className="text-xs font-semibold text-white/85 truncate block hover:text-[#D71920]">
                                     {up.name}
                                  </Link>
-                                 <p className="text-[11px] text-white/60 tabular-nums">LKR {upPrice.toLocaleString()}</p>
+                                 <p className="text-[11px] text-white/55 tabular-nums">LKR {upPrice.toLocaleString()}</p>
                               </div>
                               <button
                                  type="button"
                                  onClick={() => addToCart(up, 1, upSize, up.colors?.[0] || 'Charcoal')}
-                                 className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-white/10 hover:bg-[#D71920] text-white transition-colors shrink-0"
+                                 className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider border border-white/15 bg-white/5 hover:bg-[#D71920] hover:border-[#D71920] text-white transition-colors shrink-0"
                               >
                                  + Add
                               </button>

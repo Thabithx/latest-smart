@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion as Motion, AnimatePresence } from 'framer-motion';
-import { Plus, Check, ShoppingBag, X } from 'lucide-react';
+import { Plus, Check, X } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useTheme } from '../../context/ThemeContext';
 import { cn } from '../../utils/cn';
@@ -51,7 +50,7 @@ export function ProductCard({ product }) {
 
    return (
       <article className="ls-product-card group relative flex flex-col bg-[#1C1C1C] h-full">
-         {/* Edge-to-Edge Mobile-Optimized Image Frame */}
+         {/* Uncropped Product Image Frame */}
          <div className="relative aspect-[3/4] bg-[#1C1C1C] overflow-hidden">
             <Link to={`/products/${product._id}`} className="block w-full h-full">
                {!anyInStock && (
@@ -77,7 +76,7 @@ export function ProductCard({ product }) {
                      }
                   }}
                   className={cn(
-                     "w-full h-full object-cover object-top transition-all duration-500 ease-out",
+                     "w-full h-full object-contain object-center transition-all duration-500 ease-out",
                      secondaryImage ? "lg:group-hover:opacity-0" : "lg:group-hover:scale-[1.03]"
                   )}
                />
@@ -91,104 +90,10 @@ export function ProductCard({ product }) {
                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
                      width="675"
                      height="900"
-                     className="hidden lg:block absolute inset-0 w-full h-full object-cover object-top opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300"
+                     className="hidden lg:block absolute inset-0 w-full h-full object-contain object-center opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300"
                   />
                )}
             </Link>
-
-            {/* Slim 1-Tap Quick Add Size Bar (high contrast for PC & dark/light themes) */}
-            {anyInStock && (
-               <div
-                  data-on-photo="true"
-                  onClick={(e) => {
-                     e.preventDefault();
-                     e.stopPropagation();
-                  }}
-                  style={{
-                     backgroundColor: isWhiteMode ? 'rgba(255, 255, 255, 0.96)' : 'rgba(20, 20, 20, 0.94)'
-                  }}
-                  className={cn(
-                     "ls-opaque-surface absolute inset-x-0 bottom-0 z-20 backdrop-blur-md border-t px-2.5 py-2 transition-all duration-200",
-                     isWhiteMode
-                        ? "border-black/15 text-[#141414]"
-                        : "ls-keep-dark ls-keep-white border-white/20 text-white",
-                     quickOpen
-                        ? "opacity-100 translate-y-0 pointer-events-auto"
-                        : "opacity-0 translate-y-2 pointer-events-none lg:group-hover:opacity-100 lg:group-hover:translate-y-0 lg:group-hover:pointer-events-auto lg:group-focus-within:opacity-100 lg:group-focus-within:translate-y-0 lg:group-focus-within:pointer-events-auto"
-                  )}
-               >
-                  <AnimatePresence mode="wait" initial={false}>
-                     {addedSize ? (
-                        <Motion.div
-                           key="added"
-                           initial={{ opacity: 0, y: 4 }}
-                           animate={{ opacity: 1, y: 0 }}
-                           exit={{ opacity: 0, y: -4 }}
-                           transition={{ duration: 0.15 }}
-                           className={cn(
-                              "h-7 flex items-center justify-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider",
-                              isWhiteMode ? "text-[#141414]" : "text-white"
-                           )}
-                        >
-                           <Check size={13} className="text-[#E53935]" />
-                           Added Size {addedSize}
-                        </Motion.div>
-                     ) : sizes.length === 1 ? (
-                        <button
-                           type="button"
-                           onClick={() => handleOneTapBuy(sizes[0])}
-                           className={cn(
-                              "w-full h-7 text-[11px] font-semibold uppercase tracking-[0.14em] flex items-center justify-center gap-1.5 transition-colors",
-                              isWhiteMode ? "text-[#141414] hover:text-[#D71920]" : "text-white hover:text-[#E53935]"
-                           )}
-                        >
-                           <ShoppingBag size={12} /> Add to Bag
-                        </button>
-                     ) : (
-                        <div className="flex items-center justify-between gap-1">
-                           <div className="flex items-center gap-1 flex-wrap" role="group" aria-label="Quick add size to bag">
-                              {sizes.map((size) => {
-                                 const available = isSizeInStock(size);
-                                 return (
-                                    <button
-                                       key={size}
-                                       type="button"
-                                       disabled={!available}
-                                       onClick={() => handleOneTapBuy(size)}
-                                       className={cn(
-                                          "min-w-[28px] h-7 px-1.5 text-[10px] font-bold uppercase border transition-colors",
-                                          available
-                                             ? isWhiteMode
-                                                ? "border-black/25 bg-white text-[#141414] hover:bg-[#141414] hover:text-white hover:border-[#141414]"
-                                                : "border-white/30 bg-[#1C1C1C] text-white hover:bg-white hover:text-[#141414] hover:border-white"
-                                             : isWhiteMode
-                                                ? "border-black/10 text-black/30 line-through cursor-not-allowed"
-                                                : "border-white/10 text-white/30 line-through cursor-not-allowed"
-                                       )}
-                                    >
-                                       {size}
-                                    </button>
-                                 );
-                              })}
-                           </div>
-                           {quickOpen && (
-                              <button
-                                 type="button"
-                                 onClick={() => setQuickOpen(false)}
-                                 aria-label="Close quick add"
-                                 className={cn(
-                                    "p-1 transition-colors",
-                                    isWhiteMode ? "text-[#141414]/60 hover:text-[#141414]" : "text-white/60 hover:text-white"
-                                 )}
-                              >
-                                 <X size={13} />
-                              </button>
-                           )}
-                        </div>
-                     )}
-                  </AnimatePresence>
-               </div>
-            )}
          </div>
 
          {/* Clean Caption with Price, Mobile Color Swatches & Quick Add */}
@@ -280,7 +185,67 @@ export function ProductCard({ product }) {
                )}
             </div>
 
-            {/* Mobile Direct 1-Tap Quick Size Row (no hover required on touchscreens) */}
+            {/* Desktop Collapsible Quick Size Row (never overlays or crops product photo) */}
+            {anyInStock && quickOpen && sizes.length > 1 && (
+               <div
+                  className={cn(
+                     "hidden lg:block pt-2 border-t",
+                     isWhiteMode ? "border-black/10" : "border-white/10"
+                  )}
+                  role="group"
+                  aria-label={`Select size for ${product.name}`}
+               >
+                  {addedSize ? (
+                     <div className="w-full h-7 flex items-center justify-center gap-1 bg-[#E53935] ls-keep-white text-white text-[10px] font-bold uppercase tracking-wider">
+                        <Check size={11} /> Added Size {addedSize}
+                     </div>
+                  ) : (
+                     <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1 flex-wrap flex-1">
+                           {sizes.map((size) => {
+                              const available = isSizeInStock(size);
+                              return (
+                                 <button
+                                    key={size}
+                                    type="button"
+                                    disabled={!available}
+                                    onClick={() => handleOneTapBuy(size)}
+                                    aria-label={`Quick add size ${size} to bag`}
+                                    className={cn(
+                                       "min-w-[30px] h-7 px-1.5 text-[10px] font-bold uppercase border transition-colors rounded-none",
+                                       available
+                                          ? isWhiteMode
+                                             ? "border-black/25 bg-white text-[#141414] hover:bg-[#141414] hover:text-white hover:border-[#141414]"
+                                             : "ls-keep-white border-white/30 bg-[#380002]/85 text-white hover:bg-white hover:text-[#4E0002] hover:border-white"
+                                          : isWhiteMode
+                                             ? "border-black/10 text-black/35 line-through cursor-not-allowed"
+                                             : "border-white/15 text-white/35 line-through cursor-not-allowed"
+                                    )}
+                                 >
+                                    {size}
+                                 </button>
+                              );
+                           })}
+                        </div>
+                        <button
+                           type="button"
+                           onClick={() => setQuickOpen(false)}
+                           aria-label="Close quick add"
+                           className={cn(
+                              "w-7 h-7 flex items-center justify-center border shrink-0 transition-colors rounded-none",
+                              isWhiteMode
+                                 ? "border-black/15 text-[#141414]/65 hover:text-[#141414]"
+                                 : "border-white/20 text-white/65 hover:text-white"
+                           )}
+                        >
+                           <X size={12} />
+                        </button>
+                     </div>
+                  )}
+               </div>
+            )}
+
+            {/* Mobile Direct 1-Tap Quick Size Row (single bottom size bar on mobile) */}
             {anyInStock && (
                <div className="lg:hidden pt-1 flex items-center gap-1" role="group" aria-label={`Quick add size for ${product.name}`}>
                   {addedSize ? (
@@ -303,7 +268,9 @@ export function ProductCard({ product }) {
                                     ? (isWhiteMode
                                        ? "backdrop-blur-md bg-white/65 border-black/15 text-[#141414] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] active:bg-[#141414] active:text-white"
                                        : "ls-keep-white bg-[#380002]/85 border-white/25 text-white active:bg-white active:text-[#4E0002]")
-                                    : "opacity-35 line-through cursor-not-allowed border-black/10"
+                                    : (isWhiteMode
+                                       ? "opacity-40 line-through cursor-not-allowed border-black/10 text-black/35"
+                                       : "opacity-40 line-through cursor-not-allowed border-white/15 text-white/35")
                               )}
                            >
                               {size}

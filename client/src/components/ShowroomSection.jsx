@@ -32,16 +32,6 @@ const SHOWROOM_FLOORS = [
             alt: 'Latest Smart First Floor entrance featuring graphic tank top mannequin, hoodies, backpacks, and tees'
          },
          {
-            src: '/images/showroom/floor-1-overview.webp',
-            thumb: '/images/showroom/floor-1-overview-thumb.webp',
-            alt: 'Latest Smart Anuradhapura First Floor showroom wide view showing casual shirts, polos, and display racks'
-         },
-         {
-            src: '/images/showroom/floor-1-polos.webp',
-            thumb: '/images/showroom/floor-1-polos-thumb.webp',
-            alt: 'Latest Smart First Floor knitted polos, collared t-shirts, and casual racks'
-         },
-         {
             src: '/images/showroom/floor-1-belts-denims.webp',
             thumb: '/images/showroom/floor-1-belts-denims-thumb.webp',
             alt: 'Latest Smart First Floor denim jeans, denim shorts, belts, and trouser shelving'
@@ -79,6 +69,16 @@ const SHOWROOM_FLOORS = [
             src: '/images/showroom/floor-2-tailored.webp',
             thumb: '/images/showroom/floor-2-tailored-thumb.webp',
             alt: 'Latest Smart Second Floor tailored shirts, formal trousers, and fitting section'
+         },
+         {
+            src: '/images/showroom/floor-2-casual-shirts.webp',
+            thumb: '/images/showroom/floor-2-casual-shirts-thumb.webp',
+            alt: 'Latest Smart Second Floor casual shirts, patterned styles, and display racks'
+         },
+         {
+            src: '/images/showroom/floor-2-polos-tees.webp',
+            thumb: '/images/showroom/floor-2-polos-tees-thumb.webp',
+            alt: 'Latest Smart Second Floor knitted polos, collared t-shirts, and casual racks'
          }
       ],
       sections: [
@@ -293,7 +293,7 @@ export function ShowroomSection({ products = [] }) {
 
                         {/* Ultra-Fast Thumbnail Strip */}
                         {floorPhotos.length > 1 && (
-                           <div className="grid grid-cols-4 sm:flex items-center gap-1.5 p-2 bg-[#161616] border-t border-white/10 overflow-x-auto no-scrollbar">
+                           <div className="flex items-center gap-2 p-2.5 bg-[#161616] border-t border-white/10 overflow-x-auto no-scrollbar">
                               {floorPhotos.map((ph, idx) => {
                                  const selected = idx === photoIndex;
                                  return (
@@ -304,7 +304,7 @@ export function ShowroomSection({ products = [] }) {
                                        aria-label={`View ${currentFloor.label} photo ${idx + 1}`}
                                        aria-pressed={selected}
                                        className={cn(
-                                          'relative shrink-0 h-12 sm:h-14 w-full sm:w-20 overflow-hidden border transition-all',
+                                          'relative shrink-0 h-14 sm:h-16 w-20 sm:w-24 overflow-hidden border transition-all',
                                           selected ? 'border-[#E53935] ring-1 ring-[#E53935]' : 'border-white/15 opacity-70 hover:opacity-100'
                                        )}
                                     >
