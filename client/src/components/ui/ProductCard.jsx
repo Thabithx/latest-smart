@@ -88,14 +88,17 @@ export function ProductCard({ product, priority = false }) {
                      }
                   }}
                   className={cn(
-                     "w-full h-full object-cover object-center transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform]",
+                     "w-full h-full object-cover object-center transition-[opacity,transform] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform]",
                      secondaryImage ? "lg:group-hover:opacity-0 lg:group-hover:scale-[1.03]" : "lg:group-hover:scale-[1.045]"
                   )}
                />
 
                {secondaryImage && (
                   <div
-                     className="ls-opaque-surface hidden lg:block absolute inset-0 z-10 overflow-hidden opacity-0 lg:group-hover:opacity-100 transition-opacity duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none"
+                     className={cn(
+                        "hidden lg:block absolute inset-0 z-10 overflow-hidden opacity-0 lg:group-hover:opacity-100 transition-opacity duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none",
+                        isWhiteMode ? "bg-[#FAFAFA]" : "bg-[#1C1C1C]"
+                     )}
                   >
                      <img
                         src={secondaryImage}
