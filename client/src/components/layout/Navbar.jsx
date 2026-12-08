@@ -144,10 +144,10 @@ export function Navbar() {
       <>
          {/* Top Announcement Bar: Free Shipping Above LKR 10,000 */}
          <div
-            className={`w-full py-1.5 px-3 text-center border-b backdrop-blur-md transition-colors duration-300 ${
+            className={`w-full py-1.5 px-3 text-center border-b transition-colors duration-300 ${
                isWhiteMode
-                  ? 'ls-keep-dark ls-keep-white bg-[#141414]/90 text-white border-black/15'
-                  : 'ls-keep-white bg-[#2D0001]/80 text-white border-white/15'
+                  ? 'ls-keep-dark ls-keep-white bg-[#141414] text-white border-black/15'
+                  : 'ls-keep-white bg-[#2D0001] text-white border-white/15'
             }`}
          >
             <p className="inline-flex items-center justify-center gap-2 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em]">
