@@ -62,12 +62,12 @@ export function ProductCard({ product, priority = false }) {
          className="ls-product-card group relative flex flex-col bg-[#1C1C1C] h-full transition-colors duration-300"
       >
          {/* Edge-to-Edge Zero-Margin Quick-Add Product Frame */}
-         <div className="relative aspect-[4/5] bg-[#1C1C1C] overflow-hidden">
+         <div className="relative aspect-[4/5] bg-[#1C1C1C] isolate overflow-hidden">
             <Link to={`/products/${product._id}`} className="block w-full h-full">
                {!anyInStock && (
                   <span
                      data-on-photo="true"
-                     className="ls-keep-dark ls-keep-white absolute top-2.5 left-2.5 z-10 px-2 py-0.5 bg-[#141414]/90 border border-white/20 text-[10px] font-medium uppercase tracking-[0.14em] text-white"
+                     className="ls-keep-dark ls-keep-white absolute top-2.5 left-2.5 z-20 px-2 py-0.5 bg-[#141414]/90 border border-white/20 text-[10px] font-medium uppercase tracking-[0.14em] text-white"
                   >
                      Sold Out
                   </span>
@@ -87,20 +87,27 @@ export function ProductCard({ product, priority = false }) {
                         e.currentTarget.src = fallbackImg;
                      }
                   }}
-                  className="w-full h-full object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform lg:group-hover:scale-[1.045]"
+                  className={cn(
+                     "w-full h-full object-cover object-center transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform]",
+                     secondaryImage ? "lg:group-hover:opacity-0 lg:group-hover:scale-[1.03]" : "lg:group-hover:scale-[1.045]"
+                  )}
                />
 
                {secondaryImage && (
-                  <img
-                     src={secondaryImage}
-                     alt={`${product.name} alternate view`}
-                     loading="lazy"
-                     decoding="async"
-                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
-                     width="800"
-                     height="1000"
-                     className="hidden lg:block absolute inset-0 w-full h-full object-cover object-center opacity-0 scale-[1.02] lg:group-hover:opacity-100 lg:group-hover:scale-100 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform] pointer-events-none"
-                  />
+                  <div
+                     className="ls-opaque-surface hidden lg:block absolute inset-0 z-10 overflow-hidden opacity-0 lg:group-hover:opacity-100 transition-opacity duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none"
+                  >
+                     <img
+                        src={secondaryImage}
+                        alt={`${product.name} alternate view`}
+                        loading="lazy"
+                        decoding="async"
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
+                        width="800"
+                        height="1000"
+                        className="w-full h-full object-cover object-center scale-[1.03] lg:group-hover:scale-100 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+                     />
+                  </div>
                )}
             </Link>
          </div>

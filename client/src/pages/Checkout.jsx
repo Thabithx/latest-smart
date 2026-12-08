@@ -11,6 +11,7 @@ import { cn } from '../utils/cn';
 import { KokoWidget } from '../components/ui/KokoWidget';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { getProductFallbackImage } from '../utils/colorSwatch';
+import { toOptimizedImageSrc } from '../utils/imageOptimizer';
 import * as metaPixel from '../utils/metaPixel';
 
 function launchPayHereSdk(params, { onCompleted, onDismissed, onError }) {
@@ -411,22 +412,33 @@ export function Checkout() {
 
                {showMobileSummary && (
                   <div className="mt-3 p-4 bg-[#161616] border border-white/15 space-y-4">
-                     {validCart.map((item, idx) => (
-                        <div key={idx} className="flex gap-3 items-center">
-                           <img
-                              src={item.product.images?.[0] || getProductFallbackImage(item.product)}
-                              alt=""
-                              className="w-12 h-16 object-cover border border-white/15"
-                           />
-                           <div className="flex-1 min-w-0 text-xs">
-                              <p className="font-bold text-white truncate">{item.product.name} × {item.quantity}</p>
-                              <p className="text-white/50">{item.size} / {item.color || 'Obsidian'}</p>
+                     {validCart.map((item, idx) => {
+                        const fallbackImg = getProductFallbackImage(item.product);
+                        const imgSrc = toOptimizedImageSrc(item.product.images?.[0] || fallbackImg);
+                        return (
+                           <div key={idx} className="flex gap-3.5 items-center">
+                              <div className="ls-opaque-surface w-20 aspect-[4/5] bg-[#1C1C1C] border border-white/15 overflow-hidden shrink-0 transform-gpu">
+                                 <img
+                                    src={imgSrc}
+                                    alt={item.product.name}
+                                    width="320"
+                                    height="400"
+                                    decoding="sync"
+                                    fetchPriority="high"
+                                    onError={(e) => { e.currentTarget.src = fallbackImg; }}
+                                    className="w-full h-full object-cover object-center transform-gpu"
+                                 />
+                              </div>
+                              <div className="flex-1 min-w-0 text-xs">
+                                 <p className="font-bold text-white truncate">{item.product.name} × {item.quantity}</p>
+                                 <p className="text-white/50">{item.size} / {item.color || 'Obsidian'}</p>
+                              </div>
+                              <p className="text-xs font-bold text-white">
+                                 LKR {((item.product.salePrice > 0 ? item.product.salePrice : item.product.price) * item.quantity).toLocaleString()}
+                              </p>
                            </div>
-                           <p className="text-xs font-bold text-white">
-                              LKR {((item.product.salePrice > 0 ? item.product.salePrice : item.product.price) * item.quantity).toLocaleString()}
-                           </p>
-                        </div>
-                     ))}
+                        );
+                     })}
                   </div>
                )}
             </div>
@@ -601,13 +613,20 @@ export function Checkout() {
                      <div className="space-y-4 max-h-[42vh] overflow-y-auto pr-1 divide-y divide-white/10">
                         {validCart.map((item, idx) => {
                            const unitPrice = item.product.salePrice > 0 ? item.product.salePrice : item.product.price;
+                           const fallbackImg = getProductFallbackImage(item.product);
+                           const imgSrc = toOptimizedImageSrc(item.product.images?.[0] || fallbackImg);
                            return (
                               <div key={idx} className="pt-4 first:pt-0 flex gap-4 items-center">
-                                 <div className="w-16 aspect-[3/4] bg-[#1C1C1C] border border-white/15 overflow-hidden shrink-0">
+                                 <div className="ls-opaque-surface w-20 sm:w-24 aspect-[4/5] bg-[#1C1C1C] border border-white/15 overflow-hidden shrink-0 transform-gpu">
                                     <img
-                                       src={item.product.images?.[0] || getProductFallbackImage(item.product)}
+                                       src={imgSrc}
                                        alt={item.product.name}
-                                       className="w-full h-full object-cover"
+                                       width="320"
+                                       height="400"
+                                       decoding="sync"
+                                       fetchPriority="high"
+                                       onError={(e) => { e.currentTarget.src = fallbackImg; }}
+                                       className="w-full h-full object-cover object-center transform-gpu"
                                     />
                                  </div>
                                  <div className="flex-1 min-w-0">
