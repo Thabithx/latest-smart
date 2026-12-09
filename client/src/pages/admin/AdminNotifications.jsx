@@ -278,7 +278,7 @@ export default function AdminNotifications() {
                            onChange={(e) => setEditingTpl({ ...editingTpl, channel: e.target.value })}
                            className="w-full px-3 py-2 border border-[#D4D4D4] rounded-lg text-[12.5px]"
                         >
-                           <option value="email">Email (SMTP / Resend)</option>
+                           <option value="email">Email (Brevo)</option>
                            <option value="sms">SMS Alert</option>
                            <option value="whatsapp">WhatsApp</option>
                         </select>

@@ -11,7 +11,7 @@ import * as metaPixel from '../utils/metaPixel';
 import { KokoWidget } from '../components/ui/KokoWidget';
 import CountdownTimer from '../components/ui/CountdownTimer';
 import { getColorHex, getProductFallbackImage } from '../utils/colorSwatch';
-import { toOptimizedImageSrc, toThumbnailImageSrc } from '../utils/imageOptimizer';
+import { toOptimizedImageSrc, toThumbnailImageSrc, handleImageError } from '../utils/imageOptimizer';
 import { SizeChartDiagram } from '../components/ui/SizeChartDiagram';
 import { getSizeChartDiagramType } from '../utils/sizeChartHelper';
 import { displayCategoryName } from '../utils/categories';
@@ -248,7 +248,7 @@ export function ProductDetail() {
                               fetchPriority={index === 0 ? 'high' : 'low'}
                               decoding="async"
                               sizes="(max-width: 1024px) 100vw, 58vw"
-                              onError={(e) => { e.currentTarget.src = fallbackImg; }}
+                              onError={(e) => handleImageError(e, fallbackImg)}
                               className="block w-full h-full object-cover object-center"
                            />
                         </div>
@@ -283,7 +283,7 @@ export function ProductDetail() {
                         alt={product.name}
                         fetchPriority="high"
                         decoding="async"
-                        onError={(e) => { e.currentTarget.src = fallbackImg; }}
+                        onError={(e) => handleImageError(e, fallbackImg)}
                         className="w-full h-full object-cover object-center"
                      />
                   </div>
@@ -307,7 +307,7 @@ export function ProductDetail() {
                               alt=""
                               loading="lazy"
                               decoding="async"
-                              onError={(e) => { e.currentTarget.src = fallbackImg; }}
+                              onError={(e) => handleImageError(e, fallbackImg)}
                               className="w-full h-full object-cover object-center"
                            />
                         </button>

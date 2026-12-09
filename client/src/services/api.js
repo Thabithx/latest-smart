@@ -70,6 +70,14 @@ function writePersistentCache(key, data) {
    }
 }
 
+// Catalogue snapshot written into the HTML by scripts/prerender.mjs (always revalidated)
+function readBuildSeed(key) {
+   if (typeof window === 'undefined' || !window.__LS_SEED__ || isAdminView()) return null;
+   const data = window.__LS_SEED__[key];
+   if (!data) return null;
+   return { ts: 0, data };
+}
+
 export function clearApiCache() {
    responseCache.clear();
    try {
@@ -123,8 +131,9 @@ api.get = (url, config = {}) => {
       return Promise.resolve({ ...cached.response, cached: true });
    }
 
-   // Serve persistent warm cache immediately (<2ms) and silently refresh in background
-   const persisted = readPersistentCache(key);
+   // Serve persistent warm cache immediately (<2ms) and silently refresh in background.
+   // First-time visitors get the catalogue snapshot embedded in the HTML at build time.
+   const persisted = readPersistentCache(key) || readBuildSeed(key);
    if (persisted) {
       const warmRes = { status: 200, data: persisted.data, headers: {}, config, cached: true, stale: true };
       responseCache.set(key, { ts: persisted.ts, response: warmRes });

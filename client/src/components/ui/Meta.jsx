@@ -4,9 +4,11 @@ import { Helmet } from 'react-helmet-async';
 const CANONICAL_ORIGIN = 'https://latestsmartclothing.com';
 const SITE_NAME = 'Latest Smart';
 
+const HOME_TITLE = "Latest Smart Clothing | Men's Clothing Store in Sri Lanka";
+
 /**
- * Per-page SEO tags. The browser tab always reads just "Latest Smart";
- * page-specific titles are still sent to social cards (og/twitter) and descriptions.
+ * Per-page SEO tags. Titles lead with the page and end with the brand
+ * ("Monaco Graphite T-Shirt | Latest Smart") so every result reinforces "Latest Smart".
  */
 const Meta = ({
    title,
@@ -17,7 +19,7 @@ const Meta = ({
    jsonLd = null,
    noindex = false
 }) => {
-   const shareTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} | Latest Smart Clothing Sri Lanka`;
+   const shareTitle = !title ? HOME_TITLE : title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
    const defaultDescription =
       'Latest Smart (Latest Smart Clothing) — official online store and two-floor menswear showroom in Anuradhapura, Sri Lanka. Shop T-shirts, shirts, jackets, denims and trousers with island-wide delivery. Make it yours.';
    const defaultKeywords =
@@ -30,7 +32,7 @@ const Meta = ({
 
    return (
       <Helmet>
-         <title>{SITE_NAME}</title>
+         <title>{shareTitle}</title>
          <meta name="description" content={desc} />
          <meta name="keywords" content={keywords || defaultKeywords} />
          <meta

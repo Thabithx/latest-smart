@@ -7,38 +7,39 @@ const FROM_NAME = process.env.FROM_NAME || 'Latest Smart';
 const REPLY_TO = process.env.REPLY_TO_EMAIL || STORE_INBOX;
 
 /**
- * Sends email through the Resend HTTP API as "Latest Smart <orders@latestsmartclothing.com>".
- * Customer replies go to the store inbox. Without RESEND_API_KEY the email is only logged.
+ * Sends email through the Brevo transactional API as "Latest Smart <orders@latestsmartclothing.com>".
+ * Customer replies go to the store inbox. Without BREVO_API_KEY the email is only logged.
  */
 const sendEmail = async (options) => {
-   const resendApiKey = process.env.RESEND_API_KEY;
+   const brevoApiKey = process.env.BREVO_API_KEY;
 
-   if (resendApiKey) {
+   if (brevoApiKey) {
       try {
-         const response = await axios.post('https://api.resend.com/emails', {
-            from: `${FROM_NAME} <${FROM_EMAIL}>`,
-            to: options.email,
+         const response = await axios.post('https://api.brevo.com/v3/smtp/email', {
+            sender: { name: FROM_NAME, email: FROM_EMAIL },
+            to: [{ email: options.email }],
+            replyTo: { email: REPLY_TO, name: FROM_NAME },
             subject: options.subject,
-            html: options.html,
-            reply_to: REPLY_TO
+            htmlContent: options.html
          }, {
             headers: {
-               Authorization: `Bearer ${resendApiKey}`,
-               'Content-Type': 'application/json'
+               'api-key': brevoApiKey,
+               accept: 'application/json',
+               'content-type': 'application/json'
             },
             timeout: 15000
          });
-         console.log(`[EMAIL] Sent via Resend: ${response.data.id} -> ${options.email}`);
+         console.log(`[EMAIL] Sent via Brevo: ${response.data?.messageId} -> ${options.email}`);
          return response.data;
       } catch (err) {
          const errorMsg = err.response?.data?.message || err.message;
-         console.error(`[EMAIL] Resend rejected request: ${errorMsg}`);
-         if (/domain|verify/i.test(errorMsg)) {
-            console.warn('[EMAIL] Verify latestsmartclothing.com in Resend (Domains) so emails can be sent from it.');
+         console.error(`[EMAIL] Brevo rejected request: ${errorMsg}`);
+         if (/sender|domain|valid/i.test(errorMsg)) {
+            console.warn(`[EMAIL] Authenticate latestsmartclothing.com (or verify ${FROM_EMAIL}) under Brevo > Senders, Domains & Dedicated IPs.`);
          }
       }
    } else {
-      console.warn('[EMAIL] RESEND_API_KEY is not set; email was not sent.');
+      console.warn('[EMAIL] BREVO_API_KEY is not set; email was not sent.');
    }
 
    console.log(`[EMAIL NOT SENT] To: ${options.email} | Subject: ${options.subject}`);

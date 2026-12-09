@@ -6,9 +6,12 @@ import {
    AnimatePresence,
    useMotionValue,
    useAnimationFrame,
-   useReducedMotion
+   useReducedMotion,
+   useScroll,
+   useTransform
 } from 'framer-motion';
 import { cn } from '../../utils/cn';
+import { Magnetic } from '../ui/ScrollExtras';
 
 const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
 
@@ -24,7 +27,7 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'SHIRTS',
       categorySlug: 'shirts',
       keywords: ['pinstripe', 'shirt', 'poplin', 'formal'],
-      image: '/images/hero/pinstripe-shirt.webp?v=3',
+      image: '/images/hero/pinstripe-shirt.webp?v=6',
       imgW: 550,
       imgH: 689,
       baseRotate: -10,
@@ -54,9 +57,9 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'T-SHIRTS',
       categorySlug: 't-shirts',
       keywords: ['t-shirt', 'tshirt', 'tee', 'polo', 'stripe', 'monaco', 'knit'],
-      image: '/images/hero/striped-polo.webp?v=3',
-      imgW: 750,
-      imgH: 920,
+      image: '/images/hero/striped-polo.webp?v=6',
+      imgW: 640,
+      imgH: 785,
       baseRotate: 7.5,
       entranceTwist: 12,
       z: 24,
@@ -84,7 +87,7 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'DENIMS',
       categorySlug: 'denims',
       keywords: ['denim', 'jean', 'baggy'],
-      image: '/images/hero/wide-denims.webp?v=3',
+      image: '/images/hero/wide-denims.webp?v=6',
       imgW: 356,
       imgH: 663,
       baseRotate: -9,
@@ -114,7 +117,7 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'JACKETS',
       categorySlug: 'jackets',
       keywords: ['varsity', 'bomber', 'dodgers', 'jacket'],
-      image: '/images/hero/varsity-jacket.webp?v=3',
+      image: '/images/hero/varsity-jacket.webp?v=6',
       imgW: 620,
       imgH: 683,
       baseRotate: 5,
@@ -144,21 +147,21 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'OUTERWEAR',
       categorySlug: 'hoodies',
       keywords: ['hoodie', 'hooded', 'shell', 'outerwear'],
-      image: '/images/hero/hooded-jacket.webp?v=5',
-      imgW: 960,
-      imgH: 1120,
+      image: '/images/hero/hooded-jacket.webp?v=6',
+      imgW: 640,
+      imgH: 747,
       baseRotate: -6.5,
       entranceTwist: -13,
       z: 28,
-      leftPct: '64%',
-      topPct: '9%',
+      leftPct: '68%',
+      topPct: '13%',
       centerX: 0.805,
       centerY: 0.5,
-      mobileLeftPct: '62%',
-      mobileTopPct: '17%',
+      mobileLeftPct: '66%',
+      mobileTopPct: '21.5%',
       mobileCenterX: 0.8,
       mobileCenterY: 0.57,
-      widthClass: 'w-[37%] sm:w-[33%] lg:w-[33%]',
+      widthClass: 'w-[28.5%] sm:w-[25.5%] lg:w-[25%]',
       mass: 1.08,
       depthGain: 1.05,
       floatSpeed: 0.3,
@@ -247,6 +250,7 @@ function HeroFloatingGarment({
    clickedId,
    isMobileViewport,
    reducedMotion,
+   imagesReady,
    onHoverStart,
    onHoverEnd,
    onActivate
@@ -414,7 +418,9 @@ function HeroFloatingGarment({
       physTiltY.set(sim.tiltY);
    });
 
-   const entranceDelay = 0.28 + index * 0.16;
+   const entranceDelay = 0.12 + index * 0.11;
+   const hiddenState = { opacity: 0, scale: 0.9, y: 34, rotate: item.entranceTwist * 0.6, filter: 'blur(10px)' };
+   const shownState = { opacity: 1, scale: 1, y: 0, rotate: 0, filter: 'blur(0px)' };
 
    return (
       <div
@@ -428,20 +434,19 @@ function HeroFloatingGarment({
       >
          {/* Outer layer: Dedicated staggered liquid entrance */}
          <Motion.div
-            initial={
-               reducedMotion
-                  ? { opacity: 1, scale: 1, y: 0, rotate: 0 }
-                  : { opacity: 0, scale: 0.7, y: 42, rotate: item.entranceTwist }
-            }
-            animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
+            // Garments wait until every hero image is decoded, then glide in together on a
+            // critically-damped spring (no overshoot) with a soft blur-fade instead of a hard pop.
+            initial={reducedMotion ? shownState : hiddenState}
+            animate={reducedMotion || imagesReady ? shownState : hiddenState}
             transition={
                reducedMotion
                   ? { duration: 0 }
                   : {
-                       opacity: { delay: entranceDelay, duration: 0.55, ease: [0.16, 1, 0.3, 1] },
-                       scale: { delay: entranceDelay, duration: 0.76, ease: [0.16, 1, 0.3, 1] },
-                       y: { delay: entranceDelay, duration: 0.82, ease: [0.16, 1, 0.3, 1] },
-                       rotate: { delay: entranceDelay, duration: 0.86, ease: [0.16, 1, 0.3, 1] }
+                       opacity: { delay: entranceDelay, duration: 0.9, ease: [0.33, 0, 0.2, 1] },
+                       filter: { delay: entranceDelay, duration: 1.0, ease: [0.33, 0, 0.2, 1] },
+                       scale: { delay: entranceDelay, type: 'spring', stiffness: 70, damping: 17, mass: 1 },
+                       y: { delay: entranceDelay, type: 'spring', stiffness: 70, damping: 17, mass: 1 },
+                       rotate: { delay: entranceDelay, type: 'spring', stiffness: 60, damping: 16, mass: 1 }
                     }
             }
             className="relative w-full will-change-transform"
@@ -461,7 +466,7 @@ function HeroFloatingGarment({
                animate={{
                   scale: isClicked ? 1.055 : isActive ? 1.04 : anotherIsFocused ? 0.98 : 1
                }}
-               transition={{ type: 'spring', stiffness: 155, damping: 21, mass: 0.85 }}
+               transition={{ type: 'spring', stiffness: 120, damping: 20, mass: 0.9 }}
                className="relative w-full will-change-transform"
             >
                <button
@@ -532,6 +537,34 @@ export function HeroEditorialShowcase({ products = [] }) {
 
    const [activeId, setActiveId] = useState(null);
    const [clickedId, setClickedId] = useState(null);
+   const [imagesReady, setImagesReady] = useState(false);
+
+   // Scroll parallax: headline lines drift apart and the garment stage rises as the hero scrolls away
+   const { scrollYProgress: heroScroll } = useScroll({ target: sectionRef, offset: ['start start', 'end start'] });
+   const makeItX = useTransform(heroScroll, [0, 1], ['0%', reducedMotion ? '0%' : '-14%']);
+   const yoursX = useTransform(heroScroll, [0, 1], ['0%', reducedMotion ? '0%' : '14%']);
+   const stageY = useTransform(heroScroll, [0, 1], [0, reducedMotion ? 0 : -70]);
+   const heroFade = useTransform(heroScroll, [0, 0.85], [1, reducedMotion ? 1 : 0.35]);
+
+   // Decode every garment image before the entrance starts so nothing pops in half-loaded
+   useEffect(() => {
+      let cancelled = false;
+      const done = () => {
+         if (!cancelled) setImagesReady(true);
+      };
+      const fallback = window.setTimeout(done, 2200);
+      Promise.all(
+         HERO_GARMENT_SLOTS.map((slot) => {
+            const img = new Image();
+            img.src = slot.image;
+            return (img.decode ? img.decode() : Promise.resolve()).catch(() => {});
+         })
+      ).then(done);
+      return () => {
+         cancelled = true;
+         window.clearTimeout(fallback);
+      };
+   }, []);
    const [isMobileViewport, setIsMobileViewport] = useState(() =>
       typeof window !== 'undefined' ? window.innerWidth < 640 : false
    );
@@ -768,7 +801,7 @@ export function HeroEditorialShowcase({ products = [] }) {
                   style={{ fontFamily: "'Anton', 'Impact', 'Arial Narrow', sans-serif" }}
                >
                   <span className="visually-hidden">Latest Smart Clothing — </span>
-                  <span className="block overflow-hidden w-full leading-[0.82]">
+                  <Motion.span style={{ x: makeItX, opacity: heroFade }} className="block overflow-hidden w-full leading-[0.82]">
                      <Motion.span
                         initial={reducedMotion ? { y: '0%' } : { y: '108%' }}
                         animate={{ y: '0%' }}
@@ -777,12 +810,12 @@ export function HeroEditorialShowcase({ products = [] }) {
                      >
                         MAKE IT
                      </Motion.span>
-                  </span>
+                  </Motion.span>
 
                   {/* Center corridor with generous space for larger, lowered mobile garments */}
                   <span aria-hidden="true" className="block h-[30vw] sm:h-[22.5vw] lg:h-[14.5rem]" />
 
-                  <span className="block overflow-hidden w-full leading-[0.82]">
+                  <Motion.span style={{ x: yoursX, opacity: heroFade }} className="block overflow-hidden w-full leading-[0.82]">
                      <Motion.span
                         initial={reducedMotion ? { y: '0%' } : { y: '108%' }}
                         animate={{ y: '0%' }}
@@ -791,11 +824,11 @@ export function HeroEditorialShowcase({ products = [] }) {
                      >
                         YOURS.
                      </Motion.span>
-                  </span>
+                  </Motion.span>
                </h1>
 
                {/* Floating 6-Piece Liquid Physics Stage (static natural overlap prevents pop-through) */}
-               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+               <Motion.div style={{ y: stageY }} className="absolute inset-0 flex items-center justify-center pointer-events-none">
                   <div
                      ref={stageRef}
                      className="relative w-full max-w-[1180px] h-full pointer-events-auto"
@@ -813,13 +846,14 @@ export function HeroEditorialShowcase({ products = [] }) {
                            clickedId={clickedId}
                            isMobileViewport={isMobileViewport}
                            reducedMotion={Boolean(reducedMotion)}
+                           imagesReady={imagesReady}
                            onHoverStart={handleHoverStart}
                            onHoverEnd={handleHoverEnd}
                            onActivate={handleActivateGarment}
                         />
                      ))}
                   </div>
-               </div>
+               </Motion.div>
 
                {/* Always-on-top boxed category badge overlay so back items reveal labels cleanly without z-index popping */}
                <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-[70]">
@@ -844,6 +878,7 @@ export function HeroEditorialShowcase({ products = [] }) {
                transition={{ delay: reducedMotion ? 0 : 0.95, duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
                className="relative z-40 mt-5 sm:mt-6 flex justify-center"
             >
+               <Magnetic>
                <Link
                   to="/products"
                   className="ls-hero-shop-btn group inline-flex items-center gap-3 px-7 py-3.5 text-xs font-bold uppercase tracking-[0.2em] border transition-colors duration-300"
@@ -851,6 +886,7 @@ export function HeroEditorialShowcase({ products = [] }) {
                   <span>Shop Collection</span>
                   <ArrowRight size={14} className="transition-transform duration-300 group-hover:translate-x-1" />
                </Link>
+               </Magnetic>
             </Motion.div>
          </div>
       </section>

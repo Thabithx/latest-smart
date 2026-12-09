@@ -301,12 +301,22 @@ const loadPixelScript = () => {
    n.version = '2.0';
    n.queue = [];
 
-   const t = b.createElement('script');
-   t.async = true;
-   t.src = 'https://connect.facebook.net/en_US/fbevents.js';
-   const s = b.getElementsByTagName('script')[0];
-   if (s && s.parentNode) s.parentNode.insertBefore(t, s);
-   else b.head?.appendChild(t);
+   // The fbq stub above queues every event, so the SDK itself can wait until the page has
+   // loaded and the browser is idle, keeping the hero and product photos first in line.
+   const inject = () => {
+      const t = b.createElement('script');
+      t.async = true;
+      t.src = 'https://connect.facebook.net/en_US/fbevents.js';
+      const s = b.getElementsByTagName('script')[0];
+      if (s && s.parentNode) s.parentNode.insertBefore(t, s);
+      else b.head?.appendChild(t);
+   };
+   const whenIdle = () => {
+      if (typeof f.requestIdleCallback === 'function') f.requestIdleCallback(inject, { timeout: 4000 });
+      else f.setTimeout(inject, 1500);
+   };
+   if (b.readyState === 'complete') whenIdle();
+   else f.addEventListener('load', whenIdle, { once: true });
    return true;
 };
 

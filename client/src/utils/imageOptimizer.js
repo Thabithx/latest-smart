@@ -12,12 +12,35 @@ export function toOptimizedImageSrc(src) {
    return src;
 }
 
+// Every product photo uploaded to Cloudflare R2 also gets a 640px WebP copy saved next to it
+// as "<original>.640.webp" (see server/utils/imageVariants.js). Cards and thumbnails use it.
+export const R2_THUMB_SUFFIX = '.640.webp';
+
 /**
- * Maps local static JPG product cards/thumbnails to tiny 380px WebP files (~2KB-12KB)
- * for instant slow-network grids.
+ * Swaps a failed thumbnail for its full-size original first, then for the fallback image.
+ * Use as onError={(e) => handleImageError(e, fallbackSrc)}.
+ */
+export function handleImageError(e, fallbackSrc) {
+   const img = e.currentTarget;
+   if (!img) return;
+   const current = img.getAttribute('src') || '';
+   if (current.endsWith(R2_THUMB_SUFFIX)) {
+      img.removeAttribute('srcset');
+      img.src = current.slice(0, -R2_THUMB_SUFFIX.length);
+      return;
+   }
+   if (fallbackSrc && current !== fallbackSrc) img.src = fallbackSrc;
+}
+
+/**
+ * Maps product photos to their small card-sized versions: local JPGs to 380px WebP files,
+ * Cloudflare R2 photos to their 640px copies (~5x lighter on slow networks).
  */
 export function toThumbnailImageSrc(src) {
    if (!src || typeof src !== 'string') return src;
+   if (/^https:\/\/[^/]+\.r2\.dev\//.test(src) && !src.endsWith(R2_THUMB_SUFFIX)) {
+      return `${src}${R2_THUMB_SUFFIX}`;
+   }
    if (src.startsWith('/images/products/')) {
       if (/-thumb\.webp$/i.test(src)) return src;
       if (/\.(jpg|jpeg|png|webp)$/i.test(src)) {

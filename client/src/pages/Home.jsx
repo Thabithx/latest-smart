@@ -177,7 +177,7 @@ export function Home() {
    return (
       <div className="min-h-screen text-[var(--ls-ink)]">
          <Meta
-            title="Latest Smart Clothing · Make it yours."
+            title="Latest Smart Clothing | Men's Clothing Store in Sri Lanka"
             description="Latest Smart (Latest Smart Clothing) — official online store and two-floor menswear showroom in Anuradhapura, Sri Lanka. Shop T-shirts, shirts, jackets, denims and trousers with island-wide delivery."
          />
 

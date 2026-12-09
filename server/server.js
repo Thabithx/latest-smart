@@ -13,4 +13,14 @@ app.listen(PORT, '0.0.0.0', () => {
    console.log(`Server running on port ${PORT}`);
 });
 
-connectDB();
+connectDB()
+   .then((ok) => {
+      if (!ok) return;
+      // Create any missing 640px product photo copies in the background, after startup settles
+      setTimeout(() => {
+         require('./utils/imageVariants')
+            .backfillProductThumbnails()
+            .catch((err) => console.warn('[images] Backfill failed:', err.message));
+      }, 15000);
+   })
+   .catch(() => {});

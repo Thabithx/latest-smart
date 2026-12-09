@@ -4,7 +4,7 @@ import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, Truck } from 'lucide-r
 import { useCart } from '../context/CartContext';
 import { useTheme } from '../context/ThemeContext';
 import { getProductFallbackImage } from '../utils/colorSwatch';
-import { toThumbnailImageSrc } from '../utils/imageOptimizer';
+import { toThumbnailImageSrc, handleImageError } from '../utils/imageOptimizer';
 import api from '../services/api';
 import * as metaPixel from '../utils/metaPixel';
 
@@ -189,7 +189,7 @@ export function CartDrawer() {
                               <img
                                  src={imgSrc}
                                  alt={item.product?.name}
-                                 onError={(e) => { e.currentTarget.src = getProductFallbackImage(item.product); }}
+                                 onError={(e) => handleImageError(e, getProductFallbackImage(item.product))}
                                  className="w-full h-full object-contain object-center"
                               />
                            </Link>
@@ -274,7 +274,7 @@ export function CartDrawer() {
                               }`}
                            >
                               <Link to={`/products/${up._id}`} onClick={closeCart} className="w-11 aspect-[3/4] shrink-0 overflow-hidden bg-[#1C1C1C] border border-white/10">
-                                 <img src={toThumbnailImageSrc(up.images?.[0] || getProductFallbackImage(up))} alt={up.name} className="w-full h-full object-contain object-center" />
+                                 <img src={toThumbnailImageSrc(up.images?.[0] || getProductFallbackImage(up))} alt={up.name} loading="lazy" decoding="async" onError={(e) => handleImageError(e, getProductFallbackImage(up))} className="w-full h-full object-contain object-center" />
                               </Link>
                               <div className="flex-1 min-w-0">
                                  <Link to={`/products/${up._id}`} onClick={closeCart} className="text-xs font-semibold text-white/85 truncate block hover:text-[#D71920]">

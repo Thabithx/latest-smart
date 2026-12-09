@@ -28,7 +28,7 @@ function getSignatureKey(secretKey, dateStamp, region, service) {
 /**
  * Uploads a file buffer directly to Cloudflare R2 via S3-compatible PutObject (AWS SigV4).
  */
-async function uploadToR2({ buffer, originalName, mimeType, folder = 'products' }) {
+async function uploadToR2({ buffer, originalName, mimeType, folder = 'products', key: explicitKey }) {
    const accountId = process.env.R2_ACCOUNT_ID.trim();
    const accessKeyId = process.env.R2_ACCESS_KEY_ID.trim();
    const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY.trim();
@@ -38,7 +38,7 @@ async function uploadToR2({ buffer, originalName, mimeType, folder = 'products' 
    const ext = (originalName && originalName.includes('.'))
       ? originalName.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '')
       : 'jpg';
-   const key = `${folder}/${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext || 'jpg'}`;
+   const key = explicitKey || `${folder}/${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext || 'jpg'}`;
 
    const host = `${accountId}.r2.cloudflarestorage.com`;
    const canonicalUri = `/${bucket}/${key}`;

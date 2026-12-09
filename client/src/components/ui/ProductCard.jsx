@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Check, X } from 'lucide-react';
+import { motion as Motion, useReducedMotion } from 'framer-motion';
 import { useCart } from '../../context/CartContext';
 import { useTheme } from '../../context/ThemeContext';
 import { cn } from '../../utils/cn';
 import { getProductFallbackImage } from '../../utils/colorSwatch';
-import { toThumbnailImageSrc } from '../../utils/imageOptimizer';
+import { toThumbnailImageSrc, handleImageError } from '../../utils/imageOptimizer';
 import { productCategoryLabel } from '../../utils/categories';
 
 export function ProductCard({ product, priority = false }) {
@@ -13,6 +14,7 @@ export function ProductCard({ product, priority = false }) {
    const { isWhiteMode } = useTheme();
    const [quickOpen, setQuickOpen] = useState(false);
    const [addedSize, setAddedSize] = useState('');
+   const reducedMotion = useReducedMotion();
 
    const sizes = product.sizes?.length > 0 ? product.sizes : ['One Size'];
    const defaultColor = product.colors?.[0] || 'Charcoal';
@@ -55,10 +57,15 @@ export function ProductCard({ product, priority = false }) {
    };
 
    return (
-      <article
+      <Motion.article
          onMouseEnter={preloadSecondary}
          onFocus={preloadSecondary}
-         className="ls-product-card group relative flex flex-col bg-[#1C1C1C] h-full transition-colors duration-300"
+         initial={reducedMotion ? false : { opacity: 0, y: 26 }}
+         whileInView={{ opacity: 1, y: 0 }}
+         viewport={{ once: true, amount: 0.15 }}
+         whileHover={reducedMotion ? undefined : { y: -5 }}
+         transition={{ type: 'spring', stiffness: 170, damping: 22, mass: 0.8 }}
+         className="ls-product-card group relative flex flex-col bg-[#1C1C1C] h-full transition-[colors,box-shadow] duration-300 lg:hover:shadow-[0_18px_40px_-18px_rgba(0,0,0,0.45)]"
       >
          {/* Edge-to-Edge Zero-Margin Quick-Add Product Frame */}
          <div className="relative aspect-[4/5] bg-[#1C1C1C] isolate overflow-hidden">
@@ -81,11 +88,7 @@ export function ProductCard({ product, priority = false }) {
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
                   width="800"
                   height="1000"
-                  onError={(e) => {
-                     if (e.currentTarget.src !== window.location.origin + fallbackImg) {
-                        e.currentTarget.src = fallbackImg;
-                     }
-                  }}
+                  onError={(e) => handleImageError(e, fallbackImg)}
                   className={cn(
                      "w-full h-full object-cover object-center transition-[opacity,transform] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform]",
                      secondaryImage ? "lg:group-hover:opacity-0 lg:group-hover:scale-[1.03]" : "lg:group-hover:scale-[1.045]"
@@ -269,6 +272,6 @@ export function ProductCard({ product, priority = false }) {
                </div>
             )}
          </div>
-      </article>
+      </Motion.article>
    );
 }

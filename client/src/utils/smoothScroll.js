@@ -9,7 +9,7 @@
  *
  * Returns a cleanup function.
  */
-export function initSmoothScroll({ ease = 0.115 } = {}) {
+export function initSmoothScroll({ ease = 0.22 } = {}) {
    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
 
    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
@@ -67,7 +67,7 @@ export function initSmoothScroll({ ease = 0.115 } = {}) {
       target = Math.min(Math.max(target, 0), maxScroll());
       current += (target - current) * k;
 
-      if (Math.abs(target - current) < 0.4) {
+      if (Math.abs(target - current) < 0.6) {
          current = target;
          window.scrollTo(0, current);
          stop();

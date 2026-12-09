@@ -16,7 +16,7 @@ import { useTheme } from '../context/ThemeContext';
 import { BrandMark } from './ui/BrandMark';
 import { SocialLinks } from './ui/SocialLinks';
 import { getProductFallbackImage } from '../utils/colorSwatch';
-import { toThumbnailImageSrc } from '../utils/imageOptimizer';
+import { toThumbnailImageSrc, handleImageError } from '../utils/imageOptimizer';
 import { cn } from '../utils/cn';
 
 const SHOWROOM_FLOORS = [
@@ -480,6 +480,7 @@ export function ShowroomSection({ products = [] }) {
                                  height="44"
                                  loading="lazy"
                                  decoding="async"
+                                 onError={(e) => handleImageError(e)}
                                  className="w-full h-full object-cover object-top"
                               />
                            </div>

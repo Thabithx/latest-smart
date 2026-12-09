@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
-const { isR2Configured, uploadToR2 } = require('../config/r2Config');
+const { isR2Configured } = require('../config/r2Config');
+const { uploadImageWithThumbnail } = require('../utils/imageVariants');
 const { protect, admin } = require('../middleware/authMiddleware');
 
 const memoryUpload = multer({
@@ -36,7 +37,7 @@ function handleUpload(maxFiles, folder) {
          try {
             const uploadedFiles = await Promise.all(
                req.files.map((file) =>
-                  uploadToR2({
+                  uploadImageWithThumbnail({
                      buffer: file.buffer,
                      originalName: file.originalname,
                      mimeType: file.mimetype,
