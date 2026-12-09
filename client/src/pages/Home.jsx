@@ -15,43 +15,43 @@ const COLLECTION_CARDS = [
       title: 'T-Shirts',
       subtitle: 'Heavyweight Graphic Tees',
       slug: 't-shirts',
-      image: '/images/categories/johnwin-tee.webp?v=2'
+      image: '/images/categories/johnwin-tee.webp?v=3'
    },
    {
       title: 'Polos',
       subtitle: 'Textured Knit Polos',
       slug: 'polos',
-      image: '/images/categories/striped-polo.webp?v=2'
+      image: '/images/categories/striped-polo.webp?v=3'
    },
    {
       title: 'Shirts',
       subtitle: 'Tailored Pinstripes & Twill',
       slug: 'shirts',
-      image: '/images/categories/pinstripe-shirt.webp?v=2'
+      image: '/images/categories/pinstripe-shirt.webp?v=3'
    },
    {
       title: 'Jackets',
       subtitle: 'Varsity & Bombers',
       slug: 'jackets',
-      image: '/images/categories/varsity-jacket.webp?v=2'
+      image: '/images/categories/varsity-jacket.webp?v=3'
    },
    {
       title: 'Outerwear',
       subtitle: 'Hooded Shell Jackets',
       slug: 'hoodies',
-      image: '/images/categories/hooded-jacket.webp?v=2'
+      image: '/images/categories/hooded-jacket.webp?v=3'
    },
    {
       title: 'Denims',
       subtitle: 'Wide-Cut Vintage Wash',
       slug: 'denims',
-      image: '/images/categories/wide-denims.webp?v=2'
+      image: '/images/categories/wide-denims.webp?v=3'
    },
    {
       title: 'Trousers',
       subtitle: 'Relaxed Tailored Chinos',
       slug: 'trousers',
-      image: '/images/categories/white-trousers.webp?v=2'
+      image: '/images/categories/white-trousers.webp?v=3'
    }
 ];
 
@@ -344,16 +344,16 @@ export function Home() {
                            >
                               <Link
                                  to={count > 0 ? `/products?category=${col.slug}` : '/products'}
-                                 className="group flex flex-col bg-[#1C1C1C] h-full"
+                                 className="group flex flex-col bg-transparent h-full"
                               >
-                                 <div className="relative aspect-[4/5] bg-[#161616] overflow-hidden p-4 sm:p-6 flex items-center justify-center">
+                                 <div className="relative aspect-[4/5] bg-transparent overflow-hidden p-4 sm:p-6 flex items-center justify-center">
                                     <img
                                        src={col.image}
                                        alt={col.title}
                                        loading="lazy"
                                        width="640"
                                        height="640"
-                                       className="w-full h-full object-contain object-center drop-shadow-[0_4px_8px_rgba(0,0,0,0.08)] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover:scale-[1.06]"
+                                       className="w-full h-full object-contain object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover:scale-[1.06]"
                                     />
                                     {count > 0 && (
                                        <span data-on-photo="true" className="ls-keep-dark ls-keep-white absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#141414]/85 border border-white/20 text-[10px] font-semibold uppercase tracking-wider text-white">

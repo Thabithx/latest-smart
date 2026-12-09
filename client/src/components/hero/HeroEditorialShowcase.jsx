@@ -24,9 +24,9 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'SHIRTS',
       categorySlug: 'shirts',
       keywords: ['pinstripe', 'shirt', 'poplin', 'formal'],
-      image: '/images/hero/pinstripe-shirt.webp?v=2',
-      imgW: 552,
-      imgH: 690,
+      image: '/images/hero/pinstripe-shirt.webp?v=3',
+      imgW: 550,
+      imgH: 689,
       baseRotate: -10,
       entranceTwist: -14,
       z: 19,
@@ -34,11 +34,11 @@ const HERO_GARMENT_SLOTS = [
       topPct: '19%',
       centerX: 0.115,
       centerY: 0.48,
-      mobileLeftPct: '7%',
-      mobileTopPct: '44%',
-      mobileCenterX: 0.2,
-      mobileCenterY: 0.58,
-      widthClass: 'w-[26%] sm:w-[22.5%] lg:w-[21%]',
+      mobileLeftPct: '0.5%',
+      mobileTopPct: '19%',
+      mobileCenterX: 0.11,
+      mobileCenterY: 0.48,
+      widthClass: 'w-[21%] sm:w-[22.5%] lg:w-[21%]',
       mass: 1.05,
       depthGain: 0.85,
       floatSpeed: 0.28,
@@ -54,7 +54,7 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'POLOS',
       categorySlug: 'polos',
       keywords: ['polo', 'stripe', 'monaco', 'knit'],
-      image: '/images/hero/striped-polo.webp?v=2',
+      image: '/images/hero/striped-polo.webp?v=3',
       imgW: 750,
       imgH: 920,
       baseRotate: 7.5,
@@ -64,11 +64,11 @@ const HERO_GARMENT_SLOTS = [
       topPct: '23%',
       centerX: 0.27,
       centerY: 0.52,
-      mobileLeftPct: '36.5%',
-      mobileTopPct: '50%',
-      mobileCenterX: 0.5,
-      mobileCenterY: 0.66,
-      widthClass: 'w-[27%] sm:w-[23.5%] lg:w-[22%]',
+      mobileLeftPct: '16%',
+      mobileTopPct: '23%',
+      mobileCenterX: 0.27,
+      mobileCenterY: 0.52,
+      widthClass: 'w-[22%] sm:w-[23.5%] lg:w-[22%]',
       mass: 0.9,
       depthGain: 1.02,
       floatSpeed: 0.24,
@@ -84,8 +84,8 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'DENIMS',
       categorySlug: 'denims',
       keywords: ['denim', 'jean', 'baggy'],
-      image: '/images/hero/wide-denims.webp?v=2',
-      imgW: 357,
+      image: '/images/hero/wide-denims.webp?v=3',
+      imgW: 356,
       imgH: 663,
       baseRotate: -9,
       entranceTwist: -12,
@@ -94,11 +94,11 @@ const HERO_GARMENT_SLOTS = [
       topPct: '14%',
       centerX: 0.41,
       centerY: 0.47,
-      mobileLeftPct: '71%',
-      mobileTopPct: '13%',
-      mobileCenterX: 0.81,
-      mobileCenterY: 0.3,
-      widthClass: 'w-[20%] sm:w-[17%] lg:w-[16%]',
+      mobileLeftPct: '33%',
+      mobileTopPct: '14%',
+      mobileCenterX: 0.41,
+      mobileCenterY: 0.47,
+      widthClass: 'w-[16%] sm:w-[17%] lg:w-[16%]',
       mass: 1.22,
       depthGain: 0.88,
       floatSpeed: 0.26,
@@ -106,7 +106,7 @@ const HERO_GARMENT_SLOTS = [
       floatAmpRot: 0.18,
       floatPhaseOffset: 2.5,
       desktopAlign: 'center',
-      mobileAlign: 'right-in'
+      mobileAlign: 'center'
    },
    {
       key: 'jackets',
@@ -114,9 +114,9 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'JACKETS',
       categorySlug: 'jackets',
       keywords: ['varsity', 'bomber', 'dodgers', 'jacket'],
-      image: '/images/hero/varsity-jacket.webp?v=2',
-      imgW: 621,
-      imgH: 684,
+      image: '/images/hero/varsity-jacket.webp?v=3',
+      imgW: 620,
+      imgH: 683,
       baseRotate: 5,
       entranceTwist: 10,
       z: 32,
@@ -124,11 +124,11 @@ const HERO_GARMENT_SLOTS = [
       topPct: '17%',
       centerX: 0.555,
       centerY: 0.5,
-      mobileLeftPct: '35%',
-      mobileTopPct: '24%',
-      mobileCenterX: 0.5,
-      mobileCenterY: 0.42,
-      widthClass: 'w-[30%] sm:w-[27%] lg:w-[25.5%]',
+      mobileLeftPct: '43%',
+      mobileTopPct: '17%',
+      mobileCenterX: 0.555,
+      mobileCenterY: 0.5,
+      widthClass: 'w-[25.5%] sm:w-[27%] lg:w-[25.5%]',
       mass: 0.84,
       depthGain: 1.15,
       floatSpeed: 0.22,
@@ -144,7 +144,7 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'OUTERWEAR',
       categorySlug: 'hoodies',
       keywords: ['hoodie', 'hooded', 'shell', 'outerwear'],
-      image: '/images/hero/hooded-jacket.webp?v=2',
+      image: '/images/hero/hooded-jacket.webp?v=3',
       imgW: 920,
       imgH: 700,
       baseRotate: -7.5,
@@ -154,11 +154,11 @@ const HERO_GARMENT_SLOTS = [
       topPct: '23%',
       centerX: 0.735,
       centerY: 0.53,
-      mobileLeftPct: '65%',
-      mobileTopPct: '44%',
-      mobileCenterX: 0.79,
-      mobileCenterY: 0.58,
-      widthClass: 'w-[28.5%] sm:w-[26.5%] lg:w-[25%]',
+      mobileLeftPct: '61%',
+      mobileTopPct: '23%',
+      mobileCenterX: 0.735,
+      mobileCenterY: 0.53,
+      widthClass: 'w-[25%] sm:w-[26.5%] lg:w-[25%]',
       mass: 1.0,
       depthGain: 1.05,
       floatSpeed: 0.3,
@@ -166,7 +166,7 @@ const HERO_GARMENT_SLOTS = [
       floatAmpRot: 0.17,
       floatPhaseOffset: 4.9,
       desktopAlign: 'center',
-      mobileAlign: 'right-in'
+      mobileAlign: 'center'
    },
    {
       key: 't-shirts',
@@ -174,9 +174,9 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'T-SHIRTS',
       categorySlug: 't-shirts',
       keywords: ['tee', 't-shirt', 'tshirt', 'johnwin', 'contrast'],
-      image: '/images/hero/johnwin-tee.webp?v=2',
-      imgW: 743,
-      imgH: 663,
+      image: '/images/hero/johnwin-tee.webp?v=3',
+      imgW: 742,
+      imgH: 662,
       baseRotate: 8.5,
       entranceTwist: 12,
       z: 23,
@@ -184,11 +184,11 @@ const HERO_GARMENT_SLOTS = [
       topPct: '19%',
       centerX: 0.88,
       centerY: 0.5,
-      mobileLeftPct: '6%',
-      mobileTopPct: '15%',
-      mobileCenterX: 0.195,
-      mobileCenterY: 0.28,
-      widthClass: 'w-[27%] sm:w-[24%] lg:w-[22.5%]',
+      mobileLeftPct: '76.5%',
+      mobileTopPct: '19%',
+      mobileCenterX: 0.88,
+      mobileCenterY: 0.5,
+      widthClass: 'w-[22.5%] sm:w-[24%] lg:w-[22.5%]',
       mass: 1.15,
       depthGain: 0.92,
       floatSpeed: 0.25,
@@ -196,7 +196,7 @@ const HERO_GARMENT_SLOTS = [
       floatAmpRot: 0.16,
       floatPhaseOffset: 5.9,
       desktopAlign: 'right-in',
-      mobileAlign: 'left-in'
+      mobileAlign: 'right-in'
    }
 ];
 
@@ -526,12 +526,10 @@ function HeroFloatingGarment({
                      decoding="async"
                      style={{
                         filter: isActive || isClicked
-                           ? 'drop-shadow(0 24px 34px rgba(0, 0, 0, 0.28))'
-                           : anotherIsFocused
-                              ? 'drop-shadow(0 10px 14px rgba(0, 0, 0, 0.12))'
-                              : 'drop-shadow(0 14px 22px rgba(0, 0, 0, 0.16))'
+                           ? 'drop-shadow(0 8px 14px rgba(0, 0, 0, 0.10))'
+                           : 'none'
                      }}
-                     className="w-full h-auto object-contain select-none pointer-events-none transition-[filter] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                     className="w-full h-auto object-contain select-none pointer-events-none bg-transparent transition-[filter] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
                   />
                </button>
             </Motion.div>
@@ -763,7 +761,7 @@ export function HeroEditorialShowcase({ products = [] }) {
          onClick={(e) => {
             if (e.target === sectionRef.current) setActiveId(null);
          }}
-         className="ls-editorial-hero relative w-full bg-[#FFFFFF] overflow-hidden select-none touch-pan-y min-h-[68svh] sm:min-h-[78svh] lg:min-h-[calc(100svh-90px)] flex flex-col items-center justify-center px-2 sm:px-6 lg:px-8 py-8 sm:py-8 lg:py-9 border-b border-black/10 transition-colors duration-300"
+         className="ls-editorial-hero relative w-full bg-[#FFFFFF] overflow-hidden select-none touch-pan-y min-h-[54svh] sm:min-h-[78svh] lg:min-h-[calc(100svh-90px)] flex flex-col items-center justify-center px-2 sm:px-6 lg:px-8 py-8 sm:py-8 lg:py-9 border-b border-black/10 transition-colors duration-300"
       >
          <div className="relative w-full max-w-[1320px] mx-auto flex flex-col items-center justify-center">
             {/* Editorial Motto & Interactive Garment Stage */}
@@ -783,8 +781,8 @@ export function HeroEditorialShowcase({ products = [] }) {
                      </Motion.span>
                   </span>
 
-                  {/* Balanced center corridor bringing YOURS. closer beneath the garments */}
-                  <span aria-hidden="true" className="block h-[42vw] sm:h-[22.5vw] lg:h-[14.5rem]" />
+                  {/* Balanced center corridor matching proportional spacing on both mobile & PC */}
+                  <span aria-hidden="true" className="block h-[23vw] sm:h-[22.5vw] lg:h-[14.5rem]" />
 
                   <span className="block overflow-hidden w-full leading-[0.82]">
                      <Motion.span
