@@ -5,17 +5,17 @@ import {
    motion as Motion,
    AnimatePresence,
    useMotionValue,
-   useSpring,
-   useTransform,
    useAnimationFrame,
    useReducedMotion
 } from 'framer-motion';
 import { cn } from '../../utils/cn';
 
+const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
+
 /**
- * Curated 7-piece editorial composition centered cleanly in the middle corridor
- * between translucent "MAKE IT" and "YOURS." typography.
- * Alternating CW/CCW rotations and staggered floating timings create depth without wobble.
+ * 6-piece foreground garment composition (white trousers excluded from Hero).
+ * Scaled larger across the center corridor with strict CW/CCW alternating angles,
+ * individualized inertial mass, and layered response depth.
  */
 const HERO_GARMENT_SLOTS = [
    {
@@ -24,25 +24,26 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'SHIRTS',
       categorySlug: 'shirts',
       keywords: ['pinstripe', 'shirt', 'poplin', 'formal'],
-      image: '/images/hero/pinstripe-shirt.webp',
+      image: '/images/hero/pinstripe-shirt.webp?v=2',
       imgW: 552,
       imgH: 690,
-      baseRotate: -10.5,
-      entranceTwist: -8,
+      baseRotate: -10,
+      entranceTwist: -14,
       z: 18,
-      leftPct: '0.5%',
-      topPct: '26%',
+      leftPct: '1%',
+      topPct: '19%',
+      centerX: 0.115,
+      centerY: 0.48,
       mobileLeftPct: '1%',
-      mobileTopPct: '18%',
-      widthClass: 'w-[26%] sm:w-[19%] lg:w-[17.5%]',
-      parallaxX: 10,
-      parallaxY: 7,
-      cursorRot: -1.4,
-      pushX: -10,
-      pushY: 3,
-      floatSpeed: 0.56,
-      floatAmpY: 3.6,
-      floatAmpRot: 0.35,
+      mobileTopPct: '14%',
+      mobileCenterX: 0.175,
+      mobileCenterY: 0.34,
+      widthClass: 'w-[33%] sm:w-[22.5%] lg:w-[21%]',
+      mass: 1.05,
+      depthGain: 0.85,
+      floatSpeed: 0.58,
+      floatAmpY: 3.4,
+      floatAmpRot: 0.32,
       floatPhaseOffset: 0.0,
       badgeAlign: 'left-in'
    },
@@ -52,26 +53,27 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'POLOS',
       categorySlug: 'polos',
       keywords: ['polo', 'stripe', 'monaco', 'knit'],
-      image: '/images/hero/striped-polo.webp',
-      imgW: 733,
-      imgH: 900,
+      image: '/images/hero/striped-polo.webp?v=2',
+      imgW: 750,
+      imgH: 920,
       baseRotate: 7.5,
-      entranceTwist: 7,
+      entranceTwist: 12,
       z: 24,
-      leftPct: '14%',
-      topPct: '30%',
-      mobileLeftPct: '24%',
-      mobileTopPct: '16%',
-      widthClass: 'w-[27%] sm:w-[20%] lg:w-[18.5%]',
-      parallaxX: 13,
-      parallaxY: 9,
-      cursorRot: 1.5,
-      pushX: -6,
-      pushY: -4,
-      floatSpeed: 0.48,
-      floatAmpY: 4.0,
-      floatAmpRot: 0.32,
-      floatPhaseOffset: 1.3,
+      leftPct: '16%',
+      topPct: '23%',
+      centerX: 0.27,
+      centerY: 0.52,
+      mobileLeftPct: '31%',
+      mobileTopPct: '12%',
+      mobileCenterX: 0.48,
+      mobileCenterY: 0.32,
+      widthClass: 'w-[34%] sm:w-[23.5%] lg:w-[22%]',
+      mass: 0.9,
+      depthGain: 1.02,
+      floatSpeed: 0.49,
+      floatAmpY: 3.8,
+      floatAmpRot: 0.3,
+      floatPhaseOffset: 1.25,
       badgeAlign: 'center'
    },
    {
@@ -80,25 +82,26 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'DENIMS',
       categorySlug: 'denims',
       keywords: ['denim', 'jean', 'baggy'],
-      image: '/images/hero/wide-denims.webp',
+      image: '/images/hero/wide-denims.webp?v=2',
       imgW: 357,
       imgH: 663,
       baseRotate: -9,
-      entranceTwist: -7,
+      entranceTwist: -12,
       z: 21,
-      leftPct: '28.5%',
-      topPct: '23%',
-      mobileLeftPct: '77%',
-      mobileTopPct: '15%',
-      widthClass: 'w-[19%] sm:w-[13.5%] lg:w-[12.8%]',
-      parallaxX: 15,
-      parallaxY: 11,
-      cursorRot: -1.6,
-      pushX: -4,
-      pushY: 5,
-      floatSpeed: 0.52,
-      floatAmpY: 4.2,
-      floatAmpRot: 0.38,
+      leftPct: '33%',
+      topPct: '14%',
+      centerX: 0.41,
+      centerY: 0.47,
+      mobileLeftPct: '66%',
+      mobileTopPct: '10%',
+      mobileCenterX: 0.79,
+      mobileCenterY: 0.33,
+      widthClass: 'w-[25%] sm:w-[17%] lg:w-[16%]',
+      mass: 1.22,
+      depthGain: 0.88,
+      floatSpeed: 0.53,
+      floatAmpY: 4.0,
+      floatAmpRot: 0.36,
       floatPhaseOffset: 2.5,
       badgeAlign: 'mobile-right-in'
    },
@@ -108,54 +111,27 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'JACKETS',
       categorySlug: 'jackets',
       keywords: ['varsity', 'bomber', 'dodgers', 'jacket'],
-      image: '/images/hero/varsity-jacket.webp',
+      image: '/images/hero/varsity-jacket.webp?v=2',
       imgW: 621,
       imgH: 684,
       baseRotate: 5,
-      entranceTwist: 6,
+      entranceTwist: 10,
       z: 32,
-      leftPct: '38%',
-      topPct: '25%',
-      mobileLeftPct: '47%',
-      mobileTopPct: '16%',
-      widthClass: 'w-[30%] sm:w-[22.5%] lg:w-[21.5%]',
-      parallaxX: 18,
-      parallaxY: 12,
-      cursorRot: 1.7,
-      pushX: 0,
-      pushY: -5,
+      leftPct: '43%',
+      topPct: '17%',
+      centerX: 0.555,
+      centerY: 0.5,
+      mobileLeftPct: '2%',
+      mobileTopPct: '42%',
+      mobileCenterX: 0.21,
+      mobileCenterY: 0.64,
+      widthClass: 'w-[38%] sm:w-[27%] lg:w-[25.5%]',
+      mass: 0.84,
+      depthGain: 1.15,
       floatSpeed: 0.45,
-      floatAmpY: 4.4,
-      floatAmpRot: 0.3,
+      floatAmpY: 4.2,
+      floatAmpRot: 0.28,
       floatPhaseOffset: 3.7,
-      badgeAlign: 'center'
-   },
-   {
-      key: 't-shirts',
-      name: 'Heavyweight Boxy Graphic Tee',
-      categoryLabel: 'T-SHIRTS',
-      categorySlug: 't-shirts',
-      keywords: ['tee', 't-shirt', 'tshirt', 'johnwin', 'contrast'],
-      image: '/images/hero/johnwin-tee.webp',
-      imgW: 743,
-      imgH: 663,
-      baseRotate: -7.5,
-      entranceTwist: -7,
-      z: 27,
-      leftPct: '55%',
-      topPct: '32%',
-      mobileLeftPct: '9%',
-      mobileTopPct: '47%',
-      widthClass: 'w-[29%] sm:w-[21%] lg:w-[20%]',
-      parallaxX: 14,
-      parallaxY: 10,
-      cursorRot: -1.5,
-      pushX: 5,
-      pushY: 4,
-      floatSpeed: 0.61,
-      floatAmpY: 3.8,
-      floatAmpRot: 0.36,
-      floatPhaseOffset: 4.8,
       badgeAlign: 'center'
    },
    {
@@ -164,54 +140,56 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'OUTERWEAR',
       categorySlug: 'hoodies',
       keywords: ['hoodie', 'hooded', 'shell', 'outerwear'],
-      image: '/images/hero/hooded-jacket.webp',
-      imgW: 900,
-      imgH: 685,
-      baseRotate: 8,
-      entranceTwist: 7,
-      z: 23,
-      leftPct: '69%',
-      topPct: '27%',
-      mobileLeftPct: '39%',
-      mobileTopPct: '46%',
-      widthClass: 'w-[32%] sm:w-[23%] lg:w-[22%]',
-      parallaxX: 12,
-      parallaxY: 9,
-      cursorRot: 1.6,
-      pushX: 8,
-      pushY: -4,
-      floatSpeed: 0.50,
-      floatAmpY: 4.1,
+      image: '/images/hero/hooded-jacket.webp?v=2',
+      imgW: 920,
+      imgH: 700,
+      baseRotate: -7.5,
+      entranceTwist: -13,
+      z: 27,
+      leftPct: '61%',
+      topPct: '23%',
+      centerX: 0.735,
+      centerY: 0.53,
+      mobileLeftPct: '31%',
+      mobileTopPct: '45%',
+      mobileCenterX: 0.50,
+      mobileCenterY: 0.66,
+      widthClass: 'w-[38%] sm:w-[26.5%] lg:w-[25%]',
+      mass: 1.0,
+      depthGain: 1.05,
+      floatSpeed: 0.6,
+      floatAmpY: 3.6,
       floatAmpRot: 0.34,
-      floatPhaseOffset: 5.9,
+      floatPhaseOffset: 4.9,
       badgeAlign: 'center'
    },
    {
-      key: 'trousers',
-      name: 'Relaxed Drawstring Chinos',
-      categoryLabel: 'TROUSERS',
-      categorySlug: 'trousers',
-      keywords: ['trouser', 'chino', 'pant', 'short'],
-      image: '/images/hero/white-trousers.webp',
-      imgW: 356,
-      imgH: 682,
-      baseRotate: -9.5,
-      entranceTwist: -8,
-      z: 19,
-      leftPct: '85.5%',
-      topPct: '23%',
-      mobileLeftPct: '74%',
+      key: 't-shirts',
+      name: 'Heavyweight Boxy Graphic Tee',
+      categoryLabel: 'T-SHIRTS',
+      categorySlug: 't-shirts',
+      keywords: ['tee', 't-shirt', 'tshirt', 'johnwin', 'contrast'],
+      image: '/images/hero/johnwin-tee.webp?v=2',
+      imgW: 743,
+      imgH: 663,
+      baseRotate: 8.5,
+      entranceTwist: 12,
+      z: 22,
+      leftPct: '76.5%',
+      topPct: '19%',
+      centerX: 0.88,
+      centerY: 0.5,
+      mobileLeftPct: '63%',
       mobileTopPct: '43%',
-      widthClass: 'w-[19%] sm:w-[13.5%] lg:w-[12.8%]',
-      parallaxX: 9,
-      parallaxY: 7,
-      cursorRot: -1.4,
-      pushX: 10,
-      pushY: 3,
-      floatSpeed: 0.58,
-      floatAmpY: 3.7,
+      mobileCenterX: 0.81,
+      mobileCenterY: 0.65,
+      widthClass: 'w-[35%] sm:w-[24%] lg:w-[22.5%]',
+      mass: 1.15,
+      depthGain: 0.92,
+      floatSpeed: 0.52,
+      floatAmpY: 3.9,
       floatAmpRot: 0.35,
-      floatPhaseOffset: 2.1,
+      floatPhaseOffset: 5.9,
       badgeAlign: 'right-in'
    }
 ];
@@ -219,7 +197,6 @@ const HERO_GARMENT_SLOTS = [
 function resolveSlotHref(slot, products) {
    const validProducts = Array.isArray(products) ? products.filter((p) => p && p._id) : [];
 
-   // Prefer exact garment name/category match from real catalog
    for (const p of validProducts) {
       const catNames = [
          p.category?.name,
@@ -237,7 +214,6 @@ function resolveSlotHref(slot, products) {
       }
    }
 
-   // Next check if any catalog item shares the target category slug
    const hasCategoryMatch = validProducts.some((p) => {
       const slugs = [
          p.category?.slug,
@@ -252,16 +228,16 @@ function resolveSlotHref(slot, products) {
 function CategoryPointerLabel({ label, badgeAlign }) {
    const alignClasses = {
       'left-in': 'left-4 sm:left-2 translate-x-0 items-start',
-      'right-in': 'right-2 sm:right-0 translate-x-0 items-end',
-      'mobile-right-in': 'right-2 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 items-end sm:items-center',
+      'right-in': 'right-12 sm:right-6 translate-x-0 items-end',
+      'mobile-right-in': 'right-5 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 items-end sm:items-center',
       center: 'left-1/2 -translate-x-1/2 items-center'
    };
 
    return (
       <Motion.div
-         initial={{ opacity: 0, y: 6, scale: 0.96 }}
+         initial={{ opacity: 0, y: 8, scale: 0.95 }}
          animate={{ opacity: 1, y: 0, scale: 1 }}
-         exit={{ opacity: 0, y: 4, scale: 0.97 }}
+         exit={{ opacity: 0, y: 5, scale: 0.96 }}
          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
          className={cn(
             'pointer-events-none absolute -top-9 sm:-top-10 z-50 flex flex-col whitespace-nowrap',
@@ -289,8 +265,9 @@ function CategoryPointerLabel({ label, badgeAlign }) {
 function HeroFloatingGarment({
    item,
    index,
-   smoothMouseX,
-   smoothMouseY,
+   stageRef,
+   pointerRef,
+   sampleDelayedPointer,
    activeId,
    clickedId,
    isMobileViewport,
@@ -299,130 +276,211 @@ function HeroFloatingGarment({
    onHoverEnd,
    onActivate
 }) {
-   const btnRef = useRef(null);
-
    const isActive = activeId === item.key;
    const isClicked = clickedId === item.key;
    const anotherIsFocused = Boolean(activeId && activeId !== item.key);
 
-   const floatY = useMotionValue(0);
-   const floatRot = useMotionValue(0);
-   const tiltX = useMotionValue(0);
-   const tiltY = useMotionValue(0);
+   // Real-time liquid physics motion values (zero React re-renders per pointer frame)
+   const physX = useMotionValue(0);
+   const physY = useMotionValue(0);
+   const physRotate = useMotionValue(item.baseRotate);
+   const physSkewX = useMotionValue(0);
+   const physTiltX = useMotionValue(0);
+   const physTiltY = useMotionValue(0);
 
-   // Viscous damped springs create fluid liquid response with zero harsh wobble
-   const smoothTiltX = useSpring(tiltX, { stiffness: 115, damping: 22, mass: 0.85 });
-   const smoothTiltY = useSpring(tiltY, { stiffness: 115, damping: 22, mass: 0.85 });
+   // Individual under-damped spring state for weighty momentum + elastic settling
+   const simRef = useRef({
+      x: 0,
+      vx: 0,
+      y: 0,
+      vy: 0,
+      rot: item.baseRotate,
+      vRot: 0,
+      skewX: 0,
+      vSkew: 0,
+      tiltX: 0,
+      vTiltX: 0,
+      tiltY: 0,
+      vTiltY: 0
+   });
 
-   const settleDelayMs = (0.85 + index * 0.08) * 1000;
+   const settleStartMs = (0.34 + index * 0.16 + 0.55) * 1000;
 
-   useAnimationFrame((time) => {
-      if (reducedMotion || isActive || isClicked) {
-         floatY.set(0);
-         floatRot.set(0);
+   useAnimationFrame((time, delta) => {
+      if (reducedMotion) {
+         physX.set(0);
+         physY.set(0);
+         physRotate.set(item.baseRotate);
+         physSkewX.set(0);
+         physTiltX.set(0);
+         physTiltY.set(0);
          return;
       }
 
-      if (time < settleDelayMs) return;
-      const sec = (time - settleDelayMs) / 1000;
-      const ramp = Math.min(1, sec / 1.2);
-      floatY.set(ramp * Math.sin(sec * item.floatSpeed + item.floatPhaseOffset) * item.floatAmpY);
-      floatRot.set(ramp * Math.sin(sec * (item.floatSpeed * 0.78) + item.floatPhaseOffset) * item.floatAmpRot);
-   });
+      const dt = Math.min(delta, 40) / 1000;
+      const sim = simRef.current;
+      const stageEl = stageRef.current;
+      const pState = pointerRef.current;
 
-   const parallaxX = useTransform(smoothMouseX, (vx) => {
-      const base = reducedMotion ? 0 : vx * item.parallaxX;
-      return anotherIsFocused ? base + item.pushX : base;
-   });
-   const parallaxY = useTransform([smoothMouseY, floatY], ([vy, fy]) => {
-      const base = (reducedMotion ? 0 : vy * item.parallaxY) + fy;
-      return anotherIsFocused ? base + item.pushY : base;
-   });
-   const dynamicRotate = useTransform([smoothMouseX, floatRot], ([vx, fRot]) => {
-      if (reducedMotion) return 0;
-      return vx * item.cursorRot + fRot;
-   });
+      let targetX = 0;
+      let targetY = isActive ? -9 : 0;
+      let targetRot = item.baseRotate;
+      let targetSkew = 0;
+      let targetTiltX = 0;
+      let targetTiltY = 0;
 
-   const handleCardPointerMove = (e) => {
-      if (reducedMotion || e.pointerType !== 'mouse' || !btnRef.current) return;
-      const rect = btnRef.current.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-      tiltY.set(nx * 6);
-      tiltX.set(-ny * 5);
-   };
+      // 1. Subtle staggered idle breathing after individual card finishes entering
+      if (!isActive && !isClicked && time > settleStartMs) {
+         const sec = (time - settleStartMs) / 1000;
+         const ramp = Math.min(1, sec / 1.1);
+         targetY += ramp * Math.sin(sec * item.floatSpeed + item.floatPhaseOffset) * item.floatAmpY;
+         targetRot += ramp * Math.sin(sec * (item.floatSpeed * 0.8) + item.floatPhaseOffset) * item.floatAmpRot;
+      }
 
-   const handleCardPointerEnter = (e) => {
-      if (e.pointerType !== 'mouse') return;
-      onHoverStart(item.key);
-   };
+      // 2. Weighted liquid ripple + distance-based individual response + touch release inertia
+      if (stageEl) {
+         const rect = pState.cachedRect || stageEl.getBoundingClientRect();
+         const cx = rect.left + rect.width * (isMobileViewport ? item.mobileCenterX : item.centerX);
+         const cy = rect.top + rect.height * (isMobileViewport ? item.mobileCenterY : item.centerY);
 
-   const handleCardPointerLeave = (e) => {
-      if (e.pointerType !== 'mouse') return;
-      tiltX.set(0);
-      tiltY.set(0);
-      onHoverEnd(item.key);
-   };
+         const dx = pState.x - cx;
+         const dy = pState.y - cy;
+         const dist = Math.hypot(dx, dy);
+         const radius = isMobileViewport ? 225 : 340;
+         const proximity = pState.active ? Math.exp(-(dist * dist) / (2 * radius * radius)) : 0;
+
+         // Distance-dependent wave delay (40ms -> 230ms ripple outward from pointer)
+         const rippleDelayMs = clamp(dist * 0.36, 0, 230);
+         const delayed = sampleDelayedPointer(performance.now() - rippleDelayMs);
+         const waveStrength = Math.exp(-(dist * dist) / (2 * (radius * 1.45) ** 2));
+
+         const velX = delayed ? delayed.vx : pState.vx;
+         const velY = delayed ? delayed.vy : pState.vy;
+
+         // Cursor momentum & swipe inertia displacement (scaled by depth and distance proximity)
+         const cursorPullGain = (0.045 + proximity * 0.085) * item.depthGain;
+         if (pState.active) {
+            targetX += clamp(dx * cursorPullGain, -28, 28);
+            targetY += clamp(dy * (cursorPullGain * 0.82), -24, 24);
+         }
+
+         // Velocity-driven drift & ripple surge (active during both mouse swoops & touch release inertia)
+         const activeVelX = velX + pState.inertiaVx * (0.45 + waveStrength * 0.75);
+         const activeVelY = velY + pState.inertiaVy * (0.45 + waveStrength * 0.75);
+         const activeSpeed = Math.hypot(activeVelX, activeVelY);
+
+         targetX += clamp(activeVelX * 0.022 * (0.35 + waveStrength) * item.depthGain, -34, 34);
+         targetY += clamp(activeVelY * 0.018 * (0.35 + waveStrength) * item.depthGain, -28, 28);
+
+         // Natural velocity wobble + magnetic rotational sway + liquid skew
+         const swayTorque = clamp((activeVelX / 880) * 8.5 * (0.4 + proximity * 0.75), -8.5, 8.5);
+         const radialSpin = pState.active ? clamp((dx / radius) * 3.8 * proximity, -3.5, 3.5) : 0;
+         const organicWobble =
+            activeSpeed > 25
+               ? Math.sin(time * 0.0085 + item.floatPhaseOffset) * clamp(activeSpeed * 0.0042 * (0.4 + waveStrength), 0, 4.2)
+               : 0;
+
+         targetRot += swayTorque + radialSpin + organicWobble;
+         targetSkew = clamp(activeVelX * 0.0038 * (0.35 + waveStrength), -4.2, 4.2);
+
+         // 3D perspective cursor/touch tilt stronger near focused card
+         if (pState.active) {
+            targetTiltY = clamp((dx / radius) * (isActive ? 9.5 : 5.5) * (0.45 + proximity), -9, 9);
+            targetTiltX = clamp((-dy / radius) * (isActive ? 8.5 : 4.8) * (0.45 + proximity), -8, 8);
+         }
+      }
+
+      // 3. Under-damped spring integration (weighted momentum + elastic settling)
+      const kPos = 54;
+      const cPos = 9.4;
+      const kRot = 62;
+      const cRot = 9.8;
+      const invMass = 1 / item.mass;
+
+      sim.vx += ((targetX - sim.x) * kPos - sim.vx * cPos) * invMass * dt;
+      sim.x += sim.vx * dt;
+
+      sim.vy += ((targetY - sim.y) * kPos - sim.vy * cPos) * invMass * dt;
+      sim.y += sim.vy * dt;
+
+      sim.vRot += ((targetRot - sim.rot) * kRot - sim.vRot * cRot) * invMass * dt;
+      sim.rot += sim.vRot * dt;
+
+      sim.vSkew += ((targetSkew - sim.skewX) * 68 - sim.vSkew * 11.2) * invMass * dt;
+      sim.skewX += sim.vSkew * dt;
+
+      sim.vTiltX += ((targetTiltX - sim.tiltX) * 74 - sim.vTiltX * 12) * dt;
+      sim.tiltX += sim.vTiltX * dt;
+
+      sim.vTiltY += ((targetTiltY - sim.tiltY) * 74 - sim.vTiltY * 12) * dt;
+      sim.tiltY += sim.vTiltY * dt;
+
+      physX.set(sim.x);
+      physY.set(sim.y);
+      physRotate.set(sim.rot);
+      physSkewX.set(sim.skewX);
+      physTiltX.set(sim.tiltX);
+      physTiltY.set(sim.tiltY);
+   });
 
    const zOrder = isClicked ? 60 : isActive ? 50 : item.z;
+   const entranceDelay = 0.28 + index * 0.16;
 
    return (
-      <Motion.div
+      <div
          style={{
             left: isMobileViewport ? item.mobileLeftPct : item.leftPct,
             top: isMobileViewport ? item.mobileTopPct : item.topPct,
             zIndex: zOrder
          }}
-         initial={
-            reducedMotion
-               ? { opacity: 1, scale: 1, y: 0, rotate: item.baseRotate }
-               : { opacity: 0, scale: 0.78, y: 24, rotate: item.baseRotate + item.entranceTwist }
-         }
-         animate={{
-            // Always opaque so translucent background text never bleeds harshly through foreground cutouts
-            opacity: 1,
-            scale: isClicked ? 1.09 : isActive ? 1.06 : anotherIsFocused ? 0.965 : 1,
-            y: isActive ? -8 : 0,
-            rotate: item.baseRotate
-         }}
-         transition={{
-            opacity: { duration: 0.35, ease: [0.22, 1, 0.36, 1] },
-            scale: { type: 'spring', stiffness: 145, damping: 24, mass: 0.9 },
-            y: {
-               delay: isActive ? 0 : 0.22 + index * 0.08,
-               type: 'spring',
-               stiffness: 120,
-               damping: 22,
-               mass: 0.95
-            },
-            rotate: { delay: 0.22 + index * 0.08, type: 'spring', stiffness: 105, damping: 21, mass: 0.95 }
-         }}
-         className={cn('absolute will-change-transform origin-center', item.widthClass)}
+         className={cn('absolute origin-center', item.widthClass)}
       >
+         {/* Outer layer: Dedicated staggered liquid entrance so garments arrive one by one cleanly */}
          <Motion.div
-            style={{
-               x: parallaxX,
-               y: parallaxY,
-               rotate: dynamicRotate,
-               transformPerspective: 1200
-            }}
-            className="relative w-full"
+            initial={
+               reducedMotion
+                  ? { opacity: 1, scale: 1, y: 0, rotate: 0 }
+                  : { opacity: 0, scale: 0.7, y: 42, rotate: item.entranceTwist }
+            }
+            animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
+            transition={
+               reducedMotion
+                  ? { duration: 0 }
+                  : {
+                       opacity: { delay: entranceDelay, duration: 0.55, ease: [0.16, 1, 0.3, 1] },
+                       scale: { delay: entranceDelay, duration: 0.76, ease: [0.16, 1, 0.3, 1] },
+                       y: { delay: entranceDelay, duration: 0.82, ease: [0.16, 1, 0.3, 1] },
+                       rotate: { delay: entranceDelay, duration: 0.86, ease: [0.16, 1, 0.3, 1] }
+                    }
+            }
+            className="relative w-full will-change-transform"
          >
+            {/* Inner layer: Real-time liquid cursor physics, ripple lag, inertia & 3D tilt */}
             <Motion.div
                style={{
-                  rotateX: smoothTiltX,
-                  rotateY: smoothTiltY,
+                  x: physX,
+                  y: physY,
+                  rotate: physRotate,
+                  skewX: physSkewX,
+                  rotateX: physTiltX,
+                  rotateY: physTiltY,
+                  transformPerspective: 1200,
                   transformStyle: 'preserve-3d'
                }}
-               className="relative w-full"
+               animate={{
+                  scale: isClicked ? 1.1 : isActive ? 1.075 : anotherIsFocused ? 0.96 : 1
+               }}
+               transition={{ type: 'spring', stiffness: 155, damping: 20, mass: 0.85 }}
+               className="relative w-full will-change-transform"
             >
                <button
-                  ref={btnRef}
                   type="button"
-                  onPointerEnter={handleCardPointerEnter}
-                  onPointerMove={handleCardPointerMove}
-                  onPointerLeave={handleCardPointerLeave}
+                  onPointerEnter={(e) => {
+                     if (e.pointerType === 'mouse') onHoverStart(item.key);
+                  }}
+                  onPointerLeave={(e) => {
+                     if (e.pointerType === 'mouse') onHoverEnd(item.key);
+                  }}
                   onFocus={() => onHoverStart(item.key)}
                   onBlur={() => onHoverEnd(item.key)}
                   onClick={(e) => onActivate(e, item)}
@@ -441,12 +499,12 @@ function HeroFloatingGarment({
                      decoding="async"
                      style={{
                         filter: isActive || isClicked
-                           ? 'drop-shadow(0 26px 38px rgba(0, 0, 0, 0.24))'
+                           ? 'drop-shadow(0 28px 40px rgba(0, 0, 0, 0.25))'
                            : anotherIsFocused
                               ? 'drop-shadow(0 10px 14px rgba(0, 0, 0, 0.10))'
-                              : 'drop-shadow(0 15px 22px rgba(0, 0, 0, 0.14))'
+                              : 'drop-shadow(0 16px 24px rgba(0, 0, 0, 0.15))'
                      }}
-                     className="w-full h-auto object-contain select-none pointer-events-none transition-[filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                     className="w-full h-auto object-contain select-none pointer-events-none transition-[filter] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
                   />
                </button>
 
@@ -460,7 +518,7 @@ function HeroFloatingGarment({
                </AnimatePresence>
             </Motion.div>
          </Motion.div>
-      </Motion.div>
+      </div>
    );
 }
 
@@ -468,15 +526,28 @@ export function HeroEditorialShowcase({ products = [] }) {
    const navigate = useNavigate();
    const reducedMotion = useReducedMotion();
    const sectionRef = useRef(null);
-   const rafPendingRef = useRef(false);
-   const nextCoordsRef = useRef({ x: 0, y: 0 });
+   const stageRef = useRef(null);
    const navTimeoutRef = useRef(0);
 
-   const mouseX = useMotionValue(0);
-   const mouseY = useMotionValue(0);
-   // Silky liquid-spring pointer damping
-   const smoothMouseX = useSpring(mouseX, { stiffness: 52, damping: 20, mass: 0.9 });
-   const smoothMouseY = useSpring(mouseY, { stiffness: 52, damping: 20, mass: 0.9 });
+   // High-frequency pointer + wave trail + touch inertia state (no React re-renders)
+   const pointerRef = useRef({
+      active: false,
+      x: 0,
+      y: 0,
+      lastX: 0,
+      lastY: 0,
+      lastTime: 0,
+      now: 0,
+      vx: 0,
+      vy: 0,
+      inertiaVx: 0,
+      inertiaVy: 0,
+      downX: 0,
+      downY: 0,
+      dragged: false,
+      cachedRect: null,
+      history: []
+   });
 
    const [activeId, setActiveId] = useState(null);
    const [clickedId, setClickedId] = useState(null);
@@ -485,12 +556,126 @@ export function HeroEditorialShowcase({ products = [] }) {
    );
 
    useEffect(() => {
-      const onResize = () => setIsMobileViewport(window.innerWidth < 640);
-      window.addEventListener('resize', onResize, { passive: true });
+      const updateStageCache = () => {
+         setIsMobileViewport(window.innerWidth < 640);
+         if (stageRef.current) {
+            pointerRef.current.cachedRect = stageRef.current.getBoundingClientRect();
+         }
+      };
+      updateStageCache();
+      window.addEventListener('resize', updateStageCache, { passive: true });
+      window.addEventListener('scroll', updateStageCache, { passive: true });
       return () => {
-         window.removeEventListener('resize', onResize);
+         window.removeEventListener('resize', updateStageCache);
+         window.removeEventListener('scroll', updateStageCache);
          if (navTimeoutRef.current) clearTimeout(navTimeoutRef.current);
       };
+   }, []);
+
+   // Step pointer velocity decay & inertia dissipation outside pointer events
+   useAnimationFrame((time, delta) => {
+      const dt = Math.min(delta, 40) / 1000;
+      const p = pointerRef.current;
+      p.now = performance.now();
+      p.vx *= Math.exp(-5.5 * dt);
+      p.vy *= Math.exp(-5.5 * dt);
+      p.inertiaVx *= Math.exp(-3.1 * dt);
+      p.inertiaVy *= Math.exp(-3.1 * dt);
+      if (Math.abs(p.inertiaVx) < 1) p.inertiaVx = 0;
+      if (Math.abs(p.inertiaVy) < 1) p.inertiaVy = 0;
+   });
+
+   const sampleDelayedPointer = useCallback((targetMs) => {
+      const hist = pointerRef.current.history;
+      if (hist.length === 0) return null;
+      for (let i = hist.length - 1; i >= 0; i--) {
+         if (hist[i].t <= targetMs) return hist[i];
+      }
+      return hist[0];
+   }, []);
+
+   const recordPointerSample = useCallback((clientX, clientY) => {
+      const now = performance.now();
+      const p = pointerRef.current;
+      if (!p.cachedRect && stageRef.current) {
+         p.cachedRect = stageRef.current.getBoundingClientRect();
+      }
+      const dt = p.lastTime ? Math.max(4, now - p.lastTime) / 1000 : 0.016;
+      const instVx = p.lastTime ? (clientX - p.lastX) / dt : 0;
+      const instVy = p.lastTime ? (clientY - p.lastY) / dt : 0;
+
+      // Smoothed cursor momentum velocity
+      p.vx = clamp(p.vx * 0.65 + instVx * 0.35, -1800, 1800);
+      p.vy = clamp(p.vy * 0.65 + instVy * 0.35, -1800, 1800);
+      p.x = clientX;
+      p.y = clientY;
+      p.lastX = clientX;
+      p.lastY = clientY;
+      p.lastTime = now;
+      p.now = now;
+
+      p.history.push({ t: now, x: clientX, y: clientY, vx: p.vx, vy: p.vy });
+      if (p.history.length > 36) {
+         p.history.shift();
+      }
+   }, []);
+
+   const handleSectionPointerDown = useCallback(
+      (e) => {
+         if (reducedMotion) return;
+         const p = pointerRef.current;
+         if (stageRef.current) {
+            p.cachedRect = stageRef.current.getBoundingClientRect();
+         }
+         p.active = true;
+         p.dragged = false;
+         p.downX = e.clientX;
+         p.downY = e.clientY;
+         p.lastX = e.clientX;
+         p.lastY = e.clientY;
+         p.lastTime = performance.now();
+         p.vx = 0;
+         p.vy = 0;
+         p.inertiaVx = 0;
+         p.inertiaVy = 0;
+         recordPointerSample(e.clientX, e.clientY);
+      },
+      [reducedMotion, recordPointerSample]
+   );
+
+   const handleSectionPointerMove = useCallback(
+      (e) => {
+         if (reducedMotion) return;
+         const p = pointerRef.current;
+         if (e.pointerType !== 'mouse' && !p.active) return;
+         if (!p.active) {
+            if (stageRef.current) {
+               p.cachedRect = stageRef.current.getBoundingClientRect();
+            }
+            p.active = true;
+            p.lastX = e.clientX;
+            p.lastY = e.clientY;
+            p.lastTime = performance.now();
+         }
+         if (e.pointerType !== 'mouse' && Math.hypot(e.clientX - p.downX, e.clientY - p.downY) > 10) {
+            p.dragged = true;
+         }
+         recordPointerSample(e.clientX, e.clientY);
+      },
+      [reducedMotion, recordPointerSample]
+   );
+
+   const handleSectionPointerEnd = useCallback((e) => {
+      const p = pointerRef.current;
+      if (e.pointerType !== 'mouse') {
+         // Preserve touch swipe release inertia so cards settle naturally
+         p.inertiaVx = clamp(p.vx * 0.85, -1400, 1400);
+         p.inertiaVy = clamp(p.vy * 0.85, -1400, 1400);
+      }
+      p.active = false;
+      p.vx = 0;
+      p.vy = 0;
+      p.lastTime = 0;
    }, []);
 
    const heroItems = useMemo(
@@ -502,31 +687,6 @@ export function HeroEditorialShowcase({ products = [] }) {
       [products]
    );
 
-   const handlePointerMoveSection = useCallback(
-      (e) => {
-         if (reducedMotion || e.pointerType !== 'mouse' || !sectionRef.current) return;
-         const rect = sectionRef.current.getBoundingClientRect();
-         if (!rect.width || !rect.height) return;
-         nextCoordsRef.current = {
-            x: ((e.clientX - rect.left) / rect.width) * 2 - 1,
-            y: ((e.clientY - rect.top) / rect.height) * 2 - 1
-         };
-         if (rafPendingRef.current) return;
-         rafPendingRef.current = true;
-         requestAnimationFrame(() => {
-            rafPendingRef.current = false;
-            mouseX.set(nextCoordsRef.current.x);
-            mouseY.set(nextCoordsRef.current.y);
-         });
-      },
-      [reducedMotion, mouseX, mouseY]
-   );
-
-   const handlePointerLeaveSection = useCallback(() => {
-      mouseX.set(0);
-      mouseY.set(0);
-   }, [mouseX, mouseY]);
-
    const handleHoverStart = useCallback((key) => {
       setActiveId(key);
    }, []);
@@ -537,6 +697,13 @@ export function HeroEditorialShowcase({ products = [] }) {
 
    const handleActivateGarment = useCallback(
       (e, item) => {
+         // Ignore taps triggered at the end of a finger drag gesture
+         if (pointerRef.current.dragged) {
+            e.preventDefault();
+            pointerRef.current.dragged = false;
+            return;
+         }
+
          const isTouchLike =
             (e.nativeEvent && e.nativeEvent.pointerType === 'touch') ||
             isMobileViewport;
@@ -561,15 +728,18 @@ export function HeroEditorialShowcase({ products = [] }) {
       <section
          ref={sectionRef}
          aria-label="Latest Smart Hero Showcase"
-         onPointerMove={handlePointerMoveSection}
-         onPointerLeave={handlePointerLeaveSection}
+         onPointerDown={handleSectionPointerDown}
+         onPointerMove={handleSectionPointerMove}
+         onPointerUp={handleSectionPointerEnd}
+         onPointerCancel={handleSectionPointerEnd}
+         onPointerLeave={handleSectionPointerEnd}
          onClick={(e) => {
             if (e.target === sectionRef.current) setActiveId(null);
          }}
-         className="ls-editorial-hero relative w-full bg-[#FFFFFF] overflow-hidden select-none min-h-[68svh] sm:min-h-[78svh] lg:min-h-[calc(100svh-90px)] flex flex-col items-center justify-center px-2 sm:px-6 lg:px-8 py-8 sm:py-8 lg:py-9 border-b border-black/10"
+         className="ls-editorial-hero relative w-full bg-[#FFFFFF] overflow-hidden select-none touch-pan-y min-h-[68svh] sm:min-h-[78svh] lg:min-h-[calc(100svh-90px)] flex flex-col items-center justify-center px-2 sm:px-6 lg:px-8 py-8 sm:py-8 lg:py-9 border-b border-black/10"
       >
          <div className="relative w-full max-w-[1320px] mx-auto flex flex-col items-center justify-center">
-            {/* Editorial Motto & Center Clothing Stage Wrapper */}
+            {/* Editorial Motto & Interactive Garment Stage */}
             <div className="relative w-full flex flex-col items-center justify-center">
                <h1
                   className="w-full flex flex-col items-center text-center uppercase pointer-events-none select-none"
@@ -580,37 +750,41 @@ export function HeroEditorialShowcase({ products = [] }) {
                         initial={reducedMotion ? { y: '0%' } : { y: '108%' }}
                         animate={{ y: '0%' }}
                         transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
-                        className="ls-editorial-make-it block text-[#E5232A]/55 font-normal tracking-[-0.02em] text-[24vw] sm:text-[18.5vw] lg:text-[clamp(7.5rem,14vw,12.5rem)]"
+                        className="ls-editorial-make-it block text-[#2B2B2B] font-normal tracking-[-0.02em] text-[24vw] sm:text-[18.5vw] lg:text-[clamp(7.5rem,14vw,12.5rem)]"
                      >
                         MAKE IT
                      </Motion.span>
                   </span>
 
-                  {/* Open Center Corridor reserving dedicated breathing space for the floating garments */}
-                  <span aria-hidden="true" className="block h-[54vw] sm:h-[28.5vw] lg:h-[20rem]" />
+                  {/* Balanced center corridor bringing YOURS. closer beneath the enlarged garments */}
+                  <span aria-hidden="true" className="block h-[42vw] sm:h-[22.5vw] lg:h-[14.5rem]" />
 
                   <span className="block overflow-hidden w-full leading-[0.82]">
                      <Motion.span
                         initial={reducedMotion ? { y: '0%' } : { y: '108%' }}
                         animate={{ y: '0%' }}
-                        transition={{ delay: 0.14, duration: 0.76, ease: [0.16, 1, 0.3, 1] }}
-                        className="ls-editorial-yours block text-[#A0A0A0]/30 font-normal tracking-[-0.02em] text-[24vw] sm:text-[18.5vw] lg:text-[clamp(7.5rem,14vw,12.5rem)]"
+                        transition={{ delay: 0.18, duration: 0.76, ease: [0.16, 1, 0.3, 1] }}
+                        className="ls-editorial-yours block text-[#D5D5D5] font-normal tracking-[-0.02em] text-[24vw] sm:text-[18.5vw] lg:text-[clamp(7.5rem,14vw,12.5rem)]"
                      >
                         YOURS.
                      </Motion.span>
                   </span>
                </h1>
 
-               {/* Floating Garment Composition Layer centered cleanly in the middle corridor */}
+               {/* Floating 6-Piece Liquid Physics Stage */}
                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className="relative w-full max-w-[1140px] h-full pointer-events-auto">
+                  <div
+                     ref={stageRef}
+                     className="relative w-full max-w-[1180px] h-full pointer-events-auto"
+                  >
                      {heroItems.map((item, idx) => (
                         <HeroFloatingGarment
                            key={item.key}
                            item={item}
                            index={idx}
-                           smoothMouseX={smoothMouseX}
-                           smoothMouseY={smoothMouseY}
+                           stageRef={stageRef}
+                           pointerRef={pointerRef}
+                           sampleDelayedPointer={sampleDelayedPointer}
                            activeId={activeId}
                            clickedId={clickedId}
                            isMobileViewport={isMobileViewport}
@@ -628,8 +802,8 @@ export function HeroEditorialShowcase({ products = [] }) {
             <Motion.div
                initial={reducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
                animate={{ opacity: 1, y: 0 }}
-               transition={{ delay: reducedMotion ? 0 : 0.42, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-               className="relative z-40 mt-6 sm:mt-8 flex justify-center"
+               transition={{ delay: reducedMotion ? 0 : 0.95, duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+               className="relative z-40 mt-5 sm:mt-6 flex justify-center"
             >
                <Link
                   to="/products"

@@ -15,43 +15,43 @@ const COLLECTION_CARDS = [
       title: 'T-Shirts',
       subtitle: 'Heavyweight Graphic Tees',
       slug: 't-shirts',
-      image: '/images/categories/johnwin-tee.webp'
+      image: '/images/categories/johnwin-tee.webp?v=2'
    },
    {
       title: 'Polos',
       subtitle: 'Textured Knit Polos',
       slug: 'polos',
-      image: '/images/categories/striped-polo.webp'
+      image: '/images/categories/striped-polo.webp?v=2'
    },
    {
       title: 'Shirts',
       subtitle: 'Tailored Pinstripes & Twill',
       slug: 'shirts',
-      image: '/images/categories/pinstripe-shirt.webp'
+      image: '/images/categories/pinstripe-shirt.webp?v=2'
    },
    {
       title: 'Jackets',
       subtitle: 'Varsity & Bombers',
       slug: 'jackets',
-      image: '/images/categories/varsity-jacket.webp'
+      image: '/images/categories/varsity-jacket.webp?v=2'
    },
    {
       title: 'Outerwear',
       subtitle: 'Hooded Shell Jackets',
       slug: 'hoodies',
-      image: '/images/categories/hooded-jacket.webp'
+      image: '/images/categories/hooded-jacket.webp?v=2'
    },
    {
       title: 'Denims',
       subtitle: 'Wide-Cut Vintage Wash',
       slug: 'denims',
-      image: '/images/categories/wide-denims.webp'
+      image: '/images/categories/wide-denims.webp?v=2'
    },
    {
       title: 'Trousers',
       subtitle: 'Relaxed Tailored Chinos',
       slug: 'trousers',
-      image: '/images/categories/white-trousers.webp'
+      image: '/images/categories/white-trousers.webp?v=2'
    }
 ];
 
