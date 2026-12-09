@@ -26,9 +26,14 @@ export function ProductCard({ product, priority = false }) {
    const anyInStock = sizes.some(isSizeInStock);
 
    const fallbackImg = getProductFallbackImage(product);
-   const imageUrl = toThumbnailImageSrc(product.images?.[0] || fallbackImg);
-   const secondaryImage = product.images?.[1] && product.images?.[1] !== product.images?.[0]
-      ? toThumbnailImageSrc(product.images[1])
+   const colorOffset = selectedColorIdx * 3;
+   const allImages = Array.isArray(product.images) ? product.images : [];
+   const hasStrideImage = Boolean(allImages[colorOffset]);
+   const rawPrimary = allImages[hasStrideImage ? colorOffset : 0] || fallbackImg;
+   const imageUrl = toThumbnailImageSrc(rawPrimary);
+   const rawSecondary = hasStrideImage ? allImages[colorOffset + 1] : allImages[1];
+   const secondaryImage = rawSecondary && rawSecondary !== rawPrimary
+      ? toThumbnailImageSrc(rawSecondary)
       : null;
    const hasSale = product.salePrice > 0 && product.salePrice < product.price;
    const displayPrice = hasSale ? product.salePrice : product.price;

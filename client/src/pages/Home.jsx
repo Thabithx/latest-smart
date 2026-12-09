@@ -13,27 +13,45 @@ import { cn } from '../utils/cn';
 const COLLECTION_CARDS = [
    {
       title: 'T-Shirts',
-      subtitle: 'Heavyweight Cotton',
+      subtitle: 'Heavyweight Graphic Tees',
       slug: 't-shirts',
-      image: '/images/products/tee-black-thumb.webp'
+      image: '/images/categories/johnwin-tee.webp'
+   },
+   {
+      title: 'Polos',
+      subtitle: 'Textured Knit Polos',
+      slug: 'polos',
+      image: '/images/categories/striped-polo.webp'
    },
    {
       title: 'Shirts',
       subtitle: 'Tailored Pinstripes & Twill',
       slug: 'shirts',
-      image: '/images/products/shirt-pinstripe-front-thumb.webp'
-   },
-   {
-      title: 'Hoodies',
-      subtitle: 'Brushed Fleece',
-      slug: 'hoodies',
-      image: '/images/products/hoodie-crimson-thumb.webp'
+      image: '/images/categories/pinstripe-shirt.webp'
    },
    {
       title: 'Jackets',
       subtitle: 'Varsity & Bombers',
       slug: 'jackets',
-      image: '/images/products/jacket-la-front-thumb.webp'
+      image: '/images/categories/varsity-jacket.webp'
+   },
+   {
+      title: 'Outerwear',
+      subtitle: 'Hooded Shell Jackets',
+      slug: 'hoodies',
+      image: '/images/categories/hooded-jacket.webp'
+   },
+   {
+      title: 'Denims',
+      subtitle: 'Wide-Cut Vintage Wash',
+      slug: 'denims',
+      image: '/images/categories/wide-denims.webp'
+   },
+   {
+      title: 'Trousers',
+      subtitle: 'Relaxed Tailored Chinos',
+      slug: 'trousers',
+      image: '/images/categories/white-trousers.webp'
    }
 ];
 
@@ -307,10 +325,14 @@ export function Home() {
 
                   <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
                      {COLLECTION_CARDS.map((col, idx) => {
+                        const stem = col.slug.replace(/s$/, '').replace(/-/g, ' ');
                         const count = allProducts.filter((p) =>
-                           p.categories?.some((c) => c?.slug === col.slug || c?.name?.toLowerCase() === col.title.toLowerCase()) ||
-                           p.category?.slug === col.slug ||
-                           p.productType?.toLowerCase() === col.title.toLowerCase()
+                           p.categories?.some((c) => {
+                              const cname = (c?.name || c?.slug || '').toLowerCase().replace(/-/g, ' ');
+                              return cname === stem || cname.includes(stem);
+                           }) ||
+                           (p.category?.slug || p.category?.name || '').toLowerCase().replace(/-/g, ' ').includes(stem) ||
+                           (p.productType || '').toLowerCase().replace(/-/g, ' ').includes(stem)
                         ).length;
                         return (
                            <Motion.div
@@ -318,20 +340,20 @@ export function Home() {
                               initial={{ opacity: 0, y: 14 }}
                               whileInView={{ opacity: 1, y: 0 }}
                               viewport={{ once: true, amount: 0.12 }}
-                              transition={{ duration: 0.35, delay: idx * 0.06 }}
+                              transition={{ duration: 0.35, delay: idx * 0.05 }}
                            >
                               <Link
-                                 to={`/products?category=${col.slug}`}
+                                 to={count > 0 ? `/products?category=${col.slug}` : '/products'}
                                  className="group flex flex-col bg-[#1C1C1C] h-full"
                               >
-                                 <div className="relative aspect-[4/5] bg-[#161616] overflow-hidden">
+                                 <div className="relative aspect-[4/5] bg-[#161616] overflow-hidden p-4 sm:p-6 flex items-center justify-center">
                                     <img
                                        src={col.image}
                                        alt={col.title}
                                        loading="lazy"
-                                       width="600"
-                                       height="750"
-                                       className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover:scale-[1.045]"
+                                       width="640"
+                                       height="640"
+                                       className="w-full h-full object-contain object-center drop-shadow-[0_14px_22px_rgba(0,0,0,0.34)] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover:scale-[1.06]"
                                     />
                                     {count > 0 && (
                                        <span data-on-photo="true" className="ls-keep-dark ls-keep-white absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#141414]/85 border border-white/20 text-[10px] font-semibold uppercase tracking-wider text-white">
@@ -353,6 +375,55 @@ export function Home() {
                            </Motion.div>
                         );
                      })}
+
+                     {/* Balanced 8th Archive Card */}
+                     <Motion.div
+                        key="all-collection"
+                        initial={{ opacity: 0, y: 14 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 0.12 }}
+                        transition={{ duration: 0.35, delay: 0.35 }}
+                     >
+                        <Link
+                           to="/products"
+                           className="group flex flex-col bg-[#1C1C1C] h-full"
+                        >
+                           <div className="relative aspect-[4/5] bg-[#161616] overflow-hidden p-5 sm:p-7 flex flex-col justify-between">
+                              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">
+                                 Full Archive
+                              </span>
+                              <div className="space-y-2">
+                                 <p
+                                    className="text-3xl sm:text-4xl lg:text-5xl font-normal uppercase tracking-[-0.02em] leading-[0.9] text-white"
+                                    style={{ fontFamily: "'Anton', 'Impact', sans-serif" }}
+                                 >
+                                    EVERY
+                                    <br />
+                                    PIECE.
+                                 </p>
+                                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#D71920] group-hover:translate-x-1 transition-transform">
+                                    Explore All
+                                    <ArrowRight size={13} />
+                                 </span>
+                              </div>
+                              {allProducts.length > 0 && (
+                                 <span className="self-start px-2 py-0.5 border border-white/15 text-[10px] font-semibold uppercase tracking-wider text-white/75">
+                                    {allProducts.length} Items
+                                 </span>
+                              )}
+                           </div>
+                           <div className="px-3 py-2.5 border-t border-white/10 flex items-center justify-between gap-2 group-hover:bg-[#191919] transition-colors">
+                              <div className="min-w-0">
+                                 <h3 className="text-xs sm:text-[13px] font-medium text-white truncate">View All</h3>
+                                 <p className="text-[11px] text-white/45 truncate">Complete Storefront</p>
+                              </div>
+                              <ArrowRight
+                                 size={13}
+                                 className="text-white/40 group-hover:text-[#D71920] group-hover:translate-x-1 transition-all duration-200 shrink-0"
+                              />
+                           </div>
+                        </Link>
+                     </Motion.div>
                   </div>
                </MotionReveal>
             </section>

@@ -368,13 +368,19 @@ export function ProductDetail() {
                            <span className="font-medium text-white/65">{selectedColor}</span>
                         </div>
                         <div className="flex flex-wrap gap-2.5">
-                           {product.colors.map((color) => {
+                           {product.colors.map((color, colorIdx) => {
                               const active = selectedColor === color;
                               return (
                                  <button
                                     type="button"
                                     key={color}
-                                    onClick={() => setSelectedColor(color)}
+                                    onClick={() => {
+                                       setSelectedColor(color);
+                                       const targetIdx = colorIdx * 3;
+                                       if (targetIdx < productImages.length) {
+                                          scrollToImage(targetIdx);
+                                       }
+                                    }}
                                     aria-pressed={active}
                                     className={cn(
                                        "flex items-center gap-2.5 px-4 min-h-[48px] border text-xs font-semibold transition-all rounded-none",

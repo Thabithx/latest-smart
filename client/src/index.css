@@ -276,23 +276,36 @@ html[data-theme="crimson"] .ls-hero-glass {
 }
 
 .ls-storefront .ls-editorial-hero .ls-editorial-make-it {
-  color: #E5232A !important;
+  color: rgba(229, 35, 42, 0.56) !important;
 }
 
 .ls-storefront .ls-editorial-hero .ls-editorial-yours {
-  color: #D5D5D5 !important;
+  color: rgba(160, 160, 160, 0.30) !important;
 }
 
 .ls-storefront .ls-editorial-hero .ls-hero-pill {
-  border-radius: 9999px !important;
+  border-radius: 0px !important;
   background-color: #FFFFFF !important;
   color: #141414 !important;
-  border-color: rgba(20, 20, 20, 0.14) !important;
+  border: 1.5px solid rgba(20, 20, 20, 0.85) !important;
 }
 
 .ls-storefront .ls-editorial-hero .ls-hero-dot {
   border-radius: 9999px !important;
   background-color: #E5232A !important;
+}
+
+.ls-storefront .ls-editorial-hero .ls-hero-shop-btn {
+  border-radius: 0px !important;
+  background-color: #141414 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #141414 !important;
+}
+
+.ls-storefront .ls-editorial-hero .ls-hero-shop-btn:hover {
+  background-color: #E5232A !important;
+  border-color: #E5232A !important;
+  color: #FFFFFF !important;
 }
 
 /* Automatic Theme Adaptation across all Storefront Pages & Drawers (never touches /admin) */
