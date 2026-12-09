@@ -730,7 +730,7 @@ const devCustomers = [
 
 let devStoreSettings = {
    storeName: 'Latest Smart',
-   storeEmail: 'support@latestsmart.lk',
+   storeEmail: 'thabith2222@gmail.com',
    storePhone: '072 090 2629',
    storeAddress: 'New Bus Stand, Near BOC Bank, Anuradhapura, 50000',
    currency: 'LKR',
@@ -988,7 +988,7 @@ function createOrder(payload, user = null) {
       _id: `6751a000000000000000${num}`,
       orderNumber: `#LS-${num}`,
       user: user?._id || user?.id || null,
-      email: (user?.email || payload.email || 'guest@latestsmart.lk').trim().toLowerCase(),
+      email: (user?.email || payload.email || 'guest@latestsmartclothing.com').trim().toLowerCase(),
       orderItems: (payload.orderItems || []).map((i) => ({ ...i })),
       shippingAddress: payload.shippingAddress || {},
       paymentMethod: payload.paymentMethod || 'COD',
@@ -1050,7 +1050,7 @@ function createAdminOrder(payload) {
    const order = {
       _id: `6751a000000000000000${num}`,
       orderNumber: `#LS-${num}`,
-      email: (payload.email || 'guest@latestsmart.lk').trim().toLowerCase(),
+      email: (payload.email || 'guest@latestsmartclothing.com').trim().toLowerCase(),
       orderItems: (payload.orderItems || []).map((it) => ({ ...it })),
       shippingAddress: payload.shippingAddress || { firstName: 'Walk-in', lastName: 'Client', address: 'Showroom Counter', city: 'Anuradhapura', phone: '0764800541' },
       paymentMethod: payload.paymentMethod || 'COD',
@@ -1590,7 +1590,7 @@ function createCustomer(payload = {}) {
    const created = {
       _id: `dev-cust-${Date.now().toString(36)}`,
       name: payload.name || `${payload.firstName || ''} ${payload.lastName || ''}`.trim() || 'New Customer',
-      email: normalized || `customer-${Date.now().toString(36)}@latestsmart.lk`,
+      email: normalized || `customer-${Date.now().toString(36)}@latestsmartclothing.com`,
       phone: payload.phone || '',
       city: payload.city || 'Colombo',
       role: 'user',
@@ -1752,7 +1752,7 @@ function getSubscribers() {
 function addContactMessage(userId, subject, message) {
    const created = {
       _id: `dev-msg-${Date.now()}`,
-      user: { _id: userId || 'dev-guest', name: 'Showroom Visitor', email: 'guest@latestsmart.lk' },
+      user: { _id: userId || 'dev-guest', name: 'Showroom Visitor', email: 'guest@latestsmartclothing.com' },
       subject,
       message,
       status: 'pending',
@@ -1828,7 +1828,7 @@ const devAuthUsers = [
    {
       _id: 'dev-admin-1',
       name: 'Latest Smart Admin',
-      email: 'admin@latestsmart.lk',
+      email: 'admin@latestsmartclothing.com',
       password: 'password123',
       role: 'owner',
       status: 'active',
@@ -1846,7 +1846,7 @@ const devAuthUsers = [
    {
       _id: 'dev-staff-2',
       name: 'Dilshan Fernando',
-      email: 'packer@latestsmart.lk',
+      email: 'packer@latestsmartclothing.com',
       password: 'password123',
       role: 'packing_staff',
       status: 'active',
@@ -1859,7 +1859,7 @@ const devAuthUsers = [
    {
       _id: 'dev-staff-3',
       name: 'Nimali Jayawardena',
-      email: 'finance@latestsmart.lk',
+      email: 'finance@latestsmartclothing.com',
       password: 'password123',
       role: 'accountant',
       status: 'active',

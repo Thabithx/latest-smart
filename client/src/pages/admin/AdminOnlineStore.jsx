@@ -317,7 +317,7 @@ export default function AdminOnlineStore({ mode = 'themes' }) {
                   </>
                )}
                {mode === 'domains' && (
-                  <div><label className="block text-xs font-medium mb-1">Domain Hostname</label><input type="text" value={draft.domain || ''} onChange={(e) => setDraft({ ...draft, domain: e.target.value })} className="w-full px-3 py-2 border rounded-lg font-mono" placeholder="shop.latestsmart.lk" /></div>
+                  <div><label className="block text-xs font-medium mb-1">Domain Hostname</label><input type="text" value={draft.domain || ''} onChange={(e) => setDraft({ ...draft, domain: e.target.value })} className="w-full px-3 py-2 border rounded-lg font-mono" placeholder="shop.latestsmartclothing.com" /></div>
                )}
             </div>
          </ShopifyModal>

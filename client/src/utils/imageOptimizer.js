@@ -4,9 +4,6 @@
  */
 export function toOptimizedImageSrc(src) {
    if (!src || typeof src !== 'string') return src;
-   if (src.includes('res.cloudinary.com') && src.includes('/image/upload/') && !src.includes('/f_auto')) {
-      return src.replace('/image/upload/', '/image/upload/f_auto,q_auto:good,w_1200,c_limit/');
-   }
    if (src.startsWith('/images/products/') || src.startsWith('/images/showroom/')) {
       if (/\.(jpg|jpeg|png)$/i.test(src)) {
          return src.replace(/\.(jpg|jpeg|png)$/i, '.webp');
@@ -17,13 +14,10 @@ export function toOptimizedImageSrc(src) {
 
 /**
  * Maps local static JPG product cards/thumbnails to tiny 380px WebP files (~2KB-12KB)
- * and Cloudinary URLs to crisp 520px responsive WebP/AVIF for instant slow-network grids.
+ * for instant slow-network grids.
  */
 export function toThumbnailImageSrc(src) {
    if (!src || typeof src !== 'string') return src;
-   if (src.includes('res.cloudinary.com') && src.includes('/image/upload/') && !src.includes('/f_auto')) {
-      return src.replace('/image/upload/', '/image/upload/f_auto,q_auto:eco,w_520,c_limit/');
-   }
    if (src.startsWith('/images/products/')) {
       if (/-thumb\.webp$/i.test(src)) return src;
       if (/\.(jpg|jpeg|png|webp)$/i.test(src)) {

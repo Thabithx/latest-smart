@@ -63,7 +63,7 @@ exports.finalizeOrder = async (orderId, paymentId, provider) => {
       const saved = await order.save();
       console.log(`[FINALIZE] Order ${orderId} finalized via ${provider}.`);
 
-      const adminEmail = process.env.ADMIN_EMAIL || 'luzzioclothing.com@gmail.com';
+      const adminEmail = sendEmail.STORE_INBOX;
       setImmediate(() => {
          sendEmail({
             email: order.email,

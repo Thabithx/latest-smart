@@ -610,7 +610,7 @@ exports.createAdminOrder = async (req, res) => {
       }));
 
       const order = await Order.create({
-         email: (email || 'walkin@latestsmart.lk').trim().toLowerCase(),
+         email: (email || 'walkin@latestsmartclothing.com').trim().toLowerCase(),
          orderItems: sanitizedItems,
          shippingAddress: {
             firstName: shippingAddress.firstName || 'Walk-in',

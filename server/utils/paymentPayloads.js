@@ -58,7 +58,7 @@ function buildPayHereParams(order) {
       hash,
       first_name: order.shippingAddress?.firstName || 'Valued',
       last_name: order.shippingAddress?.lastName || 'Customer',
-      email: order.email || 'customer@latestsmart.lk',
+      email: order.email || 'customer@latestsmartclothing.com',
       phone: normalizePhone(order.shippingAddress?.phone),
       address: order.shippingAddress?.address || 'Sri Lanka',
       city: order.shippingAddress?.city || 'Colombo',
@@ -94,7 +94,7 @@ function buildKokoParams(order) {
       const reference = `REF-${orderId.slice(-6).toUpperCase()}`;
       const firstName = order.shippingAddress?.firstName || 'Valued';
       const lastName = order.shippingAddress?.lastName || 'Customer';
-      const email = order.email || 'customer@latestsmart.lk';
+      const email = order.email || 'customer@latestsmartclothing.com';
       const productName = (order.orderItems || []).map((item) => item.name).join(', ').substring(0, 100) || `Order ${reference}`;
 
       const dataString = mId + amount + currency + pluginName + pluginVersion +

@@ -7,7 +7,7 @@ const settingsSchema = new mongoose.Schema({
    },
    storeEmail: {
       type: String,
-      default: 'support@latestsmart.lk'
+      default: 'thabith2222@gmail.com'
    },
    storePhone: {
       type: String,

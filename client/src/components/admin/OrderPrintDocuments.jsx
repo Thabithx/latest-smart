@@ -332,7 +332,7 @@ export const OrderPrintModal = ({ isOpen, onClose, orders = [], initialType = 'p
    const [overrideType, setOverrideType] = useState(null);
    const [store, setStore] = useState({
       storeName: 'Latest Smart',
-      storeEmail: 'support@latestsmart.lk',
+      storeEmail: 'thabith2222@gmail.com',
       storePhone: '072 090 2629',
       storeAddress: 'New Bus Stand, Near BOC Bank, Anuradhapura, 50000',
       fadarPickupName: 'Latest Smart Flagship',

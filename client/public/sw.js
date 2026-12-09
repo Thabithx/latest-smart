@@ -15,11 +15,10 @@ function isStaticAsset(url) {
   );
 }
 
-// Product photo CDNs (Cloudflare R2 & Cloudinary) cached locally for instant slow-data loads
+// Product photo CDNs (Cloudflare R2) cached locally for instant slow-data loads
 function isExternalProductImage(url) {
   return (
-    url.hostname.endsWith('.r2.dev') ||
-    url.hostname === 'res.cloudinary.com'
+    url.hostname.endsWith('.r2.dev')
   );
 }
 

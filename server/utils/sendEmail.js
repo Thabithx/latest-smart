@@ -1,53 +1,49 @@
 const axios = require('axios');
 
+// Store email identity. Override any of these with Render env vars.
+const STORE_INBOX = process.env.ADMIN_EMAIL || 'thabith2222@gmail.com';
+const FROM_EMAIL = process.env.FROM_EMAIL || 'orders@latestsmartclothing.com';
+const FROM_NAME = process.env.FROM_NAME || 'Latest Smart';
+const REPLY_TO = process.env.REPLY_TO_EMAIL || STORE_INBOX;
+
 /**
- * Modern HTTP-based Email Dispatcher.
- * Bypasses all cloud firewalls by using Port 443 (Standard Web Traffic).
+ * Sends email through the Resend HTTP API as "Latest Smart <orders@latestsmartclothing.com>".
+ * Customer replies go to the store inbox. Without RESEND_API_KEY the email is only logged.
  */
 const sendEmail = async (options) => {
    const resendApiKey = process.env.RESEND_API_KEY;
 
-   // Protocol: Use custom FROM if domain is verified, else fallback to onboarding domain
-   const fromEmail = process.env.FROM_EMAIL || 'onboarding@resend.dev';
-   const fromName = process.env.FROM_NAME || 'LATEST SMART';
-
-   // Primary delivery via Resend API (Firewall-Proof)
    if (resendApiKey) {
-      console.log(`[EMAIL API] Dispatching via Resend to: ${options.email} | From: ${fromEmail}`);
       try {
          const response = await axios.post('https://api.resend.com/emails', {
-            from: `${fromName} <${fromEmail}>`,
+            from: `${FROM_NAME} <${FROM_EMAIL}>`,
             to: options.email,
             subject: options.subject,
             html: options.html,
-            reply_to: fromEmail // Protocol: Helps avoid spam filters by providing a valid return path
+            reply_to: REPLY_TO
          }, {
             headers: {
-               'Authorization': `Bearer ${resendApiKey}`,
+               Authorization: `Bearer ${resendApiKey}`,
                'Content-Type': 'application/json'
-            }
+            },
+            timeout: 15000
          });
-         console.log(`[EMAIL SUCCESS] Delivered via API: ${response.data.id}`);
+         console.log(`[EMAIL] Sent via Resend: ${response.data.id} -> ${options.email}`);
          return response.data;
       } catch (err) {
          const errorMsg = err.response?.data?.message || err.message;
-         console.error(`[EMAIL API FAILURE] Resend rejected request: ${errorMsg}`);
-
-         if (errorMsg.includes('onboarding@resend.dev') || errorMsg.includes('verify')) {
-            console.warn('[EMAIL SHIELD] ACTION REQUIRED: Your domain is likely unverified in Resend. Admin emails and external customers will be rejected until domain verification is complete.');
+         console.error(`[EMAIL] Resend rejected request: ${errorMsg}`);
+         if (/domain|verify/i.test(errorMsg)) {
+            console.warn('[EMAIL] Verify latestsmartclothing.com in Resend (Domains) so emails can be sent from it.');
          }
       }
    } else {
-      console.warn('[EMAIL WARNING] No RESEND_API_KEY found. Falling back to local console log.');
+      console.warn('[EMAIL] RESEND_API_KEY is not set; email was not sent.');
    }
 
-   // Fallback: Console Dispatch (Ensures production orders don't hang)
-   console.log('-------------------------------------------');
-   console.log(`[MOCK EMAIL] TO: ${options.email}`);
-   console.log(`[MOCK EMAIL] SUBJECT: ${options.subject}`);
-   console.log('-------------------------------------------');
-
+   console.log(`[EMAIL NOT SENT] To: ${options.email} | Subject: ${options.subject}`);
    return { mock: true, messageId: 'mock-id' };
 };
 
 module.exports = sendEmail;
+module.exports.STORE_INBOX = STORE_INBOX;

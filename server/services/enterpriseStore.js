@@ -494,8 +494,8 @@ function buildDefaultState() {
          { _id: 'red-1', fromPath: '/collections/all', toPath: '/products', hits: 42 }
       ],
       domains: [
-         { _id: 'dom-1', domain: 'latestsmart.lk', isPrimary: true, verified: true, sslStatus: 'SSL Active', redirectToPrimary: false },
-         { _id: 'dom-2', domain: 'www.latestsmart.lk', isPrimary: false, verified: true, sslStatus: 'SSL Active', redirectToPrimary: true }
+         { _id: 'dom-1', domain: 'latestsmartclothing.com', isPrimary: true, verified: true, sslStatus: 'SSL Active', redirectToPrimary: false },
+         { _id: 'dom-2', domain: 'www.latestsmartclothing.com', isPrimary: false, verified: true, sslStatus: 'SSL Active', redirectToPrimary: true }
       ],
       savedViews: [],
       savedReports: [
@@ -899,7 +899,7 @@ async function updateReturnWorkflow(returnId, payload = {}, user = null) {
          else sourceOrder = await Order.findById(ret.orderId).lean();
 
          const exchangeOrderPayload = {
-            email: ret.customerEmail || sourceOrder?.email || 'exchange@latestsmart.lk',
+            email: ret.customerEmail || sourceOrder?.email || 'exchange@latestsmartclothing.com',
             orderItems: [{ product: repl.productId, name: repl.name, qty: 1, price: Number(repl.price || 0), size: repl.size || 'M', color: repl.color || 'Default' }],
             shippingAddress: sourceOrder?.shippingAddress || { firstName: ret.customerName, address: 'On file', city: 'Colombo', phone: ret.customerPhone || '0764800541' },
             paymentMethod: diff > 0 ? 'COD' : 'Exchange Replacement',

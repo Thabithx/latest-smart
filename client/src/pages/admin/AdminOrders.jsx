@@ -185,7 +185,7 @@ const CreateOrderModal = ({ isOpen, onClose, onCreated, defaultDraft = false }) 
       try {
          const tags = tagsInput.split(',').map((t) => t.trim()).filter(Boolean);
          await api.post('/orders/admin/create', {
-            email: customer.email || 'walkin@latestsmart.lk',
+            email: customer.email || 'walkin@latestsmartclothing.com',
             orderItems: items.map((it) => ({
                product: it.product,
                name: it.name,

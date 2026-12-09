@@ -54,7 +54,6 @@ function createApp({ enableRateLimit = true } = {}) {
 
          const isAllowed = dynamicAllowed.some((allowed) => origin.startsWith(allowed)) ||
             origin.includes('latestsmartclothing.com') ||
-            origin.includes('latestsmart.lk') ||
             origin.includes('pages.dev') ||
             origin.includes('workers.dev') ||
             origin.includes('onrender.com');

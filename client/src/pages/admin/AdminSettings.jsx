@@ -222,7 +222,7 @@ export default function AdminSettings() {
                      {section === 'notifications' && (
                         <ShopifyCard title="Notification Preferences">
                            <div className="space-y-3 text-xs">
-                              <div><label className="block font-medium mb-1">Admin Alert Recipient Email</label><input value={settings.adminNotificationEmail || 'admin@latestsmart.lk'} onChange={(e) => updateField('adminNotificationEmail', e.target.value)} className="w-full px-3 py-2 border rounded-lg" /></div>
+                              <div><label className="block font-medium mb-1">Admin Alert Recipient Email</label><input value={settings.adminNotificationEmail || 'thabith2222@gmail.com'} onChange={(e) => updateField('adminNotificationEmail', e.target.value)} className="w-full px-3 py-2 border rounded-lg" /></div>
                               <Link to="/admin/notifications" className="inline-flex text-[#008060] font-semibold hover:underline">Edit Email / SMS / WhatsApp Templates →</Link>
                            </div>
                         </ShopifyCard>

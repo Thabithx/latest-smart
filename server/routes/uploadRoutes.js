@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
-const { upload: cloudinaryUpload } = require('../config/cloudinaryConfig');
 const { isR2Configured, uploadToR2 } = require('../config/r2Config');
 const { protect, admin } = require('../middleware/authMiddleware');
 
@@ -10,53 +9,20 @@ const memoryUpload = multer({
    limits: { fileSize: 10 * 1024 * 1024 }
 });
 
+// All product and review photos are stored in Cloudflare R2.
 function handleUpload(maxFiles, folder) {
    return (req, res) => {
-      if (isR2Configured()) {
-         memoryUpload.array('images', maxFiles)(req, res, async (err) => {
-            if (err) {
-               console.error('Multer R2 upload error:', err);
-               return res.status(500).json({
-                  success: false,
-                  message: err.message || 'Error during file upload process'
-               });
-            }
-
-            if (!req.files || req.files.length === 0) {
-               return res.status(400).json({ success: false, message: 'No files uploaded' });
-            }
-
-            try {
-               const uploadedFiles = await Promise.all(
-                  req.files.map((file) =>
-                     uploadToR2({
-                        buffer: file.buffer,
-                        originalName: file.originalname,
-                        mimeType: file.mimetype,
-                        folder
-                     })
-                  )
-               );
-               return res.status(200).json({
-                  success: true,
-                  storage: 'cloudflare-r2',
-                  files: uploadedFiles
-               });
-            } catch (r2Err) {
-               console.error('Cloudflare R2 error:', r2Err);
-               return res.status(500).json({
-                  success: false,
-                  message: r2Err.message || 'Failed to store files in Cloudflare R2'
-               });
-            }
+      if (!isR2Configured()) {
+         console.error('Upload rejected: Cloudflare R2 env vars (R2_*) are not set.');
+         return res.status(503).json({
+            success: false,
+            message: 'Image storage is not configured. Please try again later.'
          });
-         return;
       }
 
-      // Fallback to Cloudinary when R2 env vars are not set
-      cloudinaryUpload.array('images', maxFiles)(req, res, (err) => {
+      memoryUpload.array('images', maxFiles)(req, res, async (err) => {
          if (err) {
-            console.error('Multer upload error:', err);
+            console.error('Multer R2 upload error:', err);
             return res.status(500).json({
                success: false,
                message: err.message || 'Error during file upload process'
@@ -67,16 +33,29 @@ function handleUpload(maxFiles, folder) {
             return res.status(400).json({ success: false, message: 'No files uploaded' });
          }
 
-         const uploadedFiles = req.files.map((file) => ({
-            url: file.path,
-            public_id: file.filename
-         }));
-
-         return res.status(200).json({
-            success: true,
-            storage: 'cloudinary',
-            files: uploadedFiles
-         });
+         try {
+            const uploadedFiles = await Promise.all(
+               req.files.map((file) =>
+                  uploadToR2({
+                     buffer: file.buffer,
+                     originalName: file.originalname,
+                     mimeType: file.mimetype,
+                     folder
+                  })
+               )
+            );
+            return res.status(200).json({
+               success: true,
+               storage: 'cloudflare-r2',
+               files: uploadedFiles
+            });
+         } catch (r2Err) {
+            console.error('Cloudflare R2 error:', r2Err);
+            return res.status(500).json({
+               success: false,
+               message: r2Err.message || 'Failed to store files in Cloudflare R2'
+            });
+         }
       });
    };
 }
