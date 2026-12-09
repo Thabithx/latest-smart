@@ -15,7 +15,8 @@ import {
    Square,
    Table2,
    RefreshCw,
-   Ruler
+   Ruler,
+   Copy
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import api from '../../services/api';
@@ -157,7 +158,7 @@ function generateClientBarcode(usedBarcodes) {
    return `${base}${computeEan13CheckDigit(base)}`;
 }
 
-const ProductModal = ({ isOpen, onClose, product, onSave, categories, existingProducts = [] }) => {
+const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categories, existingProducts = [] }) => {
    const [formData, setFormData] = useState({
       name: '',
       description: '',
@@ -226,13 +227,23 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories, existingPr
             ? product.variants
             : (product.sizes || []).map((s) => ({ size: s, stock: Math.floor((product.stock || 0) / Math.max(1, product.sizes?.length || 1)) }));
 
-         setFormData({
-            ...product,
-            categories: productCategories,
-            images: (product.images || []).filter(Boolean),
-            colors: product.colors?.length ? product.colors : ['Obsidian'],
-            sizes: product.sizes?.length ? product.sizes : ['S', 'M', 'L', 'XL'],
-            variants,
+      const rawProduct = { ...product };
+      delete rawProduct._id;
+      delete rawProduct.id;
+      delete rawProduct.reviews;
+      delete rawProduct.rating;
+      delete rawProduct.numReviews;
+      delete rawProduct.createdAt;
+      delete rawProduct.updatedAt;
+      delete rawProduct.__v;
+
+      setFormData({
+         ...rawProduct,
+         categories: productCategories,
+         images: (product.images || []).filter(Boolean),
+         colors: product.colors?.length ? product.colors : ['Obsidian'],
+         sizes: product.sizes?.length ? product.sizes : ['S', 'M', 'L', 'XL'],
+         variants,
             status: product.status || 'active',
             vendor: product.vendor || 'Latest Smart',
             productType: product.productType || 'Apparel',
@@ -452,13 +463,24 @@ const ProductModal = ({ isOpen, onClose, product, onSave, categories, existingPr
    return (
       <div className="fixed inset-0 z-[105] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4">
          <div className="bg-[#F1F1F1] w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-xl border border-[#DCDCDC] shadow-2xl">
-            <div className="sticky top-0 z-20 bg-white border-b border-[#DCDCDC] px-6 py-4 flex items-center justify-between">
+            <div className="sticky top-0 z-20 bg-white border-b border-[#DCDCDC] px-6 py-4 flex items-center justify-between gap-3">
                <h2 className="text-base font-semibold text-[#1A1A1A]">
-                  {product ? product.name : 'Add product'}
+                  {product?._id ? product.name : product ? `Duplicate: ${product.name.replace(/ \(Copy\)$/, '')}` : 'Add product'}
                </h2>
-               <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-[#616161] hover:bg-[#F6F6F7]">
-                  <X size={18} />
-               </button>
+               <div className="flex items-center gap-2">
+                  {product?._id && onDuplicate && (
+                     <button
+                        type="button"
+                        onClick={() => onDuplicate(product)}
+                        className="px-3 py-1.5 rounded-lg border border-[#DCDCDC] bg-white hover:bg-[#F6F6F7] text-xs font-medium text-[#1A1A1A] inline-flex items-center gap-1.5"
+                     >
+                        <Copy size={13} /> Duplicate
+                     </button>
+                  )}
+                  <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-[#616161] hover:bg-[#F6F6F7]">
+                     <X size={18} />
+                  </button>
+               </div>
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 space-y-5 text-xs">
@@ -1271,9 +1293,39 @@ const AdminProducts = () => {
       });
    }, [products, statusTab, searchTerm]);
 
+   const handleDuplicateProduct = (sourceProduct) => {
+      const codes = collectExistingCodeSets(products);
+      const baseName = String(sourceProduct.name || 'Product').replace(/ \(Copy\)$/i, '').trim();
+      const nextName = `${baseName} (Copy)`;
+      const nextSku = generateClientSku(sourceProduct.productType, nextName, codes.usedSkus);
+      const nextBarcode = generateClientBarcode(codes.usedBarcodes);
+      const cleanedVariants = (sourceProduct.variants || []).map((v) => ({
+         size: v.size,
+         stock: parseInt(v.stock, 10) || 0,
+         sku: '',
+         barcode: ''
+      }));
+
+      setEditingProduct({
+         ...sourceProduct,
+         _id: undefined,
+         id: undefined,
+         reviews: undefined,
+         rating: undefined,
+         numReviews: undefined,
+         createdAt: undefined,
+         updatedAt: undefined,
+         name: nextName,
+         sku: nextSku,
+         barcode: nextBarcode,
+         variants: cleanedVariants
+      });
+      setIsModalOpen(true);
+   };
+
    const handleSaveProduct = async (payload) => {
       try {
-         if (editingProduct) {
+         if (editingProduct?._id) {
             await api.put(`/products/${editingProduct._id}`, payload);
          } else {
             await api.post('/products', payload);
@@ -1489,6 +1541,15 @@ const AdminProducts = () => {
                                        </button>
                                        <button
                                           type="button"
+                                          onClick={() => handleDuplicateProduct(p)}
+                                          className="p-1.5 rounded hover:bg-[#EBEBEB] text-[#616161]"
+                                          title="Duplicate product"
+                                          aria-label={`Duplicate ${p.name}`}
+                                       >
+                                          <Copy size={14} />
+                                       </button>
+                                       <button
+                                          type="button"
                                           onClick={async () => {
                                              if (!window.confirm(`Delete ${p.name}?`)) return;
                                              await api.delete(`/products/${p._id}`);
@@ -1518,6 +1579,7 @@ const AdminProducts = () => {
             }}
             product={editingProduct}
             onSave={handleSaveProduct}
+            onDuplicate={handleDuplicateProduct}
             categories={categories}
             existingProducts={products}
          />

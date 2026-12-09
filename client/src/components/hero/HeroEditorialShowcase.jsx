@@ -13,9 +13,9 @@ import { cn } from '../../utils/cn';
 const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
 
 /**
- * 6-piece foreground garment composition (white trousers excluded from Hero).
- * Desktop keeps wide horizontal arc; Mobile shrinks products slightly and places
- * the Varsity Jacket smack in the center flanked by Tee, Denims, Shirts, Polos & Outerwear.
+ * 5-piece foreground garment composition (T-shirt & white trousers excluded from Hero).
+ * Maintains identical horizontal order & overlapping composition across desktop and mobile,
+ * with larger, slightly lowered garment scaling on mobile viewports.
  */
 const HERO_GARMENT_SLOTS = [
    {
@@ -30,15 +30,15 @@ const HERO_GARMENT_SLOTS = [
       baseRotate: -10,
       entranceTwist: -14,
       z: 19,
-      leftPct: '1%',
+      leftPct: '4%',
       topPct: '19%',
-      centerX: 0.115,
+      centerX: 0.15,
       centerY: 0.48,
-      mobileLeftPct: '0.5%',
-      mobileTopPct: '19%',
-      mobileCenterX: 0.11,
-      mobileCenterY: 0.48,
-      widthClass: 'w-[21%] sm:w-[22.5%] lg:w-[21%]',
+      mobileLeftPct: '1%',
+      mobileTopPct: '26%',
+      mobileCenterX: 0.135,
+      mobileCenterY: 0.55,
+      widthClass: 'w-[25.5%] sm:w-[22.5%] lg:w-[22%]',
       mass: 1.05,
       depthGain: 0.85,
       floatSpeed: 0.28,
@@ -50,25 +50,25 @@ const HERO_GARMENT_SLOTS = [
    },
    {
       key: 'polos',
-      name: 'Crimson Collar Knit Polo',
-      categoryLabel: 'POLOS',
-      categorySlug: 'polos',
-      keywords: ['polo', 'stripe', 'monaco', 'knit'],
+      name: 'Striped Knit Polo Tee',
+      categoryLabel: 'T-SHIRTS',
+      categorySlug: 't-shirts',
+      keywords: ['t-shirt', 'tshirt', 'tee', 'polo', 'stripe', 'monaco', 'knit'],
       image: '/images/hero/striped-polo.webp?v=3',
       imgW: 750,
       imgH: 920,
       baseRotate: 7.5,
       entranceTwist: 12,
       z: 24,
-      leftPct: '16%',
+      leftPct: '20.5%',
       topPct: '23%',
-      centerX: 0.27,
+      centerX: 0.32,
       centerY: 0.52,
-      mobileLeftPct: '16%',
-      mobileTopPct: '23%',
-      mobileCenterX: 0.27,
-      mobileCenterY: 0.52,
-      widthClass: 'w-[22%] sm:w-[23.5%] lg:w-[22%]',
+      mobileLeftPct: '19%',
+      mobileTopPct: '30%',
+      mobileCenterX: 0.325,
+      mobileCenterY: 0.59,
+      widthClass: 'w-[27%] sm:w-[23.5%] lg:w-[23%]',
       mass: 0.9,
       depthGain: 1.02,
       floatSpeed: 0.24,
@@ -90,15 +90,15 @@ const HERO_GARMENT_SLOTS = [
       baseRotate: -9,
       entranceTwist: -12,
       z: 21,
-      leftPct: '33%',
+      leftPct: '38.5%',
       topPct: '14%',
-      centerX: 0.41,
+      centerX: 0.47,
       centerY: 0.47,
-      mobileLeftPct: '33%',
-      mobileTopPct: '14%',
-      mobileCenterX: 0.41,
-      mobileCenterY: 0.47,
-      widthClass: 'w-[16%] sm:w-[17%] lg:w-[16%]',
+      mobileLeftPct: '39%',
+      mobileTopPct: '21%',
+      mobileCenterX: 0.49,
+      mobileCenterY: 0.54,
+      widthClass: 'w-[19.5%] sm:w-[17%] lg:w-[17%]',
       mass: 1.22,
       depthGain: 0.88,
       floatSpeed: 0.26,
@@ -120,15 +120,15 @@ const HERO_GARMENT_SLOTS = [
       baseRotate: 5,
       entranceTwist: 10,
       z: 32,
-      leftPct: '43%',
+      leftPct: '48.5%',
       topPct: '17%',
-      centerX: 0.555,
+      centerX: 0.615,
       centerY: 0.5,
-      mobileLeftPct: '43%',
-      mobileTopPct: '17%',
-      mobileCenterX: 0.555,
-      mobileCenterY: 0.5,
-      widthClass: 'w-[25.5%] sm:w-[27%] lg:w-[25.5%]',
+      mobileLeftPct: '47%',
+      mobileTopPct: '24%',
+      mobileCenterX: 0.625,
+      mobileCenterY: 0.56,
+      widthClass: 'w-[30.5%] sm:w-[27%] lg:w-[26.5%]',
       mass: 0.84,
       depthGain: 1.15,
       floatSpeed: 0.22,
@@ -150,51 +150,21 @@ const HERO_GARMENT_SLOTS = [
       baseRotate: -7.5,
       entranceTwist: -13,
       z: 27,
-      leftPct: '61%',
+      leftPct: '69%',
       topPct: '23%',
-      centerX: 0.735,
+      centerX: 0.82,
       centerY: 0.53,
-      mobileLeftPct: '61%',
-      mobileTopPct: '23%',
-      mobileCenterX: 0.735,
-      mobileCenterY: 0.53,
-      widthClass: 'w-[25%] sm:w-[26.5%] lg:w-[25%]',
+      mobileLeftPct: '69%',
+      mobileTopPct: '30%',
+      mobileCenterX: 0.835,
+      mobileCenterY: 0.6,
+      widthClass: 'w-[30%] sm:w-[26.5%] lg:w-[26.5%]',
       mass: 1.0,
       depthGain: 1.05,
       floatSpeed: 0.3,
       floatAmpY: 2.4,
       floatAmpRot: 0.17,
       floatPhaseOffset: 4.9,
-      desktopAlign: 'center',
-      mobileAlign: 'center'
-   },
-   {
-      key: 't-shirts',
-      name: 'Heavyweight Boxy Graphic Tee',
-      categoryLabel: 'T-SHIRTS',
-      categorySlug: 't-shirts',
-      keywords: ['tee', 't-shirt', 'tshirt', 'johnwin', 'contrast'],
-      image: '/images/hero/johnwin-tee.webp?v=3',
-      imgW: 742,
-      imgH: 662,
-      baseRotate: 8.5,
-      entranceTwist: 12,
-      z: 23,
-      leftPct: '76.5%',
-      topPct: '19%',
-      centerX: 0.88,
-      centerY: 0.5,
-      mobileLeftPct: '76.5%',
-      mobileTopPct: '19%',
-      mobileCenterX: 0.88,
-      mobileCenterY: 0.5,
-      widthClass: 'w-[22.5%] sm:w-[24%] lg:w-[22.5%]',
-      mass: 1.15,
-      depthGain: 0.92,
-      floatSpeed: 0.25,
-      floatAmpY: 2.5,
-      floatAmpRot: 0.16,
-      floatPhaseOffset: 5.9,
       desktopAlign: 'right-in',
       mobileAlign: 'right-in'
    }
@@ -202,33 +172,24 @@ const HERO_GARMENT_SLOTS = [
 
 function resolveSlotHref(slot, products) {
    const validProducts = Array.isArray(products) ? products.filter((p) => p && p._id) : [];
+   const targetStem = slot.categorySlug.toLowerCase().replace(/s$/, '');
 
    for (const p of validProducts) {
-      const catNames = [
-         p.category?.name,
-         p.category?.slug,
-         ...(Array.isArray(p.categories) ? p.categories.map((c) => `${c?.name || ''} ${c?.slug || ''}`) : []),
-         p.productType,
-         p.name
-      ]
-         .filter(Boolean)
-         .join(' ')
-         .toLowerCase();
+      const catObjs = [
+         p.category,
+         ...(Array.isArray(p.categories) ? p.categories : [])
+      ].filter(Boolean);
 
-      if (slot.keywords.some((kw) => catNames.includes(kw))) {
-         return `/products/${p._id}`;
+      for (const c of catObjs) {
+         const slug = String(c?.slug || c?.name || '').trim().toLowerCase();
+         if (!slug) continue;
+         if (slug.replace(/s$/, '') === targetStem || slug.includes(targetStem)) {
+            return `/products?category=${encodeURIComponent(c.slug || slug)}`;
+         }
       }
    }
 
-   const hasCategoryMatch = validProducts.some((p) => {
-      const slugs = [
-         p.category?.slug,
-         ...(Array.isArray(p.categories) ? p.categories.map((c) => c?.slug) : [])
-      ].filter(Boolean);
-      return slugs.some((s) => s.toLowerCase().includes(slot.categorySlug.replace(/s$/, '')));
-   });
-
-   return hasCategoryMatch ? `/products?category=${slot.categorySlug}` : '/products';
+   return `/products?category=${encodeURIComponent(slot.categorySlug)}`;
 }
 
 function CategoryPointerLabel({ item, isMobileViewport }) {
@@ -781,8 +742,8 @@ export function HeroEditorialShowcase({ products = [] }) {
                      </Motion.span>
                   </span>
 
-                  {/* Balanced center corridor matching proportional spacing on both mobile & PC */}
-                  <span aria-hidden="true" className="block h-[23vw] sm:h-[22.5vw] lg:h-[14.5rem]" />
+                  {/* Center corridor with generous space for larger, lowered mobile garments */}
+                  <span aria-hidden="true" className="block h-[30vw] sm:h-[22.5vw] lg:h-[14.5rem]" />
 
                   <span className="block overflow-hidden w-full leading-[0.82]">
                      <Motion.span

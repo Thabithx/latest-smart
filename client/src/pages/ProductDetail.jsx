@@ -12,6 +12,8 @@ import { KokoWidget } from '../components/ui/KokoWidget';
 import CountdownTimer from '../components/ui/CountdownTimer';
 import { getColorHex, getProductFallbackImage } from '../utils/colorSwatch';
 import { toOptimizedImageSrc, toThumbnailImageSrc } from '../utils/imageOptimizer';
+import { SizeChartDiagram } from '../components/ui/SizeChartDiagram';
+import { getSizeChartDiagramType } from '../utils/sizeChartHelper';
 
 const DEFAULT_SIZE_CHART = [
    { size: 'S', chest: '104 cm', shoulder: '47 cm', length: '69 cm' },
@@ -644,40 +646,48 @@ export function ProductDetail() {
                   <p className="text-xs text-white/70 leading-relaxed">
                      {product.sizeChartData.fitNote || 'Measurements are taken flat on the garment. Choose your usual size for a comfortable fit.'}
                   </p>
-                  <div className="overflow-x-auto">
-                     <table className="w-full text-left text-xs border border-white/15 border-collapse">
-                        <thead>
-                           <tr className="border-b border-white/15 bg-[#1C1C1C] text-white/65 uppercase">
-                              <th scope="col" className="py-3 px-3 border-r border-white/10">Size</th>
-                              {product.sizeChartData.columns.map((col, colIdx) => (
-                                 <th
-                                    key={`${col}-${colIdx}`}
-                                    scope="col"
-                                    className="py-3 px-3 border-r last:border-r-0 border-white/10"
-                                 >
-                                    {col} ({product.sizeChartData.unit || 'cm'})
-                                 </th>
-                              ))}
-                           </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/10">
-                           {product.sizeChartData.rows.map((row, rIdx) => (
-                              <tr key={`${row.size || rIdx}-${rIdx}`}>
-                                 <th scope="row" className="py-3 px-3 font-bold text-white border-r border-white/10">
-                                    {row.size}
-                                 </th>
+                  <div className={cn(
+                     'gap-5 items-start',
+                     !product.sizeChart && getSizeChartDiagramType(product)
+                        ? 'grid grid-cols-1 md:grid-cols-[220px_1fr]'
+                        : 'block'
+                  )}>
+                     {!product.sizeChart && <SizeChartDiagram product={product} />}
+                     <div className="overflow-x-auto w-full">
+                        <table className="w-full text-left text-xs border border-white/15 border-collapse">
+                           <thead>
+                              <tr className="border-b border-white/15 bg-[#1C1C1C] text-white/65 uppercase">
+                                 <th scope="col" className="py-3 px-3 border-r border-white/10">Size</th>
                                  {product.sizeChartData.columns.map((col, colIdx) => (
-                                    <td
+                                    <th
                                        key={`${col}-${colIdx}`}
-                                       className="py-3 px-3 text-white/80 border-r last:border-r-0 border-white/10 tabular-nums"
+                                       scope="col"
+                                       className="py-3 px-3 border-r last:border-r-0 border-white/10"
                                     >
-                                       {row.values?.[colIdx] ?? row.measurements?.[col] ?? '-'}
-                                    </td>
+                                       {col} ({product.sizeChartData.unit || 'cm'})
+                                    </th>
                                  ))}
                               </tr>
-                           ))}
-                        </tbody>
-                     </table>
+                           </thead>
+                           <tbody className="divide-y divide-white/10">
+                              {product.sizeChartData.rows.map((row, rIdx) => (
+                                 <tr key={`${row.size || rIdx}-${rIdx}`}>
+                                    <th scope="row" className="py-3 px-3 font-bold text-white border-r border-white/10">
+                                       {row.size}
+                                    </th>
+                                    {product.sizeChartData.columns.map((col, colIdx) => (
+                                       <td
+                                          key={`${col}-${colIdx}`}
+                                          className="py-3 px-3 text-white/80 border-r last:border-r-0 border-white/10 tabular-nums"
+                                       >
+                                          {row.values?.[colIdx] ?? row.measurements?.[col] ?? '-'}
+                                       </td>
+                                    ))}
+                                 </tr>
+                              ))}
+                           </tbody>
+                        </table>
+                     </div>
                   </div>
                   {product.sizeChart && (
                      <img src={product.sizeChart} alt="Product size chart diagram" className="w-full h-auto border border-white/10" />
@@ -690,27 +700,35 @@ export function ProductDetail() {
                   <p className="text-xs text-white/65">
                      {product.sizeChartData?.fitNote || 'Measurements are taken flat on the garment. Choose your normal size for a contemporary structured fit.'}
                   </p>
-                  <div className="overflow-x-auto">
-                     <table className="w-full text-left text-xs border border-white/15 border-collapse">
-                        <thead>
-                           <tr className="border-b border-white/15 bg-[#1C1C1C] text-white/60 uppercase">
-                              <th scope="col" className="py-3 px-3 border-r border-white/10">Size</th>
-                              <th scope="col" className="py-3 px-3 border-r border-white/10">Chest</th>
-                              <th scope="col" className="py-3 px-3 border-r border-white/10">Shoulder</th>
-                              <th scope="col" className="py-3 px-3">Length</th>
-                           </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/10">
-                           {DEFAULT_SIZE_CHART.map((row) => (
-                              <tr key={row.size}>
-                                 <th scope="row" className="py-3 px-3 font-bold text-white border-r border-white/10">{row.size}</th>
-                                 <td className="py-3 px-3 text-white/75 border-r border-white/10">{row.chest}</td>
-                                 <td className="py-3 px-3 text-white/75 border-r border-white/10">{row.shoulder}</td>
-                                 <td className="py-3 px-3 text-white/75">{row.length}</td>
+                  <div className={cn(
+                     'gap-5 items-start',
+                     getSizeChartDiagramType(product)
+                        ? 'grid grid-cols-1 md:grid-cols-[220px_1fr]'
+                        : 'block'
+                  )}>
+                     <SizeChartDiagram product={product} />
+                     <div className="overflow-x-auto w-full">
+                        <table className="w-full text-left text-xs border border-white/15 border-collapse">
+                           <thead>
+                              <tr className="border-b border-white/15 bg-[#1C1C1C] text-white/60 uppercase">
+                                 <th scope="col" className="py-3 px-3 border-r border-white/10">Size</th>
+                                 <th scope="col" className="py-3 px-3 border-r border-white/10">Chest</th>
+                                 <th scope="col" className="py-3 px-3 border-r border-white/10">Shoulder</th>
+                                 <th scope="col" className="py-3 px-3">Length</th>
                               </tr>
-                           ))}
-                        </tbody>
-                     </table>
+                           </thead>
+                           <tbody className="divide-y divide-white/10">
+                              {DEFAULT_SIZE_CHART.map((row) => (
+                                 <tr key={row.size}>
+                                    <th scope="row" className="py-3 px-3 font-bold text-white border-r border-white/10">{row.size}</th>
+                                    <td className="py-3 px-3 text-white/75 border-r border-white/10">{row.chest}</td>
+                                    <td className="py-3 px-3 text-white/75 border-r border-white/10">{row.shoulder}</td>
+                                    <td className="py-3 px-3 text-white/75">{row.length}</td>
+                                 </tr>
+                              ))}
+                           </tbody>
+                        </table>
+                     </div>
                   </div>
                </div>
             )}
