@@ -1,7 +1,7 @@
 {
-  "name": "Latest Smart | Make it yours.",
+  "name": "Latest Smart",
   "short_name": "Latest Smart",
-  "description": "Contemporary menswear online store & physical showroom in Anuradhapura, Sri Lanka.",
+  "description": "Latest Smart Clothing \u2014 menswear showroom in Anuradhapura and online store across Sri Lanka.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",
@@ -19,5 +19,8 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "id": "/",
+  "scope": "/",
+  "lang": "en-LK"
 }

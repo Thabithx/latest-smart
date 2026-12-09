@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../context/AuthContext';
 import Meta from '../components/ui/Meta';
@@ -11,7 +11,14 @@ export function Login() {
    const [loading, setLoading] = useState(false);
    const [error, setError] = useState('');
    const navigate = useNavigate();
+   const [searchParams] = useSearchParams();
    const { login } = useAuth();
+   const sessionExpired = searchParams.get('expired') === 'true';
+   const nextPath = (() => {
+      const n = searchParams.get('next') || '';
+      // Only allow internal paths
+      return n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/login') ? n : '';
+   })();
 
    const handleSubmit = async (e) => {
       e.preventDefault();
@@ -20,22 +27,23 @@ export function Login() {
 
       const result = await login(email, password);
 
-      if (result.success) {
-         const user = JSON.parse(localStorage.getItem('user'));
-         if (user?.role && user.role !== 'user') {
-            navigate('/admin');
+      if (result?.success) {
+         const user = result.user;
+         const isStaff = Boolean(user?.role && user.role !== 'user');
+         if (nextPath && (isStaff || !nextPath.startsWith('/admin'))) {
+            navigate(nextPath, { replace: true });
          } else {
-            navigate('/profile');
+            navigate(isStaff ? '/admin' : '/profile', { replace: true });
          }
       } else {
-         setError(result.message);
+         setError(result?.message || 'Login failed. Please try again.');
          setLoading(false);
       }
    };
 
    return (
       <div className="min-h-[calc(100vh-8rem)] bg-[#1C1C1C] text-white flex items-center justify-center px-4 py-14 sm:py-20">
-         <Meta title="Sign In" />
+         <Meta title="Sign In" noindex />
 
          <div className="w-full max-w-md bg-[#161616] border border-white/15 p-6 sm:p-10 space-y-8">
             <div className="space-y-2">
@@ -43,6 +51,12 @@ export function Login() {
                <h1 className="text-3xl font-black tracking-tight text-white">Welcome Back</h1>
                <p className="text-xs text-white/55">Sign in to view orders, saved details, and faster checkout.</p>
             </div>
+
+            {sessionExpired && !error && (
+               <div role="status" className="p-3.5 border border-white/20 bg-white/5 text-xs font-semibold text-white/85">
+                  Your session expired. Please sign in again.
+               </div>
+            )}
 
             {error && (
                <div role="alert" className="p-3.5 border border-[#D71920] bg-[#D71920]/15 text-xs font-semibold text-white">

@@ -67,11 +67,6 @@
     transition: background-color 0.3s ease, color 0.3s ease;
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    body {
-      background-attachment: fixed;
-    }
-  }
 
   /* Prevent iOS Safari automatic viewport zoom when focusing search or form fields */
   @media (max-width: 767px) {
@@ -229,11 +224,11 @@
   }
 
   .ls-glass-section {
-    background: rgba(255, 255, 255, 0.72);
+    /* Frosted look without a live backdrop blur: large blurred layers re-render on every
+       scroll frame and were the main source of scroll jank on phones */
+    background: rgba(255, 255, 255, 0.86);
     border: 1px solid rgba(20, 20, 20, 0.10);
     box-shadow: 0 18px 48px -18px rgba(20, 20, 20, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.88);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    backdrop-filter: blur(18px) saturate(150%);
   }
 
   .ls-hero-glass {
@@ -247,11 +242,9 @@
 }
 
 html[data-theme="crimson"] .ls-glass-section {
-  background: rgba(46, 0, 2, 0.62);
+  background: rgba(46, 0, 2, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
 }
 
 html[data-theme="crimson"] .ls-hero-glass {
@@ -362,11 +355,9 @@ html[data-theme="white"] .ls-storefront :is(
   [class*="bg-[#121212]"],
   [class*="bg-[#1E1E1E]"]
 ):not([data-on-photo="true"]):not(.ls-keep-dark):not(.ls-keep-dark *):not(.ls-opaque-surface):not(.ls-opaque-surface *):not(dialog):not(.ls-glass-section *) {
-  background-color: rgba(255, 255, 255, 0.72) !important;
+  background-color: rgba(255, 255, 255, 0.86) !important;
   background-image: none !important;
   box-shadow: 0 14px 40px -18px rgba(20, 20, 20, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  -webkit-backdrop-filter: blur(16px) saturate(145%);
-  backdrop-filter: blur(16px) saturate(145%);
 }
 
 html[data-theme="white"] .ls-storefront :is(
@@ -545,11 +536,9 @@ html[data-theme="crimson"] .ls-storefront :is(
   [class*="bg-[#121212]"],
   [class*="bg-[#1E1E1E]"]
 ):not([data-on-photo="true"]):not(.ls-keep-dark):not(.ls-keep-dark *):not(.ls-opaque-surface):not(.ls-opaque-surface *):not(dialog):not(.ls-glass-section *) {
-  background-color: rgba(46, 0, 2, 0.62) !important;
+  background-color: rgba(46, 0, 2, 0.8) !important;
   background-image: none !important;
   box-shadow: 0 18px 46px -18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  backdrop-filter: blur(16px) saturate(140%);
 }
 
 html[data-theme="crimson"] .ls-storefront :is(
@@ -695,4 +684,36 @@ html[data-theme="crimson"] .ls-storefront select option {
 .ls-product-card {
   content-visibility: auto;
   contain-intrinsic-block-size: auto 380px;
+}
+
+/* ---------------------------------------------------------------------------
+   Smoothness & rendering performance
+   --------------------------------------------------------------------------- */
+
+/* Avoid sticky-hover flashes and 300ms delays on touch */
+html {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  text-rendering: optimizeLegibility;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+/* One shared "liquid" easing for interactive storefront elements */
+.ls-storefront a,
+.ls-storefront button {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

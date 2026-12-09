@@ -8,44 +8,7 @@ import api from '../services/api';
 import { getColorHex } from '../utils/colorSwatch';
 import { cn } from '../utils/cn';
 import * as metaPixel from '../utils/metaPixel';
-
-const canonicalCategoryKey = (val) => {
-   const s = String(val || '').trim().toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ');
-   if (s === 'denim' || s === 'denims' || s === 'jeans') return 'denim';
-   if (s === 'trouser' || s === 'trousers' || s === 'chinos' || s === 'premium chinos') return 'trouser';
-   if (s === 't shirt' || s === 't shirts' || s === 'tshirt' || s === 'tshirts' || s === 'tee' || s === 'tees') return 't-shirt';
-   if (s === 'polo' || s === 'polos' || s === 'premium polos') return 'polo';
-   if (s === 'hoodie' || s === 'hoodies') return 'hoodie';
-   if (s === 'jacket' || s === 'jackets') return 'jacket';
-   if (s === 'tank' || s === 'tanks') return 'tank';
-   if (s === 'jersey' || s === 'jerseys') return 'jersey';
-   if (s === 'formal shirt' || s === 'formal shirts') return 'formal shirt';
-   if (s === 'casual shirt' || s === 'casual shirts') return 'casual shirt';
-   if (s === 'shirt' || s === 'shirts') return 'shirt';
-   if (s === 'tie' || s === 'ties') return 'tie';
-   if (s === 'cap' || s === 'caps') return 'cap';
-   if (s === 'sock' || s === 'socks') return 'sock';
-   if (s === 'belt' || s === 'belts') return 'belt';
-   if (s === 'perfume' || s === 'perfumes') return 'perfume';
-   return s.replace(/s$/, '');
-};
-
-const productMatchesCategory = (product, catVal) => {
-   const targetKey = canonicalCategoryKey(catVal);
-   if (!targetKey || targetKey === 'all') return true;
-
-   const fields = [
-      ...(Array.isArray(product.categories)
-         ? product.categories.flatMap((c) => [c?.name, c?.slug, typeof c === 'string' ? c : ''])
-         : []),
-      product.category?.name,
-      product.category?.slug,
-      typeof product.category === 'string' ? product.category : '',
-      product.productType
-   ].filter(Boolean);
-
-   return fields.some((f) => canonicalCategoryKey(f) === targetKey);
-};
+import { canonicalCategoryKey, displayCategoryName, productMatchesCategory } from '../utils/categories';
 
 export function ProductList() {
    const [searchParams, setSearchParams] = useSearchParams();
@@ -130,17 +93,17 @@ export function ProductList() {
          const trimmed = String(name || '').trim();
          if (!trimmed || trimmed.toLowerCase() === 'sale' || trimmed.toLowerCase() === 'apparel') return;
          const key = canonicalCategoryKey(trimmed);
-         const label = formatLabel(trimmed);
+         const label = key === 't-shirt' ? 'T-Shirts' : formatLabel(trimmed);
          if (!seenKeys.has(key)) {
             seenKeys.set(key, {
                key,
                label,
-               value: trimmed.toLowerCase(),
+               value: key === 't-shirt' ? 't-shirts' : trimmed.toLowerCase(),
                count: products.filter((p) => productMatchesCategory(p, trimmed)).length
             });
          } else {
             const existing = seenKeys.get(key);
-            if (/^[A-Z]/.test(trimmed) && !/^[A-Z]/.test(existing.label)) {
+            if (key !== 't-shirt' && /^[A-Z]/.test(trimmed) && !/^[A-Z]/.test(existing.label)) {
                existing.label = label;
             }
          }
@@ -242,7 +205,7 @@ export function ProductList() {
    return (
       <div className="min-h-screen bg-[#1C1C1C] text-white pb-20">
          <Meta
-            title={`${activeCategory === 'all' ? 'Collection' : activeCategory}`}
+            title={activeCategory === 'all' ? 'Collection' : displayCategoryName(activeCategory)}
             description="Browse the Latest Smart showroom collection."
          />
 
@@ -252,7 +215,7 @@ export function ProductList() {
                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div className="flex items-baseline gap-3">
                      <h1 className="text-xl sm:text-2xl font-semibold tracking-tight capitalize text-white">
-                        {activeCategory === 'all' ? 'All Pieces' : activeCategory.replace(/[+-]/g, ' ')}
+                        {activeCategory === 'all' ? 'All Pieces' : displayCategoryName(activeCategory)}
                      </h1>
                      <span className="text-xs text-white/45">
                         {loading ? 'Loading...' : `${sortedProducts.length} ${sortedProducts.length === 1 ? 'piece' : 'pieces'}`}

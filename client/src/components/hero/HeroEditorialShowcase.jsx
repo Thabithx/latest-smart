@@ -13,7 +13,7 @@ import { cn } from '../../utils/cn';
 const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
 
 /**
- * 5-piece foreground garment composition (T-shirt & white trousers excluded from Hero).
+ * 5-piece foreground garment composition (white trousers excluded from Hero; the outer jacket is the hero piece).
  * Maintains identical horizontal order & overlapping composition across desktop and mobile,
  * with larger, slightly lowered garment scaling on mobile viewports.
  */
@@ -144,22 +144,22 @@ const HERO_GARMENT_SLOTS = [
       categoryLabel: 'OUTERWEAR',
       categorySlug: 'hoodies',
       keywords: ['hoodie', 'hooded', 'shell', 'outerwear'],
-      image: '/images/hero/hooded-jacket.webp?v=3',
-      imgW: 920,
-      imgH: 700,
-      baseRotate: -7.5,
+      image: '/images/hero/hooded-jacket.webp?v=5',
+      imgW: 960,
+      imgH: 1120,
+      baseRotate: -6.5,
       entranceTwist: -13,
-      z: 27,
-      leftPct: '69%',
-      topPct: '23%',
-      centerX: 0.82,
-      centerY: 0.53,
-      mobileLeftPct: '69%',
-      mobileTopPct: '30%',
-      mobileCenterX: 0.835,
-      mobileCenterY: 0.6,
-      widthClass: 'w-[30%] sm:w-[26.5%] lg:w-[26.5%]',
-      mass: 1.0,
+      z: 28,
+      leftPct: '64%',
+      topPct: '9%',
+      centerX: 0.805,
+      centerY: 0.5,
+      mobileLeftPct: '62%',
+      mobileTopPct: '17%',
+      mobileCenterX: 0.8,
+      mobileCenterY: 0.57,
+      widthClass: 'w-[37%] sm:w-[33%] lg:w-[33%]',
+      mass: 1.08,
       depthGain: 1.05,
       floatSpeed: 0.3,
       floatAmpY: 2.4,
@@ -292,10 +292,13 @@ function HeroFloatingGarment({
          return;
       }
 
+      const pState = pointerRef.current;
+      // Skip all physics work while the hero is scrolled away or the tab is hidden
+      if (!pState.inView) return;
+
       const dt = Math.min(delta, 40) / 1000;
       const sim = simRef.current;
       const stageEl = stageRef.current;
-      const pState = pointerRef.current;
       const myCenterX = isMobileViewport ? item.mobileCenterX : item.centerX;
 
       let targetX = 0;
@@ -483,7 +486,7 @@ function HeroFloatingGarment({
                      height={item.imgH}
                      draggable={false}
                      loading="eager"
-                     fetchPriority="high"
+                     fetchPriority={item.key === 'outerwear' || item.key === 'jackets' ? 'high' : 'auto'}
                      decoding="async"
                      style={{
                         filter: isActive || isClicked
@@ -523,6 +526,7 @@ export function HeroEditorialShowcase({ products = [] }) {
       downY: 0,
       dragged: false,
       cachedRect: null,
+      inView: true,
       history: []
    });
 
@@ -533,25 +537,57 @@ export function HeroEditorialShowcase({ products = [] }) {
    );
 
    useEffect(() => {
-      const updateStageCache = () => {
-         setIsMobileViewport(window.innerWidth < 640);
+      let rafId = 0;
+      const measure = () => {
+         rafId = 0;
          if (stageRef.current) {
             pointerRef.current.cachedRect = stageRef.current.getBoundingClientRect();
          }
       };
-      updateStageCache();
-      window.addEventListener('resize', updateStageCache, { passive: true });
-      window.addEventListener('scroll', updateStageCache, { passive: true });
+      const scheduleMeasure = () => {
+         if (!rafId) rafId = window.requestAnimationFrame(measure);
+      };
+      const onResize = () => {
+         setIsMobileViewport(window.innerWidth < 640);
+         scheduleMeasure();
+      };
+      measure();
+      window.addEventListener('resize', onResize, { passive: true });
+      window.addEventListener('scroll', scheduleMeasure, { passive: true });
+
+      // Pause the per-frame garment physics when the hero is off-screen or the tab is hidden
+      let intersecting = true;
+      const syncActive = () => {
+         pointerRef.current.inView = intersecting && document.visibilityState !== 'hidden';
+      };
+      let observer = null;
+      if (typeof IntersectionObserver !== 'undefined' && sectionRef.current) {
+         observer = new IntersectionObserver(
+            ([entry]) => {
+               intersecting = entry.isIntersecting;
+               syncActive();
+               if (intersecting) scheduleMeasure();
+            },
+            { rootMargin: '80px 0px' }
+         );
+         observer.observe(sectionRef.current);
+      }
+      document.addEventListener('visibilitychange', syncActive);
+
       return () => {
-         window.removeEventListener('resize', updateStageCache);
-         window.removeEventListener('scroll', updateStageCache);
+         window.removeEventListener('resize', onResize);
+         window.removeEventListener('scroll', scheduleMeasure);
+         document.removeEventListener('visibilitychange', syncActive);
+         if (observer) observer.disconnect();
+         if (rafId) window.cancelAnimationFrame(rafId);
          if (navTimeoutRef.current) clearTimeout(navTimeoutRef.current);
       };
    }, []);
 
    useAnimationFrame((time, delta) => {
-      const dt = Math.min(delta, 40) / 1000;
       const p = pointerRef.current;
+      if (!p.inView) return;
+      const dt = Math.min(delta, 40) / 1000;
       p.now = performance.now();
       p.vx *= Math.exp(-5.5 * dt);
       p.vy *= Math.exp(-5.5 * dt);
@@ -731,6 +767,7 @@ export function HeroEditorialShowcase({ products = [] }) {
                   className="w-full flex flex-col items-center text-center uppercase pointer-events-none select-none"
                   style={{ fontFamily: "'Anton', 'Impact', 'Arial Narrow', sans-serif" }}
                >
+                  <span className="visually-hidden">Latest Smart Clothing — </span>
                   <span className="block overflow-hidden w-full leading-[0.82]">
                      <Motion.span
                         initial={reducedMotion ? { y: '0%' } : { y: '108%' }}

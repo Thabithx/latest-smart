@@ -8,7 +8,7 @@ const devNotifications = [
       isAdminAlert: true,
       type: 'new_order',
       title: 'New Paid Order #LS-1005',
-      message: 'Kaveesha Perera placed an order for LKR 10,700 via Koko Pay — awaiting packing & Fadar dispatch.',
+      message: 'Kaveesha Perera placed an order for LKR 10,700 via Koko Pay - awaiting packing & Fadar dispatch.',
       targetUrl: '/admin/orders?open=6751a0000000000000001005',
       isRead: false,
       createdAt: new Date().toISOString()

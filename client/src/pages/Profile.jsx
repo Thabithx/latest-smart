@@ -212,7 +212,7 @@ export function Profile() {
 
    return (
       <div className="min-h-screen bg-[#1C1C1C] text-white py-10 sm:py-16 px-4 sm:px-8">
-         <Meta title={`Account | ${profileUser.name}`} />
+         <Meta title="My Account" noindex />
 
          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
             <aside className="lg:col-span-4 space-y-6">

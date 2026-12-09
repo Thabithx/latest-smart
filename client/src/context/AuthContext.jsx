@@ -41,7 +41,7 @@ export const AuthProvider = ({ children }) => {
                   setUser((prev) => {
                      if (!prev) return prev;
                      const updated = { ...prev, permissions: payload.permissions, role: payload.role || prev.role };
-                     localStorage.setItem('user', JSON.stringify(updated));
+                     safeSet('user', JSON.stringify(updated));
                      return updated;
                   });
                }
@@ -69,8 +69,9 @@ export const AuthProvider = ({ children }) => {
             safeSet('user', JSON.stringify(userData));
             setToken(res.data.token);
             setUser(userData);
-            return { success: true };
+            return { success: true, user: userData };
          }
+         return { success: false, message: res.data?.message || 'Login failed. Please check your credentials.' };
       } catch (err) {
          return {
             success: false,
@@ -99,8 +100,9 @@ export const AuthProvider = ({ children }) => {
             safeSet('user', JSON.stringify(userData));
             setToken(res.data.token);
             setUser(userData);
-            return { success: true };
+            return { success: true, user: userData };
          }
+         return { success: false, message: res.data?.message || 'Registration failed. Please try again.' };
       } catch (err) {
          return {
             success: false,

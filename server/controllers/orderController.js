@@ -876,7 +876,7 @@ exports.refundOrder = async (req, res) => {
       }
       order.timeline = order.timeline || [];
       order.timeline.unshift({
-         message: `Refunded LKR ${addedRefund.toLocaleString()} — ${reason}${restock ? ' (Items restocked)' : ''}`,
+         message: `Refunded LKR ${addedRefund.toLocaleString()} - ${reason}${restock ? ' (Items restocked)' : ''}`,
          author: req.user?.name || 'Admin',
          type: 'refund'
       });

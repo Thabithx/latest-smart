@@ -14,6 +14,7 @@ import { getColorHex, getProductFallbackImage } from '../utils/colorSwatch';
 import { toOptimizedImageSrc, toThumbnailImageSrc } from '../utils/imageOptimizer';
 import { SizeChartDiagram } from '../components/ui/SizeChartDiagram';
 import { getSizeChartDiagramType } from '../utils/sizeChartHelper';
+import { displayCategoryName } from '../utils/categories';
 
 const DEFAULT_SIZE_CHART = [
    { size: 'S', chest: '104 cm', shoulder: '47 cm', length: '69 cm' },
@@ -321,7 +322,7 @@ export function ProductDetail() {
                   <div className="space-y-3">
                      <div className="flex items-center justify-between gap-3">
                         <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920]">
-                           {product.categories?.[0]?.name || product.category?.name || 'Latest Smart'}
+                           {displayCategoryName(product.categories?.[0]?.name || product.category?.name, 'Latest Smart')}
                         </span>
                         <div className="flex items-center gap-2">
                            <span

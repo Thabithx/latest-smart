@@ -337,7 +337,7 @@ exports.updateManualTrackingAudit = async (req, res) => {
       }
       order.timeline = order.timeline || [];
       order.timeline.unshift({
-         message: `Tracking synchronized/updated${trackingNumber ? ` (${trackingNumber})` : ''}${nextDeliveryStatus ? ` → ${nextDeliveryStatus}` : ''}${exceptionReason ? ` · Exception: ${exceptionReason}` : ''}${note ? ` — ${note}` : ''}`,
+         message: `Tracking synchronized/updated${trackingNumber ? ` (${trackingNumber})` : ''}${nextDeliveryStatus ? ` → ${nextDeliveryStatus}` : ''}${exceptionReason ? ` · Exception: ${exceptionReason}` : ''}${note ? ` - ${note}` : ''}`,
          author: req.user?.name || 'Admin',
          type: 'fulfillment',
          createdAt: new Date().toISOString()

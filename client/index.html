@@ -3,15 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Latest Smart | Latest Smart Clothing | Make it yours.</title>
+    <title>Latest Smart</title>
     <link rel="canonical" href="https://latestsmartclothing.com/" />
     <link rel="alternate" hreflang="en-lk" href="https://latestsmartclothing.com/" />
     <link rel="alternate" hreflang="x-default" href="https://latestsmartclothing.com/" />
     <meta name="application-name" content="Latest Smart" />
     <meta name="author" content="Latest Smart" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="description" content="Latest Smart (latestsmartclothing.com): Contemporary menswear flagship and official online clothing store in Anuradhapura, Sri Lanka. Shop tailored shirts, varsity bomber jackets, knit polos, heavyweight tees, and hoodies with island-wide delivery." />
-    <meta name="keywords" content="Latest Smart, latest smart, Latest Smart Clothing, latestsmartclothing.com, Latest Smart Anuradhapura, Latest Smart Sri Lanka, Make it yours, menswear Sri Lanka, online clothing store Sri Lanka, knit polos, varsity jackets, oversized tees, hoodies" />
+    <meta name="description" content="Latest Smart (Latest Smart Clothing) — official online store and two-floor menswear showroom in Anuradhapura, Sri Lanka. Shop T-shirts, shirts, jackets, denims and trousers with island-wide delivery. Make it yours." />
+    <meta name="keywords" content="Latest Smart, latest smart, Latest Smart Clothing, latest smart clothing, latestsmartclothing, latestsmartclothing.com, latestsmartclo, Latest Smart Anuradhapura, Latest Smart Sri Lanka, Make it yours, menswear Sri Lanka, clothing store Anuradhapura, online clothing store Sri Lanka, T-shirts, shirts, jackets, denims" />
+    <meta name="geo.region" content="LK-72" />
+    <meta name="geo.placename" content="Anuradhapura" />
+    <meta name="format-detection" content="telephone=no" />
     <meta name="theme-color" content="#FFFFFF" />
 
     <!-- Synchronize saved theme before first paint (White Mode default) -->
@@ -35,16 +38,16 @@
     <meta property="og:site_name" content="Latest Smart" />
     <meta property="og:url" content="https://latestsmartclothing.com/" />
     <meta property="og:locale" content="en_LK" />
-    <meta property="og:title" content="Latest Smart | Official Menswear &amp; Clothing Store" />
-    <meta property="og:description" content="Latest Smart (latestsmartclothing.com): Contemporary menswear in Anuradhapura &amp; online across Sri Lanka. Make it yours." />
+    <meta property="og:title" content="Latest Smart | Latest Smart Clothing Sri Lanka" />
+    <meta property="og:description" content="Latest Smart Clothing — menswear showroom in Anuradhapura &amp; online across Sri Lanka. Make it yours." />
     <meta property="og:image" content="https://latestsmartclothing.com/og-logo.jpg" />
     <meta property="og:image:alt" content="Latest Smart LS Logo. Make it yours." />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://latestsmartclothing.com/" />
-    <meta name="twitter:title" content="Latest Smart | Official Menswear &amp; Clothing Store" />
-    <meta name="twitter:description" content="Latest Smart (latestsmartclothing.com): Contemporary menswear flagship in Anuradhapura &amp; online across Sri Lanka. Make it yours." />
+    <meta name="twitter:title" content="Latest Smart | Latest Smart Clothing Sri Lanka" />
+    <meta name="twitter:description" content="Latest Smart Clothing — menswear showroom in Anuradhapura &amp; online across Sri Lanka. Make it yours." />
     <meta name="twitter:image" content="https://latestsmartclothing.com/og-logo.jpg" />
 
     <!-- Preconnect API, Product R2 CDN & Tracking CDNs for instant first fetch on mobile/3G -->
@@ -54,6 +57,9 @@
     <link rel="dns-prefetch" href="https://latest-smart.onrender.com" />
     <link rel="preconnect" href="https://connect.facebook.net" crossorigin />
     <link rel="dns-prefetch" href="https://connect.facebook.net" />
+
+    <!-- Hero outer jacket: largest above-the-fold image -->
+    <link rel="preload" as="image" href="/images/hero/hooded-jacket.webp?v=5" type="image/webp" fetchpriority="high" />
 
     <!-- Fonts (Non-Render-Blocking) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -81,20 +87,26 @@
             "@id": "https://latestsmartclothing.com/#store",
             "url": "https://latestsmartclothing.com/",
             "name": "Latest Smart",
-            "alternateName": ["Latest Smart Clothing", "Latest Smart Flagship", "Latest Smart Anuradhapura", "LatestSmart"],
+            "alternateName": ["Latest Smart Clothing", "LatestSmart", "latestsmartclo", "Latest Smart Anuradhapura"],
             "slogan": "Make it yours.",
-            "description": "Latest Smart (latestsmartclothing.com): Contemporary menswear boutique & online clothing store offering tailored shirts, varsity jackets, fine-knit polos, and heavyweight tees in Anuradhapura and island-wide across Sri Lanka.",
+            "description": "Latest Smart (Latest Smart Clothing) is a two-floor menswear showroom in Anuradhapura and an official online clothing store delivering island-wide across Sri Lanka.",
             "image": "https://latestsmartclothing.com/og-logo.jpg",
             "logo": "https://latestsmartclothing.com/icon-512.png",
             "telephone": "+94720902629",
             "priceRange": "LKR 4600 - LKR 22500",
+            "currenciesAccepted": "LKR",
+            "paymentAccepted": "Cash, Credit Card, Debit Card",
             "address": {
               "@type": "PostalAddress",
               "streetAddress": "New Bus Stand, Near BOC Bank",
               "addressLocality": "Anuradhapura",
+              "addressRegion": "North Central Province",
               "postalCode": "50000",
               "addressCountry": "LK"
             },
+            "geo": { "@type": "GeoCoordinates", "latitude": 8.334, "longitude": 80.4095 },
+            "hasMap": "https://www.google.com/maps/search/?api=1&query=Latest+Smart+New+Bus+Stand+Anuradhapura",
+            "areaServed": { "@type": "Country", "name": "Sri Lanka" },
             "openingHoursSpecification": [
               {
                 "@type": "OpeningHoursSpecification",
@@ -104,10 +116,30 @@
               }
             ],
             "sameAs": [
-              "https://latestsmartclothing.com/",
-              "https://www.instagram.com/luzziopremium?igsh=cDV2OGoyZjM5aXZx",
-              "https://www.facebook.com/share/1CHDMDgT1Q/?mibextid=wwXIfr"
+              "https://www.instagram.com/latestsmartclo",
+              "https://www.facebook.com/latestsmartclo",
+              "https://www.tiktok.com/@latestsmartclo"
             ]
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://latestsmartclothing.com/#organization",
+            "name": "Latest Smart",
+            "alternateName": "Latest Smart Clothing",
+            "url": "https://latestsmartclothing.com/",
+            "logo": "https://latestsmartclothing.com/icon-512.png",
+            "sameAs": [
+              "https://www.instagram.com/latestsmartclo",
+              "https://www.facebook.com/latestsmartclo",
+              "https://www.tiktok.com/@latestsmartclo"
+            ],
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "telephone": "+94720902629",
+              "contactType": "customer service",
+              "areaServed": "LK",
+              "availableLanguage": ["English", "Sinhala"]
+            }
           },
           {
             "@type": "WebSite",
@@ -115,7 +147,8 @@
             "url": "https://latestsmartclothing.com/",
             "name": "Latest Smart",
             "alternateName": ["Latest Smart Clothing", "latestsmartclothing.com"],
-            "publisher": { "@id": "https://latestsmartclothing.com/#store" },
+            "inLanguage": "en-LK",
+            "publisher": { "@id": "https://latestsmartclothing.com/#organization" },
             "potentialAction": {
               "@type": "SearchAction",
               "target": "https://latestsmartclothing.com/products?search={search_term_string}",
@@ -130,8 +163,14 @@
     <noscript><img height="1" width="1" style="display:none"
       src="https://www.facebook.com/tr?id=1388521279443283&ev=PageView&noscript=1"
     /></noscript>
-    <div id="root"></div>
-    <script type="text/javascript" defer src="https://www.payhere.lk/lib/payhere.js"></script>
+    <div id="root">
+      <!-- Shown until the app boots (and to crawlers that don't run JavaScript) -->
+      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;font-family:'Plus Jakarta Sans','Inter',-apple-system,sans-serif;color:#141414">
+        <h1 style="margin:0;font-size:20px;font-weight:800;letter-spacing:0.22em;text-transform:uppercase">Latest Smart</h1>
+        <p style="margin:0;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;opacity:0.6">Latest Smart Clothing · Make it yours.</p>
+        <p style="margin:6px 0 0;max-width:520px;font-size:13px;line-height:1.6;opacity:0.7">Menswear showroom at New Bus Stand, Anuradhapura, Sri Lanka, and online store with island-wide delivery. <a href="/products" style="color:#E53935">Shop the collection</a> · Instagram, Facebook &amp; TikTok <a href="https://www.instagram.com/latestsmartclo" style="color:#E53935">@latestsmartclo</a></p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

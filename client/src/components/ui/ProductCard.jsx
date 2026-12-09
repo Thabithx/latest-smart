@@ -6,6 +6,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { cn } from '../../utils/cn';
 import { getProductFallbackImage } from '../../utils/colorSwatch';
 import { toThumbnailImageSrc } from '../../utils/imageOptimizer';
+import { productCategoryLabel } from '../../utils/categories';
 
 export function ProductCard({ product, priority = false }) {
    const { addToCart } = useCart();
@@ -34,10 +35,7 @@ export function ProductCard({ product, priority = false }) {
    const hasSale = product.salePrice > 0 && product.salePrice < product.price;
    const displayPrice = hasSale ? product.salePrice : product.price;
 
-   const categoryLabel =
-      product.category?.name ||
-      product.categories?.[0]?.name ||
-      "Men's";
+   const categoryLabel = productCategoryLabel(product);
 
    const preloadSecondary = () => {
       if (!secondaryImage || typeof window === 'undefined') return;

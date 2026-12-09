@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
    MapPin,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { BrandMark } from './ui/BrandMark';
+import { SocialLinks } from './ui/SocialLinks';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import { toThumbnailImageSrc } from '../utils/imageOptimizer';
 import { cn } from '../utils/cn';
@@ -113,8 +114,6 @@ export function ShowroomSection({ products = [] }) {
 
    const currentFloor = SHOWROOM_FLOORS[floorIndex] || SHOWROOM_FLOORS[0];
    const floorPhotos = currentFloor.photos;
-   const currentPhoto = floorPhotos[photoIndex] || floorPhotos[0];
-   const isCurrentLoaded = loadedSrcs.has(currentPhoto.src);
 
    const markLoaded = (src) => {
       setLoadedSrcs((prev) => {
@@ -124,21 +123,6 @@ export function ShowroomSection({ products = [] }) {
          return next;
       });
    };
-
-   // Preload next photo in active floor cleanly (skip heavy prefetch on Data Saver)
-   useEffect(() => {
-      if (typeof window === 'undefined' || floorPhotos.length < 2) return;
-      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      if (conn?.saveData || conn?.effectiveType === 'slow-2g') return;
-      const isNarrow = window.innerWidth < 768;
-      const nextPhoto = floorPhotos[(photoIndex + 1) % floorPhotos.length];
-      const preloadUrl = isNarrow ? nextPhoto?.src640 || nextPhoto?.src : nextPhoto?.src;
-      if (preloadUrl) {
-         const img = new Image();
-         img.decoding = 'async';
-         img.src = preloadUrl;
-      }
-   }, [floorPhotos, photoIndex]);
 
    const floorHighlight = useMemo(() => {
       const matched = products.find((p) =>
@@ -170,11 +154,22 @@ export function ShowroomSection({ products = [] }) {
       setPhotoIndex((prev) => (prev + delta + floorPhotos.length) % floorPhotos.length);
    };
 
+   const selectPhoto = (idx) => {
+      setShowMap(false);
+      setPhotoIndex(idx);
+   };
+
+   // Mouse clicks shouldn't move focus (focusing can make the browser scroll the page);
+   // keyboard users still get normal focus behaviour.
+   const preventFocusScroll = (e) => {
+      if (e.button === 0) e.preventDefault();
+   };
+
    return (
       <section
          id="showroom"
          aria-label="Anuradhapura Store"
-         className="ls-glass-section rounded-none overflow-hidden p-4 sm:p-7 lg:p-9"
+         className="ls-glass-section rounded-none overflow-hidden p-4 sm:p-7 lg:p-9 [overflow-anchor:none] scroll-mt-24"
       >
          <div className="space-y-6">
             {/* Calm Header + Inline Floor Selector */}
@@ -203,6 +198,7 @@ export function ShowroomSection({ products = [] }) {
                         <button
                            key={floor.id}
                            type="button"
+                           onMouseDown={preventFocusScroll}
                            onClick={() => handleSelectFloor(idx)}
                            aria-pressed={isActive}
                            className={cn(
@@ -224,6 +220,7 @@ export function ShowroomSection({ products = [] }) {
 
                   <button
                      type="button"
+                     onMouseDown={preventFocusScroll}
                      onClick={() => setShowMap((prev) => !prev)}
                      aria-pressed={showMap}
                      className={cn(
@@ -246,132 +243,149 @@ export function ShowroomSection({ products = [] }) {
 
             {/* Balanced Two-Column Showcase Card */}
             <div className="grid grid-cols-1 lg:grid-cols-12 border border-white/12 bg-[#161616] overflow-hidden">
-               {/* Left: Clean Visual Stage (mobile flow never clips/overlaps thumbnail bar) */}
+               {/* Left: Visual Stage — fixed-size box so switching photos/map never changes page height or scroll position */}
                <div className="lg:col-span-7 relative bg-[#141414] border-b lg:border-b-0 lg:border-r border-white/12 flex flex-col">
-                  {showMap ? (
-                     <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:min-h-[480px]">
-                        <iframe
-                           title="Latest Smart Anuradhapura Flagship Map"
-                           src="https://www.openstreetmap.org/export/embed.html?bbox=80.3985%2C8.3260%2C8.4205%2C8.3420&layer=mapnik&marker=8.3340%2C80.4095"
-                           loading="lazy"
-                           className="w-full h-full min-h-[300px] border-0 grayscale contrast-125 invert-[0.9] hue-rotate-180"
-                        />
-                        <button
-                           type="button"
-                           data-on-photo="true"
-                           onClick={() => setShowMap(false)}
-                           className="ls-keep-dark ls-keep-white absolute top-3.5 left-3.5 z-10 px-3 py-1.5 bg-[#141414]/90 text-white border border-white/25 text-[11px] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-1.5 hover:bg-[#E53935] hover:border-[#E53935] transition-colors"
-                        >
-                           <Camera size={13} /> Show Photos
-                        </button>
-                     </div>
-                  ) : (
-                     <div className="flex flex-col lg:h-full">
-                        <div className="relative w-full aspect-[4/5] sm:aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-[450px] overflow-hidden bg-[#141414]">
-                           {/* Instant 8KB blurred LQIP preview so mobile/slow connections paint immediately */}
-                           <img
-                              src={currentPhoto.thumb}
-                              alt=""
-                              aria-hidden="true"
-                              loading="eager"
-                              decoding="sync"
-                              className={cn(
-                                 'absolute inset-0 w-full h-full object-cover scale-105 blur-[8px] transition-opacity duration-300 pointer-events-none',
-                                 currentPhoto.objectPos || 'object-center',
-                                 isCurrentLoaded ? 'opacity-0' : 'opacity-100'
-                              )}
-                           />
-                           <img
-                              key={currentPhoto.src}
-                              src={currentPhoto.src}
-                              srcSet={`${currentPhoto.src640} 640w, ${currentPhoto.src} 1080w`}
-                              sizes="(max-width: 768px) 100vw, 58vw"
-                              alt={currentPhoto.alt}
-                              width="1080"
-                              height="1440"
-                              loading="eager"
-                              fetchPriority="high"
-                              decoding="async"
-                              onLoad={() => markLoaded(currentPhoto.src)}
-                              className={cn(
-                                 'relative w-full h-full object-cover transition-opacity duration-200',
-                                 currentPhoto.objectPos || 'object-center',
-                                 isCurrentLoaded ? 'opacity-100' : 'opacity-0'
-                              )}
-                           />
+                  <div className="relative w-full aspect-[4/5] sm:aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-[480px] overflow-hidden bg-[#141414] [contain:layout_paint]">
+                     {/* Every photo of the floor is stacked and cross-faded, so nothing remounts or reflows on click */}
+                     {floorPhotos.map((ph, idx) => {
+                        const isCurrent = idx === photoIndex;
+                        const loaded = loadedSrcs.has(ph.src);
+                        return (
                            <div
-                              aria-hidden="true"
-                              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/15"
-                           />
-
-                           {/* Clean Caption & Store Photo Switch Arrows */}
-                           <div
-                              data-on-photo="true"
-                              className="ls-keep-dark ls-keep-white absolute inset-x-0 bottom-0 p-3.5 sm:p-5 flex items-end justify-between gap-3"
+                              key={ph.src}
+                              aria-hidden={!isCurrent}
+                              className={cn(
+                                 'absolute inset-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                                 isCurrent ? 'opacity-100 z-[1]' : 'opacity-0 z-0'
+                              )}
                            >
-                              <div className="min-w-0">
-                                 <span className="inline-block text-[10px] font-bold uppercase tracking-[0.2em] text-white/80">
-                                    Floor {currentFloor.code} · Photo {photoIndex + 1} / {floorPhotos.length}
-                                 </span>
-                                 <p className="text-sm sm:text-xl font-semibold text-white tracking-[-0.015em] truncate mt-0.5">
-                                    {currentFloor.title}
-                                 </p>
-                              </div>
-
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                 <button
-                                    type="button"
-                                    onClick={() => stepPhoto(-1)}
-                                    aria-label="Previous store photo"
-                                    className="w-9 h-9 border border-white/30 bg-black/60 text-white inline-flex items-center justify-center hover:bg-white hover:text-[#141414] transition-colors"
-                                 >
-                                    <ChevronLeft size={16} />
-                                 </button>
-                                 <button
-                                    type="button"
-                                    onClick={() => stepPhoto(1)}
-                                    aria-label="Next store photo"
-                                    className="w-9 h-9 border border-white/30 bg-black/60 text-white inline-flex items-center justify-center hover:bg-white hover:text-[#141414] transition-colors"
-                                 >
-                                    <ChevronRight size={16} />
-                                 </button>
-                              </div>
+                              <img
+                                 src={ph.thumb}
+                                 alt=""
+                                 aria-hidden="true"
+                                 decoding="async"
+                                 className={cn(
+                                    'absolute inset-0 w-full h-full object-cover scale-105 blur-[8px] transition-opacity duration-300 pointer-events-none',
+                                    ph.objectPos || 'object-center',
+                                    loaded ? 'opacity-0' : 'opacity-100'
+                                 )}
+                              />
+                              <img
+                                 src={ph.src}
+                                 srcSet={`${ph.src640} 640w, ${ph.src} 1080w`}
+                                 sizes="(max-width: 768px) 100vw, 58vw"
+                                 alt={isCurrent ? ph.alt : ''}
+                                 width="1080"
+                                 height="1440"
+                                 loading={isCurrent ? 'eager' : 'lazy'}
+                                 decoding="async"
+                                 draggable={false}
+                                 onLoad={() => markLoaded(ph.src)}
+                                 className={cn(
+                                    'absolute inset-0 w-full h-full object-cover transition-opacity duration-300 select-none',
+                                    ph.objectPos || 'object-center',
+                                    loaded ? 'opacity-100' : 'opacity-0'
+                                 )}
+                              />
                            </div>
+                        );
+                     })}
+
+                     <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-black/75 via-transparent to-black/15"
+                     />
+
+                     {/* Clean Caption & Store Photo Switch Arrows */}
+                     <div
+                        data-on-photo="true"
+                        className="ls-keep-dark ls-keep-white absolute inset-x-0 bottom-0 z-[3] p-3.5 sm:p-5 flex items-end justify-between gap-3"
+                     >
+                        <div className="min-w-0">
+                           <span className="inline-block text-[10px] font-bold uppercase tracking-[0.2em] text-white/80">
+                              Floor {currentFloor.code} · Photo {photoIndex + 1} / {floorPhotos.length}
+                           </span>
+                           <p className="text-sm sm:text-xl font-semibold text-white tracking-[-0.015em] truncate mt-0.5">
+                              {currentFloor.title}
+                           </p>
                         </div>
 
-                        {/* Ultra-Fast Thumbnail Strip */}
-                        {floorPhotos.length > 1 && (
-                           <div className="flex items-center gap-2 p-2.5 bg-[#161616] border-t border-white/10 overflow-x-auto no-scrollbar">
-                              {floorPhotos.map((ph, idx) => {
-                                 const selected = idx === photoIndex;
-                                 return (
-                                    <button
-                                       key={ph.src}
-                                       type="button"
-                                       onClick={() => setPhotoIndex(idx)}
-                                       aria-label={`View ${currentFloor.label} photo ${idx + 1}`}
-                                       aria-pressed={selected}
-                                       className={cn(
-                                          'relative shrink-0 h-14 sm:h-16 w-20 sm:w-24 overflow-hidden border transition-all',
-                                          selected ? 'border-[#E53935] ring-1 ring-[#E53935]' : 'border-white/15 opacity-70 hover:opacity-100'
-                                       )}
-                                    >
-                                       <img
-                                          src={ph.thumb}
-                                          alt=""
-                                          width="160"
-                                          height="120"
-                                          loading="lazy"
-                                          decoding="async"
-                                          className="w-full h-full object-cover"
-                                       />
-                                    </button>
-                                 );
-                              })}
-                           </div>
-                        )}
+                        <div className="flex items-center gap-1.5 shrink-0">
+                           <button
+                              type="button"
+                              onMouseDown={preventFocusScroll}
+                              onClick={() => stepPhoto(-1)}
+                              aria-label="Previous store photo"
+                              className="w-9 h-9 border border-white/30 bg-black/60 text-white inline-flex items-center justify-center hover:bg-white hover:text-[#141414] transition-colors"
+                           >
+                              <ChevronLeft size={16} />
+                           </button>
+                           <button
+                              type="button"
+                              onMouseDown={preventFocusScroll}
+                              onClick={() => stepPhoto(1)}
+                              aria-label="Next store photo"
+                              className="w-9 h-9 border border-white/30 bg-black/60 text-white inline-flex items-center justify-center hover:bg-white hover:text-[#141414] transition-colors"
+                           >
+                              <ChevronRight size={16} />
+                           </button>
+                        </div>
                      </div>
-                  )}
+
+                     {/* Map overlays the same box instead of replacing it (no height jump) */}
+                     {showMap && (
+                        <div className="absolute inset-0 z-[5] bg-[#141414]">
+                           <iframe
+                              title="Latest Smart Anuradhapura Store Map"
+                              src="https://www.openstreetmap.org/export/embed.html?bbox=80.3985%2C8.3260%2C80.4205%2C8.3420&layer=mapnik&marker=8.3340%2C80.4095"
+                              loading="lazy"
+                              tabIndex={-1}
+                              className="w-full h-full border-0 grayscale contrast-125 invert-[0.9] hue-rotate-180"
+                           />
+                           <button
+                              type="button"
+                              data-on-photo="true"
+                              onMouseDown={preventFocusScroll}
+                              onClick={() => setShowMap(false)}
+                              className="ls-keep-dark ls-keep-white absolute top-3.5 left-3.5 z-10 px-3 py-1.5 bg-[#141414]/90 text-white border border-white/25 text-[11px] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-1.5 hover:bg-[#E53935] hover:border-[#E53935] transition-colors"
+                           >
+                              <Camera size={13} /> Show Photos
+                           </button>
+                        </div>
+                     )}
+                  </div>
+
+                  {/* Thumbnail Strip (always rendered so the card height stays constant) */}
+                  <div className="flex items-center gap-2 p-2.5 bg-[#161616] border-t border-white/10 overflow-x-auto no-scrollbar">
+                     {floorPhotos.map((ph, idx) => {
+                        const selected = !showMap && idx === photoIndex;
+                        return (
+                           <button
+                              key={ph.src}
+                              type="button"
+                              onMouseDown={preventFocusScroll}
+                              onClick={() => selectPhoto(idx)}
+                              aria-label={`View ${currentFloor.label} photo ${idx + 1}`}
+                              aria-pressed={selected}
+                              className={cn(
+                                 'relative shrink-0 h-14 sm:h-16 w-20 sm:w-24 overflow-hidden border transition-[opacity,border-color,box-shadow] duration-200',
+                                 selected ? 'border-[#E53935] ring-1 ring-[#E53935]' : 'border-white/15 opacity-70 hover:opacity-100'
+                              )}
+                           >
+                              <img
+                                 src={ph.thumb}
+                                 alt=""
+                                 width="160"
+                                 height="120"
+                                 loading="lazy"
+                                 decoding="async"
+                                 draggable={false}
+                                 className="w-full h-full object-cover"
+                              />
+                           </button>
+                        );
+                     })}
+                  </div>
                </div>
 
                {/* Right: Calm Structured Info & Floor Directory */}
@@ -386,6 +400,7 @@ export function ShowroomSection({ products = [] }) {
                            {!showMap && (
                               <button
                                  type="button"
+                                 onMouseDown={preventFocusScroll}
                                  onClick={() => setShowMap(true)}
                                  className="text-[11px] font-medium uppercase tracking-wider text-white/60 hover:text-white inline-flex items-center gap-1 transition-colors"
                               >
@@ -420,6 +435,7 @@ export function ShowroomSection({ products = [] }) {
                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-white/10 text-[11px]">
                         <button
                            type="button"
+                           onMouseDown={preventFocusScroll}
                            onClick={() => handleSelectFloor(0)}
                            className={cn(
                               'text-left p-2.5 border transition-colors',
@@ -435,6 +451,7 @@ export function ShowroomSection({ products = [] }) {
                         </button>
                         <button
                            type="button"
+                           onMouseDown={preventFocusScroll}
                            onClick={() => handleSelectFloor(1)}
                            className={cn(
                               'text-left p-2.5 border transition-colors',
@@ -550,6 +567,11 @@ export function ShowroomSection({ products = [] }) {
                      >
                         <MessageCircle size={14} /> WhatsApp
                      </a>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
+                     <span className="pt-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/50">Follow the store</span>
+                     <SocialLinks showHandle className="pt-3" />
                   </div>
                </div>
             </div>

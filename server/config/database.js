@@ -2,6 +2,11 @@ const dns = require('dns');
 const mongoose = require('mongoose');
 
 let devMode = false;
+
+// In production the in-memory dev catalog must never silently replace the real database:
+// orders, customers and stock written there would be lost on restart.
+const allowDevStoreFallback = () =>
+   process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_STORE === 'true';
 let connectPromise = null;
 let lastFailureAt = 0;
 
@@ -28,8 +33,8 @@ async function connectDB(overrideUri) {
 
    const mongoUri = overrideUri || process.env.MONGO_URI;
    if (!mongoUri) {
-      devMode = true;
-      console.warn('MONGO_URI missing — using local dev catalog');
+      devMode = allowDevStoreFallback();
+      console.warn(devMode ? 'MONGO_URI missing — using local dev catalog' : 'MONGO_URI missing — database unavailable');
       return false;
    }
 
@@ -49,10 +54,10 @@ async function connectDB(overrideUri) {
          })
          .catch((err) => {
             console.error('MongoDB connection failed:', err.message);
-            devMode = true;
+            devMode = allowDevStoreFallback();
             lastFailureAt = Date.now();
             connectPromise = null;
-            console.warn('Using local dev catalog (MongoDB unavailable)');
+            if (devMode) console.warn('Using local dev catalog (MongoDB unavailable)');
             return false;
          });
    }
@@ -64,4 +69,8 @@ function isDevStore() {
    return devMode;
 }
 
-module.exports = { connectDB, isDevStore };
+function isDatabaseReady() {
+   return mongoose.connection.readyState === 1 || devMode;
+}
+
+module.exports = { connectDB, isDevStore, isDatabaseReady };

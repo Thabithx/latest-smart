@@ -12,17 +12,8 @@ async function getUsedCodes(excludeId = null) {
    return collectCodesFromList(docs, { excludeId });
 }
 
-// Performance: In-memory cache for high-traffic read operations
-const cache = {
-   products: null,
-   lastFetch: 0,
-   ttl: 5 * 60 * 1000 // 5 minutes
-};
-
-const clearCache = () => {
-   cache.products = null;
-   cache.lastFetch = 0;
-};
+// Performance: In-memory cache for high-traffic read operations (shared with Product model hooks)
+const { productCache: cache, clearProductCache: clearCache } = require('../utils/productCache');
 
 // @desc    Get all products
 // @route   GET /api/products

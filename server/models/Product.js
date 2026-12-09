@@ -247,4 +247,10 @@ productSchema.pre('save', function (next) {
    next();
 });
 
+// Any write to a product invalidates the cached storefront product list
+const { clearProductCache } = require('../utils/productCache');
+['save', 'findOneAndUpdate', 'updateOne', 'updateMany', 'deleteOne', 'deleteMany', 'findOneAndDelete', 'insertMany', 'bulkWrite'].forEach((hook) => {
+   productSchema.post(hook, () => clearProductCache());
+});
+
 module.exports = mongoose.model('Product', productSchema);

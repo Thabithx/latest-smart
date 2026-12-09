@@ -196,7 +196,7 @@ function buildDefaultState() {
             email: 'thilini.m@gmail.com',
             customerName: 'Thilini Mendis',
             phone: '0715544998',
-            city: 'Kandy',
+            city: 'Anuradhapura',
             items: [{ name: 'Obsidian 320GSM Boxy Tee', size: 'M', color: 'Obsidian', qty: 2, price: 5800 }],
             cartValue: 11600,
             marketingConsent: true,
@@ -318,7 +318,7 @@ function buildDefaultState() {
       expenses: [
          {
             _id: 'exp-101',
-            title: 'Meta Instagram Carousel Ads — Dec Drop',
+            title: 'Meta Instagram Carousel Ads - Dec Drop',
             category: 'Marketing',
             amount: 18500,
             date: daysAgo(3),
@@ -379,7 +379,7 @@ function buildDefaultState() {
             channel: 'Email',
             segmentId: 'seg-vip',
             segmentName: 'High-Value Spenders (LKR 25k+)',
-            subject: 'Introducing the 320GSM Mineral Archive — Early Access',
+            subject: 'Introducing the 320GSM Mineral Archive - Early Access',
             body: 'Hi {{customer_name}}, explore our latest heavyweight silhouettes before general release.',
             status: 'sent',
             sentAt: daysAgo(2),
@@ -394,7 +394,7 @@ function buildDefaultState() {
             trigger: 'new_order',
             conditions: [{ field: 'totalPrice', operator: 'gte', value: '15000' }],
             delayMinutes: 0,
-            actions: [{ type: 'add_tag', config: { tag: 'VIP-Priority' } }, { type: 'notify_staff', config: { message: 'High-value order received — confirm sizing before dispatch.' } }],
+            actions: [{ type: 'add_tag', config: { tag: 'VIP-Priority' } }, { type: 'notify_staff', config: { message: 'High-value order received - confirm sizing before dispatch.' } }],
             enabled: true,
             executions: [{ status: 'success', summary: 'Tagged #LS-1002 as VIP-Priority', executedAt: daysAgo(2) }],
             createdAt: daysAgo(14)
@@ -438,10 +438,10 @@ function buildDefaultState() {
       cmsPages: [
          {
             _id: 'page-about',
-            title: 'Anuradhapura Flagship Heritage',
+            title: 'Anuradhapura Flagship',
             slug: 'about-us',
             content: 'Founded in Anuradhapura near New Bus Stand, Latest Smart brings heavyweight architectural tailoring and interactive 3D shopping island-wide.',
-            seoTitle: 'About Latest Smart — Make It Yours',
+            seoTitle: 'About Latest Smart | Make It Yours',
             seoDescription: 'Contemporary menswear showroom in Anuradhapura & online store across Sri Lanka.',
             isPublished: true,
             createdAt: daysAgo(30)
@@ -508,7 +508,7 @@ function buildDefaultState() {
             key: 'order_confirmation',
             name: 'Order Confirmation',
             channel: 'Email',
-            subject: 'Order {{order_number}} Confirmed — Latest Smart',
+            subject: 'Order {{order_number}} Confirmed - Latest Smart',
             body: 'Hi {{customer_name}}, your order {{order_number}} totaling {{total_amount}} is confirmed for delivery to {{delivery_address}}.',
             enabled: true
          },

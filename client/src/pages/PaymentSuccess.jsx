@@ -30,7 +30,7 @@ export function PaymentSuccess() {
 
    return (
       <div className="min-h-screen bg-[#1C1C1C] text-white flex flex-col items-center justify-center px-6 py-20 text-center">
-         <Meta title="Order Confirmed" description="Your order has been successfully placed." />
+         <Meta title="Order Confirmed" description="Your order has been successfully placed." noindex />
 
          <div className="max-w-md w-full bg-[#161616] border border-white/15 p-8 sm:p-10 space-y-8">
             <div className="w-16 h-16 mx-auto bg-[#D71920]/15 border border-[#D71920] flex items-center justify-center text-[#D71920]">

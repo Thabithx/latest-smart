@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import Meta from '../components/ui/Meta';
 import { Input } from '../components/ui/Input';
 import { Send, MessageSquare } from 'lucide-react';
+import { SocialLinks } from '../components/ui/SocialLinks';
 import api from '../services/api';
 
 export function Contact() {
@@ -122,6 +123,10 @@ export function Contact() {
                         <p className="font-bold text-white uppercase tracking-wider mb-1">Phone & WhatsApp</p>
                         <a href="tel:0720902629" className="hover:text-white underline block">072 090 2629</a>
                         <a href="https://wa.me/94720902629" target="_blank" rel="noopener noreferrer" className="hover:text-white underline block mt-1">Chat on WhatsApp</a>
+                     </div>
+                     <div className="sm:col-span-2">
+                        <p className="font-bold text-white uppercase tracking-wider mb-2">Follow Us</p>
+                        <SocialLinks showHandle />
                      </div>
                   </div>
                </div>

@@ -9,60 +9,66 @@ import { MotionReveal } from '../components/ui/MotionReveal';
 import { HeroEditorialShowcase } from '../components/hero/HeroEditorialShowcase';
 import api from '../services/api';
 import { cn } from '../utils/cn';
+import { productMatchesCategory } from '../utils/categories';
 
 const COLLECTION_CARDS = [
    {
       title: 'T-Shirts',
-      subtitle: 'Heavyweight Graphic Tees',
+      subtitle: 'Textured Knit Polo Tees',
       slug: 't-shirts',
-      image: '/images/categories/johnwin-tee.webp?v=3'
-   },
-   {
-      title: 'Polos',
-      subtitle: 'Textured Knit Polos',
-      slug: 'polos',
-      image: '/images/categories/striped-polo.webp?v=3'
+      image: '/images/categories/striped-polo.webp?v=4',
+      imgW: 538,
+      imgH: 660
    },
    {
       title: 'Shirts',
       subtitle: 'Tailored Pinstripes & Twill',
       slug: 'shirts',
-      image: '/images/categories/pinstripe-shirt.webp?v=3'
+      image: '/images/categories/pinstripe-shirt.webp?v=4',
+      imgW: 527,
+      imgH: 660
    },
    {
       title: 'Jackets',
       subtitle: 'Varsity & Bombers',
       slug: 'jackets',
-      image: '/images/categories/varsity-jacket.webp?v=3'
+      image: '/images/categories/varsity-jacket.webp?v=4',
+      imgW: 599,
+      imgH: 660
    },
    {
       title: 'Outerwear',
       subtitle: 'Hooded Shell Jackets',
       slug: 'hoodies',
-      image: '/images/categories/hooded-jacket.webp?v=3'
+      image: '/images/categories/hooded-jacket.webp?v=5',
+      imgW: 640,
+      imgH: 747
    },
    {
       title: 'Denims',
       subtitle: 'Wide-Cut Vintage Wash',
       slug: 'denims',
-      image: '/images/categories/wide-denims.webp?v=3'
+      image: '/images/categories/wide-denims.webp?v=4',
+      imgW: 354,
+      imgH: 660
    },
    {
       title: 'Trousers',
       subtitle: 'Relaxed Tailored Chinos',
       slug: 'trousers',
-      image: '/images/categories/white-trousers.webp?v=3'
+      image: '/images/categories/white-trousers.webp?v=4',
+      imgW: 343,
+      imgH: 660
    }
 ];
 
 const SHOWROOM_FILTERS = [
    { id: 'all', label: 'All' },
-   { id: 'denims', label: 'Denims' },
    { id: 't-shirts', label: 'T-Shirts' },
    { id: 'shirts', label: 'Shirts' },
+   { id: 'denims', label: 'Denims' },
    { id: 'hoodies', label: 'Hoodies' },
    { id: 'jackets', label: 'Jackets' },
-   { id: 'premium polos', label: 'Polos' },
    { id: 'trousers', label: 'Trousers' }
 ];
 
@@ -70,14 +76,14 @@ const DEFAULT_TESTIMONIALS = [
    {
       id: 't1',
       name: 'Kavindu R.',
-      location: 'Colombo',
+      location: 'Anuradhapura',
       item: 'Monaco Stripe Polo',
-      quote: 'Bro the quality on this polo is honestly supiri. Heavy fabric, clean drape, and the collar sits proper sharp — instant drip without trying too hard.'
+      quote: 'Bro the quality on this polo is honestly supiri. Heavy fabric, clean drape, and the collar sits proper sharp, instant drip without trying too hard.'
    },
    {
       id: 't2',
       name: 'Shenal M.',
-      location: 'Kandy',
+      location: 'Anuradhapura',
       item: 'LA Varsity Bomber',
       quote: 'Straight fire machan. Ordered online and got it next day itself, the boxy cut and embroidery look way cleaner in real life than in the pics.'
    },
@@ -124,21 +130,9 @@ export function Home() {
    }, []);
 
    const showroomProducts = useMemo(() => {
-      const filtered = allProducts.filter((product) => {
-         if (selectedCategory === 'all') return true;
-         const target = selectedCategory.toLowerCase().replace(/s$/, '');
-         const inCategories = product.categories?.some(
-            (cat) =>
-               cat?.name?.toLowerCase().replace(/s$/, '') === target ||
-               cat?.slug?.toLowerCase().replace(/s$/, '') === target
-         );
-         const inSingleCategory =
-            product.category?.name?.toLowerCase().replace(/s$/, '') === target ||
-            product.category?.slug?.toLowerCase().replace(/s$/, '') === target;
-         const inType = product.productType?.toLowerCase().replace(/s$/, '') === target;
-
-         return Boolean(inCategories || inSingleCategory || inType);
-      });
+      const filtered = selectedCategory === 'all'
+         ? allProducts
+         : allProducts.filter((product) => productMatchesCategory(product, selectedCategory));
 
       const sorted = [...filtered].sort((a, b) => {
          switch (sortBy) {
@@ -154,6 +148,14 @@ export function Home() {
 
       return sorted.slice(0, 12);
    }, [allProducts, selectedCategory, sortBy]);
+
+   const categoryCounts = useMemo(() => {
+      const counts = {};
+      COLLECTION_CARDS.forEach((col) => {
+         counts[col.slug] = allProducts.filter((p) => productMatchesCategory(p, col.slug)).length;
+      });
+      return counts;
+   }, [allProducts]);
 
    const testimonials = useMemo(() => {
       const liveReviews = allProducts
@@ -175,8 +177,8 @@ export function Home() {
    return (
       <div className="min-h-screen text-[var(--ls-ink)]">
          <Meta
-            title="Make it yours."
-            description="Latest Smart (latestsmartclothing.com): Interactive digital & physical menswear flagship in Anuradhapura & online across Sri Lanka."
+            title="Latest Smart Clothing · Make it yours."
+            description="Latest Smart (Latest Smart Clothing) — official online store and two-floor menswear showroom in Anuradhapura, Sri Lanka. Shop T-shirts, shirts, jackets, denims and trousers with island-wide delivery."
          />
 
          {/* 1. INTERACTIVE EDITORIAL CLOTHING HERO */}
@@ -325,15 +327,7 @@ export function Home() {
 
                   <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
                      {COLLECTION_CARDS.map((col, idx) => {
-                        const stem = col.slug.replace(/s$/, '').replace(/-/g, ' ');
-                        const count = allProducts.filter((p) =>
-                           p.categories?.some((c) => {
-                              const cname = (c?.name || c?.slug || '').toLowerCase().replace(/-/g, ' ');
-                              return cname === stem || cname.includes(stem);
-                           }) ||
-                           (p.category?.slug || p.category?.name || '').toLowerCase().replace(/-/g, ' ').includes(stem) ||
-                           (p.productType || '').toLowerCase().replace(/-/g, ' ').includes(stem)
-                        ).length;
+                        const count = categoryCounts[col.slug] || 0;
                         return (
                            <Motion.div
                               key={col.slug}
@@ -349,11 +343,13 @@ export function Home() {
                                  <div className="relative aspect-[4/5] bg-transparent overflow-hidden p-4 sm:p-6 flex items-center justify-center">
                                     <img
                                        src={col.image}
-                                       alt={col.title}
+                                       alt={`${col.title} — ${col.subtitle} at Latest Smart`}
                                        loading="lazy"
-                                       width="640"
-                                       height="640"
-                                       className="w-full h-full object-contain object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover:scale-[1.06]"
+                                       decoding="async"
+                                       width={col.imgW}
+                                       height={col.imgH}
+                                       draggable={false}
+                                       className="w-full h-full object-contain object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
                                     />
                                     {count > 0 && (
                                        <span data-on-photo="true" className="ls-keep-dark ls-keep-white absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#141414]/85 border border-white/20 text-[10px] font-semibold uppercase tracking-wider text-white">
@@ -376,19 +372,20 @@ export function Home() {
                         );
                      })}
 
-                     {/* Balanced 8th Archive Card */}
+                     {/* Wide archive card balances the 6-category grid (2 + 2 + 2 on mobile, 4 + 2 on desktop) */}
                      <Motion.div
                         key="all-collection"
                         initial={{ opacity: 0, y: 14 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true, amount: 0.12 }}
-                        transition={{ duration: 0.35, delay: 0.35 }}
+                        transition={{ duration: 0.35, delay: 0.3 }}
+                        className="col-span-2 !border-r-0"
                      >
                         <Link
                            to="/products"
                            className="group flex flex-col bg-[#1C1C1C] h-full"
                         >
-                           <div className="relative aspect-[4/5] bg-[#161616] overflow-hidden p-5 sm:p-7 flex flex-col justify-between">
+                           <div className="relative aspect-[16/9] lg:aspect-auto lg:flex-1 bg-[#161616] overflow-hidden p-5 sm:p-7 flex flex-col justify-between">
                               <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">
                                  Full Archive
                               </span>

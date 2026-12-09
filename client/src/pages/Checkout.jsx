@@ -335,7 +335,7 @@ export function Checkout() {
    if (validCart.length === 0) {
       return (
          <div className="min-h-screen bg-[#1C1C1C] text-white flex flex-col items-center justify-center px-6 text-center space-y-5">
-            <Meta title="Checkout" />
+            <Meta title="Checkout" noindex />
             <h1 className="text-2xl font-bold">Your bag is empty</h1>
             <Link to="/products" className="btn-brand">Shop Collection</Link>
          </div>
@@ -344,7 +344,7 @@ export function Checkout() {
 
    return (
       <div className="min-h-screen bg-[#1C1C1C] text-white py-8 sm:py-12 px-4 sm:px-8">
-         <Meta title="Secure Checkout" description="Complete your purchase securely at Latest Smart." />
+         <Meta title="Secure Checkout" description="Complete your purchase securely at Latest Smart." noindex />
 
          <div className="max-w-7xl mx-auto">
             <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-8 border-b border-white/15">

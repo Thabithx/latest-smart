@@ -32,7 +32,7 @@ exports.getFacebookFeed = async (req, res) => {
 <channel>
 <title>Latest Smart Product Catalog</title>
 <link>${escapeXml(cleanBaseUrl)}</link>
-<description>Latest Smart — Make it yours. Contemporary menswear in Sri Lanka.</description>
+<description>Latest Smart | Make it yours. Contemporary menswear in Sri Lanka.</description>
 `;
 
       let itemsXml = '';

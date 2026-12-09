@@ -198,7 +198,7 @@ export function AdminLayout({ children }) {
 
    useEffect(() => {
       if (!loading && (!user || !isStaff)) {
-         navigate('/login');
+         navigate(`/login?next=${encodeURIComponent(location.pathname + location.search)}`, { replace: true });
       }
    }, [user, isStaff, loading, navigate]);
 

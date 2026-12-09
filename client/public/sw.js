@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ls-store-static-v3';
+const CACHE_NAME = 'ls-store-static-v4';
 const CDN_IMAGE_CACHE = 'ls-store-cdn-images-v1';
 
 // Static first-party assets eligible for Cache-First / SWR caching

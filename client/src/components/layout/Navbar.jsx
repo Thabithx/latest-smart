@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { ShoppingBag, User, Search, Menu, X, ArrowRight, Sun, Waves, Truck } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
@@ -7,6 +7,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { BrandMark } from '../ui/BrandMark';
 import { getProductFallbackImage } from '../../utils/colorSwatch';
 import api from '../../services/api';
+import { canonicalCategoryKey, displayCategoryName } from '../../utils/categories';
 
 export function Navbar() {
    const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -127,6 +128,22 @@ export function Navbar() {
            p.description?.toLowerCase().includes(searchQuery.toLowerCase())
         ).slice(0, 4)
       : allProducts.slice(0, 4);
+
+   const searchCategories = useMemo(() => {
+      const source = categories.length > 0
+         ? categories.map((c) => c?.name).filter(Boolean)
+         : ['T-Shirts', 'Shirts', 'Hoodies', 'Jackets', 'Denims', 'Trousers', 'Sale'];
+      const seen = new Set();
+      const out = [];
+      source.forEach((name) => {
+         const label = displayCategoryName(name);
+         const key = canonicalCategoryKey(label);
+         if (!label || seen.has(key)) return;
+         seen.add(key);
+         out.push(label);
+      });
+      return out;
+   }, [categories]);
 
    const desktopLinks = [
       { label: 'Collection', to: '/products' },
@@ -335,13 +352,10 @@ export function Navbar() {
                   <div className="space-y-3">
                      <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-white/50">Categories</h2>
                      <div className="flex flex-wrap md:flex-col gap-1.5">
-                        {(categories.length > 0
-                           ? categories.map((c) => c.name)
-                           : ['T-Shirts', 'Shirts', 'Hoodies', 'Jackets', 'Premium Polos', 'Premium Chinos', 'Sale']
-                        ).map((catName) => (
+                        {searchCategories.map((catName) => (
                            <Link
                               key={catName}
-                              to={`/products?category=${encodeURIComponent(catName.toLowerCase())}`}
+                              to={`/products?category=${encodeURIComponent(catName === 'T-Shirts' ? 't-shirts' : catName.toLowerCase())}`}
                               onClick={() => setIsSearchOpen(false)}
                               className="px-3 py-2 bg-[#1C1C1C] border border-white/10 text-xs font-semibold text-white/80 hover:text-white hover:border-[#D71920] flex items-center justify-between group"
                            >

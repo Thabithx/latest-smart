@@ -32,7 +32,7 @@ export function Cart() {
    if (validItems.length === 0) {
       return (
          <div className="min-h-screen bg-[#1C1C1C] text-white flex flex-col items-center justify-center px-6 py-24 text-center space-y-6">
-            <Meta title="Shopping Bag" />
+            <Meta title="Shopping Bag" noindex />
             <div className="w-16 h-16 bg-[#161616] border border-white/15 flex items-center justify-center text-white/35">
                <ShoppingBag size={28} />
             </div>
@@ -49,7 +49,7 @@ export function Cart() {
 
    return (
       <div className="min-h-screen bg-[#1C1C1C] text-white py-10 sm:py-16 px-4 sm:px-8">
-         <Meta title="Shopping Bag" />
+         <Meta title="Shopping Bag" noindex />
 
          <div className="max-w-7xl mx-auto">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-6 mb-8 border-b border-white/15">

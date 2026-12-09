@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { Layout } from './components/layout/Layout';
 import ScrollToTop from './components/ScrollToTop';
@@ -8,58 +8,86 @@ import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import * as metaPixel from './utils/metaPixel';
 import { useAuth } from './context/AuthContext';
 
+// After a new deploy, an open tab may request old chunk files that no longer exist.
+// Retry once, then do a single hard reload so the visitor gets the fresh build instead of a blank screen.
+const CHUNK_RELOAD_KEY = 'ls_chunk_reload_at';
+const lazyWithRetry = (factory) =>
+  lazy(() =>
+    factory().catch(
+      (err) =>
+        new Promise((resolve, reject) => {
+          setTimeout(() => {
+            factory()
+              .then(resolve)
+              .catch(() => {
+                let last = 0;
+                try { last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0); } catch { /* storage blocked */ }
+                if (Date.now() - last > 30000) {
+                  try { sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now())); } catch { /* storage blocked */ }
+                  window.location.reload();
+                  return;
+                }
+                reject(err);
+              });
+          }, 600);
+        })
+    )
+  );
+
 // Lazy load pages
-const Home = lazy(() => import('./pages/Home').then(module => ({ default: module.Home })));
-const ProductList = lazy(() => import('./pages/ProductList').then(module => ({ default: module.ProductList })));
-const ProductDetail = lazy(() => import('./pages/ProductDetail').then(module => ({ default: module.ProductDetail })));
-const Cart = lazy(() => import('./pages/Cart').then(module => ({ default: module.Cart })));
-const Checkout = lazy(() => import('./pages/Checkout').then(module => ({ default: module.Checkout })));
-const Login = lazy(() => import('./pages/Login').then(module => ({ default: module.Login })));
-const Register = lazy(() => import('./pages/Register').then(module => ({ default: module.Register })));
-const Profile = lazy(() => import('./pages/Profile').then(module => ({ default: module.Profile })));
-const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
-const ResetPassword = lazy(() => import('./pages/ResetPassword'));
-const PaymentSuccess = lazy(() => import('./pages/PaymentSuccess').then(module => ({ default: module.PaymentSuccess })));
+const Home = lazyWithRetry(() => import('./pages/Home').then(module => ({ default: module.Home })));
+const ProductList = lazyWithRetry(() => import('./pages/ProductList').then(module => ({ default: module.ProductList })));
+const ProductDetail = lazyWithRetry(() => import('./pages/ProductDetail').then(module => ({ default: module.ProductDetail })));
+const Cart = lazyWithRetry(() => import('./pages/Cart').then(module => ({ default: module.Cart })));
+const Checkout = lazyWithRetry(() => import('./pages/Checkout').then(module => ({ default: module.Checkout })));
+const Login = lazyWithRetry(() => import('./pages/Login').then(module => ({ default: module.Login })));
+const Register = lazyWithRetry(() => import('./pages/Register').then(module => ({ default: module.Register })));
+const Profile = lazyWithRetry(() => import('./pages/Profile').then(module => ({ default: module.Profile })));
+const ForgotPassword = lazyWithRetry(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazyWithRetry(() => import('./pages/ResetPassword'));
+const PaymentSuccess = lazyWithRetry(() => import('./pages/PaymentSuccess').then(module => ({ default: module.PaymentSuccess })));
 
 // Policy Pages
-const ExchangePolicy = lazy(() => import('./pages/ExchangePolicy').then(module => ({ default: module.ExchangePolicy })));
-const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy').then(module => ({ default: module.PrivacyPolicy })));
-const RefundPolicy = lazy(() => import('./pages/RefundPolicy').then(module => ({ default: module.RefundPolicy })));
-const ShippingPolicy = lazy(() => import('./pages/ShippingPolicy').then(module => ({ default: module.ShippingPolicy })));
-const TermsAndConditions = lazy(() => import('./pages/TermsAndConditions').then(module => ({ default: module.TermsAndConditions })));
-const ReturnPolicy = lazy(() => import('./pages/ReturnPolicy').then(module => ({ default: module.ReturnPolicy })));
+const ExchangePolicy = lazyWithRetry(() => import('./pages/ExchangePolicy').then(module => ({ default: module.ExchangePolicy })));
+const PrivacyPolicy = lazyWithRetry(() => import('./pages/PrivacyPolicy').then(module => ({ default: module.PrivacyPolicy })));
+const RefundPolicy = lazyWithRetry(() => import('./pages/RefundPolicy').then(module => ({ default: module.RefundPolicy })));
+const ShippingPolicy = lazyWithRetry(() => import('./pages/ShippingPolicy').then(module => ({ default: module.ShippingPolicy })));
+const TermsAndConditions = lazyWithRetry(() => import('./pages/TermsAndConditions').then(module => ({ default: module.TermsAndConditions })));
+const ReturnPolicy = lazyWithRetry(() => import('./pages/ReturnPolicy').then(module => ({ default: module.ReturnPolicy })));
 
 // User Pages
-const Contact = lazy(() => import('./pages/Contact').then(module => ({ default: module.Contact })));
-const FAQ = lazy(() => import('./pages/FAQ').then(module => ({ default: module.FAQ })));
-const CmsPage = lazy(() => import('./pages/CmsPage'));
+const Contact = lazyWithRetry(() => import('./pages/Contact').then(module => ({ default: module.Contact })));
+const FAQ = lazyWithRetry(() => import('./pages/FAQ').then(module => ({ default: module.FAQ })));
+const CmsPage = lazyWithRetry(() => import('./pages/CmsPage'));
 
 // Admin Pages
-const AdminLayout = lazy(() => import('./layouts/AdminLayout'));
-const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
-const AdminNotifications = lazy(() => import('./pages/admin/AdminNotifications'));
-const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'));
-const AdminInventory = lazy(() => import('./pages/admin/AdminInventory'));
-const AdminCategories = lazy(() => import('./pages/admin/AdminCategories'));
-const AdminSuppliers = lazy(() => import('./pages/admin/AdminSuppliers'));
-const AdminPurchaseOrders = lazy(() => import('./pages/admin/AdminPurchaseOrders'));
-const AdminGiftCards = lazy(() => import('./pages/admin/AdminGiftCards'));
-const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'));
-const AdminDraftOrders = lazy(() => import('./pages/admin/AdminDraftOrders'));
-const AdminAbandonedCheckouts = lazy(() => import('./pages/admin/AdminAbandonedCheckouts'));
-const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
-const AdminCustomerSegments = lazy(() => import('./pages/admin/AdminCustomerSegments'));
-const AdminFulfilment = lazy(() => import('./pages/admin/AdminFulfilment'));
-const AdminDiscounts = lazy(() => import('./pages/admin/AdminDiscounts'));
-const AdminGrowth = lazy(() => import('./pages/admin/AdminGrowth'));
-const AdminAnalytics = lazy(() => import('./pages/admin/AdminAnalytics'));
-const AdminReports = lazy(() => import('./pages/admin/AdminReports'));
-const AdminFinance = lazy(() => import('./pages/admin/AdminFinance'));
-const AdminOnlineStore = lazy(() => import('./pages/admin/AdminOnlineStore'));
-const AdminManagement = lazy(() => import('./pages/admin/AdminManagement'));
-const AdminFAQ = lazy(() => import('./pages/admin/AdminFAQ'));
-const AdminContact = lazy(() => import('./pages/admin/AdminContact'));
-const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
+const AdminLayout = lazyWithRetry(() => import('./layouts/AdminLayout'));
+const Dashboard = lazyWithRetry(() => import('./pages/admin/Dashboard'));
+const AdminNotifications = lazyWithRetry(() => import('./pages/admin/AdminNotifications'));
+const AdminProducts = lazyWithRetry(() => import('./pages/admin/AdminProducts'));
+const AdminInventory = lazyWithRetry(() => import('./pages/admin/AdminInventory'));
+const AdminCategories = lazyWithRetry(() => import('./pages/admin/AdminCategories'));
+const AdminSuppliers = lazyWithRetry(() => import('./pages/admin/AdminSuppliers'));
+const AdminPurchaseOrders = lazyWithRetry(() => import('./pages/admin/AdminPurchaseOrders'));
+const AdminGiftCards = lazyWithRetry(() => import('./pages/admin/AdminGiftCards'));
+const AdminOrders = lazyWithRetry(() => import('./pages/admin/AdminOrders'));
+const AdminDraftOrders = lazyWithRetry(() => import('./pages/admin/AdminDraftOrders'));
+const AdminAbandonedCheckouts = lazyWithRetry(() => import('./pages/admin/AdminAbandonedCheckouts'));
+const AdminUsers = lazyWithRetry(() => import('./pages/admin/AdminUsers'));
+const AdminCustomerSegments = lazyWithRetry(() => import('./pages/admin/AdminCustomerSegments'));
+const AdminFulfilment = lazyWithRetry(() => import('./pages/admin/AdminFulfilment'));
+const AdminDiscounts = lazyWithRetry(() => import('./pages/admin/AdminDiscounts'));
+const AdminGrowth = lazyWithRetry(() => import('./pages/admin/AdminGrowth'));
+const AdminAnalytics = lazyWithRetry(() => import('./pages/admin/AdminAnalytics'));
+const AdminReports = lazyWithRetry(() => import('./pages/admin/AdminReports'));
+const AdminFinance = lazyWithRetry(() => import('./pages/admin/AdminFinance'));
+const AdminOnlineStore = lazyWithRetry(() => import('./pages/admin/AdminOnlineStore'));
+const AdminManagement = lazyWithRetry(() => import('./pages/admin/AdminManagement'));
+const AdminFAQ = lazyWithRetry(() => import('./pages/admin/AdminFAQ'));
+const AdminContact = lazyWithRetry(() => import('./pages/admin/AdminContact'));
+const AdminSettings = lazyWithRetry(() => import('./pages/admin/AdminSettings'));
+
+const NotFound = lazyWithRetry(() => import('./pages/NotFound'));
 
 const Loading = () => (
   <div className="min-h-screen flex items-center justify-center bg-[#1C1C1C] text-white">
@@ -68,6 +96,32 @@ const Loading = () => (
     </div>
   </div>
 );
+
+// Lightweight in-page placeholder so the navbar/footer stay put while a page chunk loads
+const PageLoading = () => (
+  <div className="min-h-[70vh] flex items-center justify-center" aria-busy="true">
+    <div className="w-8 h-8 border-2 border-white/15 border-t-[#E53935] animate-spin" />
+  </div>
+);
+
+// Persistent storefront shell: Navbar & Footer are mounted once, only the page swaps
+function StorefrontShell() {
+  const location = useLocation();
+  return (
+    <Layout>
+      <ErrorBoundary resetKey={location.pathname}>
+        <Suspense fallback={<PageLoading />}>
+          <Outlet />
+        </Suspense>
+      </ErrorBoundary>
+    </Layout>
+  );
+}
+
+function RoutedErrorBoundary({ children }) {
+  const location = useLocation();
+  return <ErrorBoundary resetKey={location.pathname}>{children}</ErrorBoundary>;
+}
 
 import api from './services/api';
 
@@ -124,36 +178,39 @@ function App() {
       <Router>
         <PixelTracker />
         <ScrollToTop />
-        <ErrorBoundary>
+        <RoutedErrorBoundary>
           <Suspense fallback={<Loading />}>
             <Routes>
-            {/* Storefront E-Commerce Routes */}
-            <Route path="/" element={<Layout><Home /></Layout>} />
-            <Route path="/products" element={<Layout><ProductList /></Layout>} />
-            <Route path="/products/:id" element={<Layout><ProductDetail /></Layout>} />
-            <Route path="/cart" element={<Layout><Cart /></Layout>} />
-            <Route path="/checkout" element={<Layout><Checkout /></Layout>} />
-            <Route path="/payment-success" element={<Layout><PaymentSuccess /></Layout>} />
-            <Route path="/login" element={<Layout><Login /></Layout>} />
-            <Route path="/register" element={<Layout><Register /></Layout>} />
-            <Route path="/profile" element={<Layout><Profile /></Layout>} />
-            <Route path="/forgot-password" element={<Layout><ForgotPassword /></Layout>} />
-            <Route path="/reset-password" element={<Layout><ResetPassword /></Layout>} />
+            <Route element={<StorefrontShell />}>
+              {/* Storefront E-Commerce Routes */}
+              <Route path="/" element={<Home />} />
+              <Route path="/products" element={<ProductList />} />
+              <Route path="/products/:id" element={<ProductDetail />} />
+              <Route path="/cart" element={<Cart />} />
+              <Route path="/checkout" element={<Checkout />} />
+              <Route path="/payment-success" element={<PaymentSuccess />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
 
-            {/* Policy Routes */}
-            <Route path="/exchange-policy" element={<Layout><ExchangePolicy /></Layout>} />
-            <Route path="/privacy-policy" element={<Layout><PrivacyPolicy /></Layout>} />
-            <Route path="/refund-policy" element={<Layout><RefundPolicy /></Layout>} />
-            <Route path="/shipping-policy" element={<Layout><ShippingPolicy /></Layout>} />
-            <Route path="/terms-and-conditions" element={<Layout><TermsAndConditions /></Layout>} />
-            <Route path="/return-policy" element={<Layout><ReturnPolicy /></Layout>} />
+              {/* Policy Routes */}
+              <Route path="/exchange-policy" element={<ExchangePolicy />} />
+              <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+              <Route path="/refund-policy" element={<RefundPolicy />} />
+              <Route path="/shipping-policy" element={<ShippingPolicy />} />
+              <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
+              <Route path="/return-policy" element={<ReturnPolicy />} />
 
-            {/* User Pages */}
-            <Route path="/contact" element={<Layout><Contact /></Layout>} />
-            <Route path="/faq" element={<Layout><FAQ /></Layout>} />
-            <Route path="/pages/:slug" element={<Layout><CmsPage mode="page" /></Layout>} />
-            <Route path="/journal" element={<Layout><CmsPage mode="journal" /></Layout>} />
-            <Route path="/journal/:slug" element={<Layout><CmsPage mode="journal" /></Layout>} />
+              {/* User Pages */}
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/faq" element={<FAQ />} />
+              <Route path="/pages/:slug" element={<CmsPage mode="page" />} />
+              <Route path="/journal" element={<CmsPage mode="journal" />} />
+              <Route path="/journal/:slug" element={<CmsPage mode="journal" />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
 
             {/* Admin Enterprise Routes */}
             <Route path="/admin" element={<AdminLayout />}>
@@ -208,7 +265,7 @@ function App() {
             </Route>
           </Routes>
         </Suspense>
-        </ErrorBoundary>
+        </RoutedErrorBoundary>
       </Router>
     </MotionConfig>
   );

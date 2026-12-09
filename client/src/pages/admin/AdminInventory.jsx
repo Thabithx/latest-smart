@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { History, Package, Sliders, Warehouse } from 'lucide-react';
+import { Package, Sliders, Warehouse } from 'lucide-react';
 import api from '../../services/api';
 import {
    DataTableToolbar,

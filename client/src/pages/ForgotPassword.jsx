@@ -32,7 +32,7 @@ export default function ForgotPassword() {
 
    return (
       <div className="min-h-[calc(100vh-8rem)] bg-[#1C1C1C] text-white flex items-center justify-center px-4 py-16">
-         <Meta title="Password Recovery" />
+         <Meta title="Password Recovery" noindex />
 
          <div className="w-full max-w-md bg-[#161616] border border-white/15 p-6 sm:p-10 space-y-8">
             <Link to="/login" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/60 hover:text-white">

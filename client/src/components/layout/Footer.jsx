@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion as Motion } from 'framer-motion';
 import { ChevronDown, ArrowRight, Check, MapPin, Phone, MessageCircle, Clock } from 'lucide-react';
 import { BrandMark } from '../ui/BrandMark';
+import { SocialLinks } from '../ui/SocialLinks';
 import api from '../../services/api';
 
 const FooterSection = ({ title, children, id, activeSection, toggleSection }) => {
@@ -109,18 +110,7 @@ export function Footer() {
                         New Bus Stand, Near BOC Bank<br />
                         Anuradhapura, 50000
                      </p>
-                     <ul className="space-y-2">
-                        <li>
-                           <a href="https://www.instagram.com/luzziopremium?igsh=cDV2OGoyZjM5aXZx" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
-                              Instagram →
-                           </a>
-                        </li>
-                        <li>
-                           <a href="https://www.facebook.com/share/1CHDMDgT1Q/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
-                              Facebook →
-                           </a>
-                        </li>
-                     </ul>
+                     <SocialLinks variant="list" />
                   </div>
                </FooterSection>
 
@@ -198,6 +188,7 @@ export function Footer() {
                   <BrandMark className="text-base sm:text-sm" />
                   <span>© {new Date().getFullYear()} All rights reserved.</span>
                </div>
+               <SocialLinks showHandle />
                <p className="font-semibold tracking-[0.2em] uppercase text-[10px] opacity-75">Make it yours.</p>
             </div>
          </div>

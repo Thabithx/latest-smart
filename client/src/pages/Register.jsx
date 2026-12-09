@@ -47,7 +47,7 @@ export function Register() {
 
    return (
       <div className="min-h-[calc(100vh-8rem)] bg-[#1C1C1C] text-white flex items-center justify-center px-4 py-14 sm:py-20">
-         <Meta title="Create Account" />
+         <Meta title="Create Account" noindex />
 
          <div className="w-full max-w-md bg-[#161616] border border-white/15 p-6 sm:p-10 space-y-8">
             <div className="space-y-2">

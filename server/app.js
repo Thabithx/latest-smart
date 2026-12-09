@@ -5,7 +5,7 @@ const rateLimit = require('express-rate-limit');
 const mongoSanitize = require('express-mongo-sanitize');
 const hpp = require('hpp');
 const compression = require('compression');
-const { connectDB } = require('./config/database');
+const { connectDB, isDatabaseReady } = require('./config/database');
 
 const authRoutes = require('./routes/authRoutes');
 const productRoutes = require('./routes/productRoutes');
@@ -94,23 +94,32 @@ function createApp({ enableRateLimit = true } = {}) {
    }
 
    app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
-   app.use(express.json({ limit: '10kb' }));
-   app.use(express.urlencoded({ extended: true }));
+   // Admin product saves (size charts, variants, image lists), bulk edits and imports exceed 10kb
+   app.use(express.json({ limit: '5mb' }));
+   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
    app.get('/api/health', async (req, res) => {
-      const dbOk = await connectDB();
-      res.json({ ok: true, mongoConnected: dbOk });
+      const dbOk = await connectDB().catch(() => false);
+      res.status(dbOk ? 200 : 503).json({ ok: Boolean(dbOk), mongoConnected: Boolean(dbOk) });
    });
 
    // Ensure MongoDB connection settles before running route controllers on serverless isolates
-   app.use('/api', async (req, res, next) => {
-      await connectDB();
-      next();
-   });
-   app.use('/facebook-product-feed', async (req, res, next) => {
-      await connectDB();
-      next();
-   });
+   const ensureDatabase = async (req, res, next) => {
+      try {
+         await connectDB();
+      } catch (err) {
+         console.error('connectDB error:', err?.message || err);
+      }
+      if (!isDatabaseReady()) {
+         return res.status(503).json({
+            success: false,
+            message: 'Store is temporarily unavailable. Please try again in a moment.'
+         });
+      }
+      return next();
+   };
+   app.use('/api', ensureDatabase);
+   app.use('/facebook-product-feed', ensureDatabase);
 
    app.get('/facebook-product-feed', feedController.getFacebookFeed);
 
@@ -137,12 +146,20 @@ function createApp({ enableRateLimit = true } = {}) {
       res.send('Latest Smart API is running...');
    });
 
+   app.use('/api', (req, res) => {
+      res.status(404).json({ success: false, message: 'Endpoint not found' });
+   });
+
+   // eslint-disable-next-line no-unused-vars
    app.use((err, req, res, next) => {
-      console.error(err.stack);
-      res.status(500).json({
-         status: 'error',
-         message: process.env.NODE_ENV === 'production' ? 'Internal server error' : err.message
-      });
+      const status = Number(err.status || err.statusCode) || 500;
+      if (status >= 500) console.error(err.stack || err);
+      if (res.headersSent) return;
+      let message = 'Internal server error';
+      if (status === 413) message = 'Upload or request is too large.';
+      else if (status < 500) message = err.expose === false ? 'Bad request' : err.message || 'Bad request';
+      else if (process.env.NODE_ENV !== 'production') message = err.message;
+      res.status(status).json({ success: false, status: 'error', message });
    });
 
    return app;

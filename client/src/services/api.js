@@ -25,8 +25,15 @@ function getCacheKey(url = '', config = {}) {
    return qs ? `${url}?${qs}` : url;
 }
 
+// Writes to these endpoints never change catalogue data, so they must not wipe the read cache
+const NON_INVALIDATING_PREFIXES = ['/analytics', '/newsletter', '/contact', '/cart', '/auth', '/discounts/validate', '/notifications'];
+
+const isAdminView = () => typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+
 function isCacheablePublicRead(url = '', config = {}) {
    if (config.headers?.['x-no-cache']) return false;
+   // Admin screens always read live data (stock, orders, drafts) — never a cached copy
+   if (isAdminView()) return false;
    if (url.includes('/recommendations')) return false;
    return CACHEABLE_PREFIXES.some((prefix) => url.startsWith(prefix));
 }
@@ -149,7 +156,8 @@ api.get = (url, config = {}) => {
 api.interceptors.request.use(
    (config) => {
       const method = (config.method || 'get').toLowerCase();
-      if (method !== 'get') {
+      const url = config.url || '';
+      if (method !== 'get' && !NON_INVALIDATING_PREFIXES.some((prefix) => url.startsWith(prefix))) {
          clearApiCache();
       }
       try {
@@ -169,7 +177,15 @@ api.interceptors.request.use(
 api.interceptors.response.use(
    (response) => response,
    (error) => {
-      if (error.response?.status === 401 && !error.config?.url?.includes('/auth/login') && !error.config?.url?.includes('/payments')) {
+      const sentToken = Boolean(error.config?.headers?.Authorization);
+      const reqUrl = error.config?.url || '';
+      if (
+         error.response?.status === 401 &&
+         sentToken &&
+         !reqUrl.includes('/auth/login') &&
+         !reqUrl.includes('/payments')
+      ) {
+         // Session expired / revoked: sign out once and send the visitor to login
          clearApiCache();
          try {
             localStorage.removeItem('token');
@@ -177,7 +193,10 @@ api.interceptors.response.use(
          } catch {
             // Ignore Safari restricted storage
          }
-         window.location.href = '/login?expired=true';
+         if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+            const next = `${window.location.pathname}${window.location.search}`;
+            window.location.replace(`/login?expired=true&next=${encodeURIComponent(next)}`);
+         }
       }
       return Promise.reject(error);
    }

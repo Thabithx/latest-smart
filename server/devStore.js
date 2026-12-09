@@ -867,40 +867,6 @@ function bulkUpdateProducts({ ids = [], action, status }) {
    return { modifiedCount };
 }
 
-function bulkSpreadsheetUpdate(rows = []) {
-   const updated = [];
-   for (const row of rows) {
-      const idx = products.findIndex((p) => p._id === row._id);
-      if (idx === -1) continue;
-      if (row.price !== undefined) products[idx].price = Number(row.price);
-      if (row.compareAtPrice !== undefined) products[idx].compareAtPrice = Number(row.compareAtPrice);
-      if (row.cost !== undefined) products[idx].cost = Number(row.cost);
-      if (row.stock !== undefined) products[idx].stock = Math.max(0, Number(row.stock));
-      if (row.status) products[idx].status = row.status;
-      if (row.sku !== undefined) products[idx].sku = row.sku;
-      if (row.vendor !== undefined) products[idx].vendor = row.vendor;
-      updated.push(products[idx]);
-   }
-   return updated;
-}
-
-function importProducts(items = []) {
-   return items.map((item) => createProduct({
-      name: item.name || item.Title || 'Imported Piece',
-      description: item.description || item.Description || 'Latest Smart apparel release',
-      price: Number(item.price || item.Price || 4500),
-      compareAtPrice: Number(item.compareAtPrice || 0),
-      cost: Number(item.cost || item.Cost || 2200),
-      sku: item.sku || item.SKU || '',
-      barcode: item.barcode || item.Barcode || '',
-      vendor: item.vendor || item.Vendor || 'Latest Smart',
-      productType: item.productType || item.Type || 'Apparel',
-      status: ['active', 'draft', 'archived'].includes(item.status) ? item.status : 'draft',
-      stock: Math.max(0, Number(item.stock || 10)),
-      images: item.image ? [item.image] : ['/images/products/tee-black.jpg']
-   }));
-}
-
 function createCategory(payload) {
    const cat = {
       _id: `dev-cat-${Date.now().toString(36)}`,

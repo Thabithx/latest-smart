@@ -383,7 +383,7 @@ export const OrderFulfillModal = ({ isOpen, onClose, order, initialMode = 'fadar
                                  <p className="text-[10px] text-[#6D7175] mt-0.5">
                                     {Number(codAmount) > 0
                                        ? `Courier collects LKR ${Number(codAmount).toLocaleString()} on delivery`
-                                       : 'LKR 0 (Prepaid — courier will not collect cash)'}
+                                       : 'LKR 0 (Prepaid: courier will not collect cash)'}
                                  </p>
                               </div>
                            </div>
