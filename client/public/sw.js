@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ls-store-static-v2';
+const CACHE_NAME = 'ls-store-static-v3';
 const CDN_IMAGE_CACHE = 'ls-store-cdn-images-v1';
 
 // Static first-party assets eligible for Cache-First / SWR caching
@@ -7,8 +7,6 @@ function isStaticAsset(url) {
   const p = url.pathname;
   return (
     p.startsWith('/assets/') ||
-    p.startsWith('/models/') ||
-    p.startsWith('/draco/') ||
     p.startsWith('/images/') ||
     p.endsWith('.png') ||
     p.endsWith('.webp') ||
@@ -64,11 +62,8 @@ self.addEventListener('fetch', (event) => {
 
   if (!isStaticAsset(url)) return;
 
-  // Immutable hashed assets, 3D GLBs, and Draco WASM: Cache-First (instant 0ms repeat load)
-  const isImmutable =
-    url.pathname.startsWith('/assets/') ||
-    url.pathname.startsWith('/models/') ||
-    url.pathname.startsWith('/draco/');
+  // Immutable hashed assets: Cache-First (instant 0ms repeat load)
+  const isImmutable = url.pathname.startsWith('/assets/');
 
   if (isImmutable) {
     event.respondWith(

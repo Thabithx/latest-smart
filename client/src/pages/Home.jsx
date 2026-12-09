@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ChevronDown, RefreshCw, MessageSquareQuote, Quote, Star } from 'lucide-react';
@@ -6,12 +6,9 @@ import Meta from '../components/ui/Meta';
 import { ProductCard } from '../components/ui/ProductCard';
 import { ShowroomSection } from '../components/ShowroomSection';
 import { MotionReveal } from '../components/ui/MotionReveal';
-import { ErrorBoundary } from '../components/ui/ErrorBoundary';
-import { HeroFallbackShowroom } from '../components/hero/HeroFallbackShowroom';
+import { HeroEditorialShowcase } from '../components/hero/HeroEditorialShowcase';
 import api from '../services/api';
 import { cn } from '../utils/cn';
-
-const Hero3DShowroom = lazy(() => import('../components/hero/Hero3DShowroom'));
 
 const COLLECTION_CARDS = [
    {
@@ -74,16 +71,6 @@ const DEFAULT_TESTIMONIALS = [
       quote: 'Visited the store near New Bus Stand and found the exact fit within minutes.'
    }
 ];
-
-function HeroSkeleton() {
-   return (
-      <div className="w-full min-h-[68svh] sm:min-h-[64svh] md:min-h-[calc(100svh-93px)] bg-[var(--ls-wave-base)] flex flex-col items-center justify-center px-3 sm:px-6">
-         <p className="font-black uppercase tracking-tighter opacity-15 text-[clamp(3.85rem,20.5vw,5.75rem)] sm:text-[clamp(3.8rem,12vw,9.8rem)] max-w-[7.4ch] sm:max-w-[10.5ch] text-center leading-[0.82]">
-            Make it yours<span className="text-[#E53935]/28">.</span>
-         </p>
-      </div>
-   );
-}
 
 export function Home() {
    const [allProducts, setAllProducts] = useState([]);
@@ -174,12 +161,8 @@ export function Home() {
             description="Latest Smart (latestsmartclothing.com): Interactive digital & physical menswear flagship in Anuradhapura & online across Sri Lanka."
          />
 
-         {/* 1. INTERACTIVE 3D CLOTHING HERO */}
-         <ErrorBoundary fallback={<HeroFallbackShowroom />}>
-            <Suspense fallback={<HeroSkeleton />}>
-               <Hero3DShowroom products={allProducts} />
-            </Suspense>
-         </ErrorBoundary>
+         {/* 1. INTERACTIVE EDITORIAL CLOTHING HERO */}
+         <HeroEditorialShowcase products={allProducts} />
 
          {/* GLASS-SEPARATED STOREFRONT SECTIONS */}
          <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 pt-6 pb-12 sm:py-10 space-y-8 sm:space-y-12">

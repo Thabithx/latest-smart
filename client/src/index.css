@@ -268,6 +268,33 @@ html[data-theme="crimson"] .ls-hero-glass {
   border-radius: 0px !important;
 }
 
+/* Editorial Interactive Hero Canvas & Pure Minimal Aesthetics (#FFFFFF / #E5232A / #D5D5D5) */
+.ls-storefront .ls-editorial-hero {
+  background: #FFFFFF !important;
+  background-image: none !important;
+  color: #141414 !important;
+}
+
+.ls-storefront .ls-editorial-hero .ls-editorial-make-it {
+  color: #E5232A !important;
+}
+
+.ls-storefront .ls-editorial-hero .ls-editorial-yours {
+  color: #D5D5D5 !important;
+}
+
+.ls-storefront .ls-editorial-hero .ls-hero-pill {
+  border-radius: 9999px !important;
+  background-color: #FFFFFF !important;
+  color: #141414 !important;
+  border-color: rgba(20, 20, 20, 0.14) !important;
+}
+
+.ls-storefront .ls-editorial-hero .ls-hero-dot {
+  border-radius: 9999px !important;
+  background-color: #E5232A !important;
+}
+
 /* Automatic Theme Adaptation across all Storefront Pages & Drawers (never touches /admin) */
 html[data-theme="white"] .ls-storefront #main-content > :is([class*="bg-[#1C1C1C]"], [class*="bg-[#181818]"]),
 html[data-theme="crimson"] .ls-storefront #main-content > :is([class*="bg-[#1C1C1C]"], [class*="bg-[#181818]"]) {
