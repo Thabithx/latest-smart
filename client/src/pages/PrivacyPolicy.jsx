@@ -32,7 +32,7 @@ export function PrivacyPolicy() {
          <section className="bg-[#161616] p-6 border border-white/15 space-y-3">
             <h2 className="text-base font-extrabold text-white">Contact Us</h2>
             <p className="text-white/70">
-               Email: contact@luzzio.com · Phone: 072 090 2629
+               Email: support@latestsmart.lk · Phone: 072 090 2629
             </p>
          </section>
       </PolicyLayout>

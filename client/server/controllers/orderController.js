@@ -80,7 +80,7 @@ exports.createOrder = async (req, res) => {
             merchant_id: merchantId,
             return_url: `${process.env.CLIENT_URL}/payment-success`,
             cancel_url: `${process.env.CLIENT_URL}/cart`,
-            notify_url: `${process.env.SERVER_URL || 'https://luzzio-production.up.railway.app'}/api/payments/payhere/notify`,
+            notify_url: `${process.env.SERVER_URL || 'https://latest-smart.onrender.com'}/api/payments/payhere/notify`,
             order_id: createdOrder._id,
             items: `Order ${createdOrder._id}`,
             amount: amount,
@@ -109,8 +109,8 @@ exports.createOrder = async (req, res) => {
             const pluginName = 'customapi';
             const pluginVersion = '1.0.1';
             const isProduction = process.env.NODE_ENV === 'production';
-            const clientUrl = (isProduction ? 'https://luzziopremium.com' : (process.env.CLIENT_URL || 'http://localhost:5173')).replace(/\/$/, '');
-            const serverUrl = (isProduction ? 'https://luzzio-production.up.railway.app' : (process.env.SERVER_URL || 'http://localhost:5001')).replace(/\/$/, '');
+            const clientUrl = (isProduction ? 'https://latestsmartclothing.com' : (process.env.CLIENT_URL || 'http://localhost:5173')).replace(/\/$/, '');
+            const serverUrl = (isProduction ? 'https://latest-smart.onrender.com' : (process.env.SERVER_URL || 'http://localhost:5001')).replace(/\/$/, '');
 
             const returnUrl = `${clientUrl}/payment-success?orderId=${createdOrder._id}&method=koko`;
             const cancelUrl = `${clientUrl}/cart`;
@@ -215,7 +215,7 @@ exports.updateOrderTracking = async (req, res) => {
             if (recipientEmail) {
                await sendEmail({
                   email: recipientEmail,
-                  subject: `LUZZIO LOGISTICS: SHIPMENT DISPATCHED #${order._id.toString().slice(-6).toUpperCase()}`,
+                  subject: `LATEST SMART LOGISTICS: SHIPMENT DISPATCHED #${order._id.toString().slice(-6).toUpperCase()}`,
                   html: trackingUpdateTemplate(order, trackingNumber, { name: recipientName || 'Valued Client' })
                });
             }
@@ -618,7 +618,7 @@ async function triggerFadarInternal(order, weight) {
                      console.log(`[FADAR BATCH EMAIL] Dispatching tracking update to: ${recipientEmail}`);
                      await sendEmail({
                         email: recipientEmail,
-                        subject: `LUZZIO LOGISTICS: SHIPMENT DISPATCHED #${order._id.toString().slice(-6).toUpperCase()}`,
+                        subject: `LATEST SMART LOGISTICS: SHIPMENT DISPATCHED #${order._id.toString().slice(-6).toUpperCase()}`,
                         html: trackingUpdateTemplate(order, fadarId, { name: recipientName || 'Valued Client' })
                      });
                   }

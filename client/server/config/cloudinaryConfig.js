@@ -11,7 +11,7 @@ cloudinary.config({
 const storage = new CloudinaryStorage({
    cloudinary: cloudinary,
    params: {
-      folder: 'luzzio_products',
+      folder: 'latest_smart_products',
       allowed_formats: ['jpg', 'png', 'jpeg', 'webp'],
       transformation: [
          { width: 2000, height: 2000, crop: 'limit' },

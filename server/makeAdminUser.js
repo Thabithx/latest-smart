@@ -13,7 +13,7 @@ dotenv.config({ path: path.join(__dirname, '.env') });
          process.exit(1);
       }
 
-      const adminExists = await User.findOne({ email: 'admin@luzzio.com' });
+      const adminExists = await User.findOne({ email: 'admin@latestsmart.lk' });
 
       if (adminExists) {
          console.log('Admin user already exists. Overriding password to default setup password.');
@@ -22,10 +22,10 @@ dotenv.config({ path: path.join(__dirname, '.env') });
          await adminExists.save();
          console.log('Admin password updated.');
       } else {
-         console.log('Creating new admin user: admin@luzzio.com');
+         console.log('Creating new admin user: admin@latestsmart.lk');
          const adminUser = new User({
             name: 'Admin',
-            email: 'admin@luzzio.com',
+            email: 'admin@latestsmart.lk',
             password: 'password123',
             role: 'admin'
          });

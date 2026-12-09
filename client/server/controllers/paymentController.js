@@ -112,7 +112,7 @@ exports.initiatePayHerePayment = async (req, res) => {
          merchant_id: merchantId,
          return_url: `${process.env.CLIENT_URL}/payment-success`,
          cancel_url: `${process.env.CLIENT_URL}/cart`,
-         notify_url: `${process.env.SERVER_URL || 'https://luzzio-production.up.railway.app'}/api/payments/payhere/notify`,
+         notify_url: `${process.env.SERVER_URL || 'https://latest-smart.onrender.com'}/api/payments/payhere/notify`,
          order_id: orderId,
          items: `Order ${orderId}`,
          amount: amount,

@@ -15,8 +15,8 @@ const escapeXml = (unsafe) => {
 const FEED_HEADER = `<?xml version="1.0"?>
 <rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">
 <channel>
-<title>Luzzio Product Feed</title>
-<link>${process.env.CLIENT_URL || 'https://luzziopremium.com'}</link>
+<title>Latest Smart Product Feed</title>
+<link>${process.env.CLIENT_URL || 'https://latestsmartclothing.com'}</link>
 <description>Premium Lifestyle Products</description>
 `;
 
@@ -30,7 +30,7 @@ exports.getFacebookFeed = async (req, res) => {
       const products = await Product.find({}).sort({ createdAt: -1 });
 
       let itemsXml = '';
-      const baseUrl = process.env.CLIENT_URL || 'https://luzziopremium.com';
+      const baseUrl = process.env.CLIENT_URL || 'https://latestsmartclothing.com';
 
       // Ensure no trailing slash for clean concatenation
       const cleanBaseUrl = baseUrl.replace(/\/$/, '');
@@ -65,7 +65,7 @@ exports.getFacebookFeed = async (req, res) => {
          const availability = product.stock > 0 ? 'in_stock' : 'out_of_stock';
 
          // Optional: Brand (Static for now or from schema if exists)
-         const brand = 'Luzzio';
+         const brand = 'Latest Smart';
 
          // Build Item XML
          itemsXml += `

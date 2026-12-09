@@ -168,7 +168,7 @@ exports.createFadarParcel = async (req, res) => {
                   console.log(`[FADAR EMAIL] Dispatching tracking update to: ${recipientEmail}`);
                   await sendEmail({
                      email: recipientEmail,
-                     subject: `LUZZIO LOGISTICS: SHIPMENT DISPATCHED #${order._id.toString().slice(-6).toUpperCase()}`,
+                     subject: `LATEST SMART LOGISTICS: SHIPMENT DISPATCHED #${order._id.toString().slice(-6).toUpperCase()}`,
                      html: trackingUpdateTemplate(order, fadarId, { name: recipientName || 'Valued Client' })
                   });
                }

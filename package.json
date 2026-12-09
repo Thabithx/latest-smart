@@ -1,7 +1,7 @@
 {
-   "name": "luzzio",
+   "name": "latest-smart",
    "version": "1.0.0",
-   "description": "Luzzio E-commerce Platform",
+   "description": "Latest Smart E-commerce Platform",
    "main": "server/server.js",
    "scripts": {
       "start": "node server/server.js",

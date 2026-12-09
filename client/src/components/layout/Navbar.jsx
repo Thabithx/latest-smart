@@ -379,9 +379,9 @@ export function Navbar() {
                   closeDrawer();
                }
             }}
-            className="luzzio-drawer"
+            className="latest-smart-drawer"
          >
-            <nav ref={drawerSheetRef} aria-label="Mobile menu" className="luzzio-drawer-sheet">
+            <nav ref={drawerSheetRef} aria-label="Mobile menu" className="latest-smart-drawer-sheet">
                <div className="px-5 h-16 border-b border-white/15 flex items-center justify-between shrink-0 bg-[#1C1C1C]">
                   <Link to="/" onClick={closeDrawer} aria-label="Latest Smart Home">
                      <BrandMark className="text-base" />

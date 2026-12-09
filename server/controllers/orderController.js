@@ -165,7 +165,7 @@ exports.updateOrderTracking = async (req, res) => {
             if (recipientEmail) {
                await sendEmail({
                   email: recipientEmail,
-                  subject: `LUZZIO LOGISTICS: SHIPMENT DISPATCHED #${order._id.toString().slice(-6).toUpperCase()}`,
+                  subject: `LATEST SMART LOGISTICS: SHIPMENT DISPATCHED #${order._id.toString().slice(-6).toUpperCase()}`,
                   html: trackingUpdateTemplate(order, trackingNumber, { name: recipientName || 'Valued Client' })
                });
             }

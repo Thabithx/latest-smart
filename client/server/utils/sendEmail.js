@@ -9,7 +9,7 @@ const sendEmail = async (options) => {
 
    // Protocol: Use custom FROM if domain is verified, else fallback to onboarding domain
    const fromEmail = process.env.FROM_EMAIL || 'onboarding@resend.dev';
-   const fromName = process.env.FROM_NAME || 'LUZZIO';
+   const fromName = process.env.FROM_NAME || 'LATEST SMART';
 
    // Primary delivery via Resend API (Firewall-Proof)
    if (resendApiKey) {

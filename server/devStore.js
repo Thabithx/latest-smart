@@ -2,7 +2,7 @@ const { collectCodesFromList, normalizeSizeChartData, prepareProductPayload } = 
 
 const categories = [
    { _id: 'dev-cat-new', name: 'New Arrivals', slug: 'new-arrivals', description: 'Latest seasonal drop', sortOrder: 1 },
-   { _id: 'dev-cat-best', name: 'Best Sellers', slug: 'best-sellers', description: 'Signature Luzzio pieces', sortOrder: 2 },
+   { _id: 'dev-cat-best', name: 'Best Sellers', slug: 'best-sellers', description: 'Signature Latest Smart pieces', sortOrder: 2 },
    { _id: 'dev-cat-tees', name: 'T-Shirts', slug: 't-shirts', description: 'Heavyweight essential tees', sortOrder: 3 },
    { _id: 'dev-cat-shirts', name: 'Shirts', slug: 'shirts', description: 'Architectural overshirts & tailoring', sortOrder: 4 },
    { _id: 'dev-cat-hoodies', name: 'Hoodies', slug: 'hoodies', description: 'Structured heavyweight fleece', sortOrder: 5 },
@@ -1828,7 +1828,7 @@ const devAuthUsers = [
    {
       _id: 'dev-admin-1',
       name: 'Latest Smart Admin',
-      email: 'admin@luzzio.com',
+      email: 'admin@latestsmart.lk',
       password: 'password123',
       role: 'owner',
       status: 'active',

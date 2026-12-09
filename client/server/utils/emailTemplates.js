@@ -1,5 +1,5 @@
 /**
- * Luzzio Architectural Email Templates
+ * Latest Smart Architectural Email Templates
  * Premium Light Theme - High Reliability & Clean Aesthetic
  */
 
@@ -51,8 +51,8 @@ const baseTemplate = (content, title, preheader) => `
                   <!-- BRAND HEADER -->
                   <tr>
                      <td class="header">
-                        <a href="${process.env.CLIENT_URL || 'https://luzziopremium.com'}" style="text-decoration: none; color: #000000;">
-                           <h1>LUZZIO</h1>
+                        <a href="${process.env.CLIENT_URL || 'https://latestsmartclothing.com'}" style="text-decoration: none; color: #000000;">
+                           <h1>LATEST SMART</h1>
                         </a>
                      </td>
                   </tr>
@@ -68,11 +68,11 @@ const baseTemplate = (content, title, preheader) => `
                   <tr>
                      <td class="footer">
                         <p class="text-small" style="margin-bottom: 10px;">
-                           &copy; ${new Date().getFullYear()} Luzzio | Sri Lanka
+                           &copy; ${new Date().getFullYear()} Latest Smart | Sri Lanka
                         </p>
                         <div style="margin-bottom: 10px;">
-                           <a href="${process.env.CLIENT_URL || 'https://luzziopremium.com'}" style="color: #666666; text-decoration: none; font-size: 11px; margin: 0 5px;">Shop</a>
-                           <a href="${process.env.CLIENT_URL || 'https://luzziopremium.com'}/profile" style="color: #666666; text-decoration: none; font-size: 11px; margin: 0 5px;">Account</a>
+                           <a href="${process.env.CLIENT_URL || 'https://latestsmartclothing.com'}" style="color: #666666; text-decoration: none; font-size: 11px; margin: 0 5px;">Shop</a>
+                           <a href="${process.env.CLIENT_URL || 'https://latestsmartclothing.com'}/profile" style="color: #666666; text-decoration: none; font-size: 11px; margin: 0 5px;">Account</a>
                         </div>
                      </td>
                   </tr>
@@ -163,7 +163,7 @@ exports.orderConfirmationTemplate = (order, user, isAdmin = false) => {
       </div>
 
       <div class="text-center">
-         <a href="${process.env.CLIENT_URL || 'https://luzziopremium.com'}/${isAdmin ? 'admin/orders' : 'profile'}?order=${order._id}" class="btn">
+         <a href="${process.env.CLIENT_URL || 'https://latestsmartclothing.com'}/${isAdmin ? 'admin/orders' : 'profile'}?order=${order._id}" class="btn">
             ${isAdmin ? 'Manage Order' : 'View Order'}
          </a>
       </div>

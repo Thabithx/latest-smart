@@ -19,9 +19,9 @@ const PORT = process.env.PORT || 5001;
 // CORS Configuration (Must be before all other middleware/routes)
 const allowedOrigins = [
    process.env.CLIENT_URL,
-   'https://luzziopremium.com',
-   'https://www.luzziopremium.com',
-   'https://luzzio.vercel.app',
+   'https://latestsmartclothing.com',
+   'https://www.latestsmartclothing.com',
+   'https://latest-smart-store.01frost2222.workers.dev',
    'http://localhost:5173',
    'http://localhost:5174'
 ].filter(Boolean);
@@ -31,7 +31,7 @@ const corsOptions = {
       if (!origin) return callback(null, true);
 
       const isAllowed = allowedOrigins.some(allowed => origin.startsWith(allowed)) ||
-         origin.includes('luzziopremium.com');
+         origin.includes('latestsmartclothing.com');
 
       if (isAllowed || process.env.NODE_ENV !== 'production') {
          callback(null, true);
@@ -129,7 +129,7 @@ app.use('/api/analytics', analyticsRoutes);
 
 // Base route
 app.get('/', (req, res) => {
-   res.send('Luzzio API is running...');
+   res.send('Latest Smart API is running...');
 });
 
 // Create a global error handling middleware

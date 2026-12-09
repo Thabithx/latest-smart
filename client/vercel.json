@@ -2,7 +2,7 @@
    "rewrites": [
       {
          "source": "/facebook-product-feed",
-         "destination": "https://luzzio-production.up.railway.app/facebook-product-feed"
+         "destination": "https://latest-smart.onrender.com/facebook-product-feed"
       },
       {
          "source": "/(.*)",

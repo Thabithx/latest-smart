@@ -39,9 +39,6 @@ function createApp({ enableRateLimit = true } = {}) {
       'https://latestsmartclothing.com',
       'https://www.latestsmartclothing.com',
       'https://latest-smart-store.01frost2222.workers.dev',
-      'https://luzziopremium.com',
-      'https://www.luzziopremium.com',
-      'https://luzzio.vercel.app',
       'http://localhost:5173',
       'http://localhost:5174',
       'http://localhost:5177',
@@ -57,7 +54,6 @@ function createApp({ enableRateLimit = true } = {}) {
 
          const isAllowed = dynamicAllowed.some((allowed) => origin.startsWith(allowed)) ||
             origin.includes('latestsmartclothing.com') ||
-            origin.includes('luzziopremium.com') ||
             origin.includes('latestsmart.lk') ||
             origin.includes('pages.dev') ||
             origin.includes('workers.dev') ||
