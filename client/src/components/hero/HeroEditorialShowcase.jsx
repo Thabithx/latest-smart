@@ -14,8 +14,8 @@ const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
 
 /**
  * 6-piece foreground garment composition (white trousers excluded from Hero).
- * Scaled larger across the center corridor with strict CW/CCW alternating angles,
- * individualized inertial mass, and layered response depth.
+ * Desktop keeps wide horizontal arc; Mobile shrinks products slightly and places
+ * the Varsity Jacket smack in the center flanked by Tee, Denims, Shirts, Polos & Outerwear.
  */
 const HERO_GARMENT_SLOTS = [
    {
@@ -29,23 +29,24 @@ const HERO_GARMENT_SLOTS = [
       imgH: 690,
       baseRotate: -10,
       entranceTwist: -14,
-      z: 18,
+      z: 19,
       leftPct: '1%',
       topPct: '19%',
       centerX: 0.115,
       centerY: 0.48,
-      mobileLeftPct: '1%',
-      mobileTopPct: '14%',
-      mobileCenterX: 0.175,
-      mobileCenterY: 0.34,
-      widthClass: 'w-[33%] sm:w-[22.5%] lg:w-[21%]',
+      mobileLeftPct: '7%',
+      mobileTopPct: '44%',
+      mobileCenterX: 0.2,
+      mobileCenterY: 0.58,
+      widthClass: 'w-[26%] sm:w-[22.5%] lg:w-[21%]',
       mass: 1.05,
       depthGain: 0.85,
       floatSpeed: 0.28,
       floatAmpY: 2.3,
       floatAmpRot: 0.16,
       floatPhaseOffset: 0.0,
-      badgeAlign: 'left-in'
+      desktopAlign: 'left-in',
+      mobileAlign: 'left-in'
    },
    {
       key: 'polos',
@@ -63,18 +64,19 @@ const HERO_GARMENT_SLOTS = [
       topPct: '23%',
       centerX: 0.27,
       centerY: 0.52,
-      mobileLeftPct: '31%',
-      mobileTopPct: '12%',
-      mobileCenterX: 0.48,
-      mobileCenterY: 0.32,
-      widthClass: 'w-[34%] sm:w-[23.5%] lg:w-[22%]',
+      mobileLeftPct: '36.5%',
+      mobileTopPct: '50%',
+      mobileCenterX: 0.5,
+      mobileCenterY: 0.66,
+      widthClass: 'w-[27%] sm:w-[23.5%] lg:w-[22%]',
       mass: 0.9,
       depthGain: 1.02,
       floatSpeed: 0.24,
       floatAmpY: 2.6,
       floatAmpRot: 0.15,
       floatPhaseOffset: 1.25,
-      badgeAlign: 'center'
+      desktopAlign: 'center',
+      mobileAlign: 'center'
    },
    {
       key: 'denims',
@@ -92,18 +94,19 @@ const HERO_GARMENT_SLOTS = [
       topPct: '14%',
       centerX: 0.41,
       centerY: 0.47,
-      mobileLeftPct: '66%',
-      mobileTopPct: '10%',
-      mobileCenterX: 0.79,
-      mobileCenterY: 0.33,
-      widthClass: 'w-[25%] sm:w-[17%] lg:w-[16%]',
+      mobileLeftPct: '71%',
+      mobileTopPct: '13%',
+      mobileCenterX: 0.81,
+      mobileCenterY: 0.3,
+      widthClass: 'w-[20%] sm:w-[17%] lg:w-[16%]',
       mass: 1.22,
       depthGain: 0.88,
       floatSpeed: 0.26,
       floatAmpY: 2.8,
       floatAmpRot: 0.18,
       floatPhaseOffset: 2.5,
-      badgeAlign: 'mobile-right-in'
+      desktopAlign: 'center',
+      mobileAlign: 'right-in'
    },
    {
       key: 'jackets',
@@ -121,18 +124,19 @@ const HERO_GARMENT_SLOTS = [
       topPct: '17%',
       centerX: 0.555,
       centerY: 0.5,
-      mobileLeftPct: '2%',
-      mobileTopPct: '42%',
-      mobileCenterX: 0.21,
-      mobileCenterY: 0.64,
-      widthClass: 'w-[38%] sm:w-[27%] lg:w-[25.5%]',
+      mobileLeftPct: '35%',
+      mobileTopPct: '24%',
+      mobileCenterX: 0.5,
+      mobileCenterY: 0.42,
+      widthClass: 'w-[30%] sm:w-[27%] lg:w-[25.5%]',
       mass: 0.84,
       depthGain: 1.15,
       floatSpeed: 0.22,
       floatAmpY: 2.8,
       floatAmpRot: 0.14,
       floatPhaseOffset: 3.7,
-      badgeAlign: 'center'
+      desktopAlign: 'center',
+      mobileAlign: 'center'
    },
    {
       key: 'outerwear',
@@ -150,18 +154,19 @@ const HERO_GARMENT_SLOTS = [
       topPct: '23%',
       centerX: 0.735,
       centerY: 0.53,
-      mobileLeftPct: '31%',
-      mobileTopPct: '45%',
-      mobileCenterX: 0.50,
-      mobileCenterY: 0.66,
-      widthClass: 'w-[38%] sm:w-[26.5%] lg:w-[25%]',
+      mobileLeftPct: '65%',
+      mobileTopPct: '44%',
+      mobileCenterX: 0.79,
+      mobileCenterY: 0.58,
+      widthClass: 'w-[28.5%] sm:w-[26.5%] lg:w-[25%]',
       mass: 1.0,
       depthGain: 1.05,
       floatSpeed: 0.3,
       floatAmpY: 2.4,
       floatAmpRot: 0.17,
       floatPhaseOffset: 4.9,
-      badgeAlign: 'center'
+      desktopAlign: 'center',
+      mobileAlign: 'right-in'
    },
    {
       key: 't-shirts',
@@ -174,23 +179,24 @@ const HERO_GARMENT_SLOTS = [
       imgH: 663,
       baseRotate: 8.5,
       entranceTwist: 12,
-      z: 22,
+      z: 23,
       leftPct: '76.5%',
       topPct: '19%',
       centerX: 0.88,
       centerY: 0.5,
-      mobileLeftPct: '63%',
-      mobileTopPct: '43%',
-      mobileCenterX: 0.81,
-      mobileCenterY: 0.65,
-      widthClass: 'w-[35%] sm:w-[24%] lg:w-[22.5%]',
+      mobileLeftPct: '6%',
+      mobileTopPct: '15%',
+      mobileCenterX: 0.195,
+      mobileCenterY: 0.28,
+      widthClass: 'w-[27%] sm:w-[24%] lg:w-[22.5%]',
       mass: 1.15,
       depthGain: 0.92,
       floatSpeed: 0.25,
       floatAmpY: 2.5,
       floatAmpRot: 0.16,
       floatPhaseOffset: 5.9,
-      badgeAlign: 'right-in'
+      desktopAlign: 'right-in',
+      mobileAlign: 'left-in'
    }
 ];
 
@@ -225,39 +231,47 @@ function resolveSlotHref(slot, products) {
    return hasCategoryMatch ? `/products?category=${slot.categorySlug}` : '/products';
 }
 
-function CategoryPointerLabel({ label, badgeAlign }) {
+function CategoryPointerLabel({ item, isMobileViewport }) {
+   const align = isMobileViewport ? item.mobileAlign : item.desktopAlign;
    const alignClasses = {
-      'left-in': 'left-4 sm:left-2 translate-x-0 items-start',
-      'right-in': 'right-12 sm:right-6 translate-x-0 items-end',
-      'mobile-right-in': 'right-5 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 items-end sm:items-center',
+      'left-in': 'left-2 sm:left-2 translate-x-0 items-start',
+      'right-in': 'right-6 sm:right-5 translate-x-0 items-end',
       center: 'left-1/2 -translate-x-1/2 items-center'
    };
 
    return (
-      <Motion.div
-         initial={{ opacity: 0, y: 8, scale: 0.95 }}
-         animate={{ opacity: 1, y: 0, scale: 1 }}
-         exit={{ opacity: 0, y: 5, scale: 0.96 }}
-         transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-         className={cn(
-            'pointer-events-none absolute -top-9 sm:-top-10 z-50 flex flex-col whitespace-nowrap',
-            alignClasses[badgeAlign] || alignClasses.center
-         )}
+      <div
+         style={{
+            left: isMobileViewport ? item.mobileLeftPct : item.leftPct,
+            top: isMobileViewport ? item.mobileTopPct : item.topPct
+         }}
+         className={cn('pointer-events-none absolute', item.widthClass)}
       >
-         <span className="ls-hero-pill inline-flex items-center px-3 py-1 border text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] shadow-[0_8px_20px_rgba(0,0,0,0.08)]">
-            <span>{label}</span>
-         </span>
-
-         <svg
-            aria-hidden="true"
-            viewBox="0 0 12 16"
-            className="w-3 h-4 shrink-0"
-            fill="none"
+         <Motion.div
+            initial={{ opacity: 0, y: 8, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 5, scale: 0.96 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className={cn(
+               'pointer-events-none absolute -top-9 sm:-top-10 flex flex-col whitespace-nowrap',
+               alignClasses[align] || alignClasses.center
+            )}
          >
-            <line x1="6" y1="0" x2="6" y2="12" stroke="#141414" strokeOpacity="0.45" strokeWidth="1" />
-            <circle cx="6" cy="13" r="1.75" fill="#141414" />
-         </svg>
-      </Motion.div>
+            <span className="ls-hero-pill inline-flex items-center px-3 py-1 border text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] shadow-[0_8px_20px_rgba(0,0,0,0.08)]">
+               <span>{item.categoryLabel}</span>
+            </span>
+
+            <svg
+               aria-hidden="true"
+               viewBox="0 0 12 16"
+               className="w-3 h-4 shrink-0"
+               fill="none"
+            >
+               <line x1="6" y1="0" x2="6" y2="12" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1" />
+               <circle cx="6" cy="13" r="1.75" fill="currentColor" />
+            </svg>
+         </Motion.div>
+      </div>
    );
 }
 
@@ -268,6 +282,7 @@ function HeroFloatingGarment({
    pointerRef,
    sampleDelayedPointer,
    activeId,
+   activeCenterX,
    clickedId,
    isMobileViewport,
    reducedMotion,
@@ -320,15 +335,24 @@ function HeroFloatingGarment({
       const sim = simRef.current;
       const stageEl = stageRef.current;
       const pState = pointerRef.current;
+      const myCenterX = isMobileViewport ? item.mobileCenterX : item.centerX;
 
       let targetX = 0;
-      let targetY = isActive ? -9 : 0;
+      let targetY = isActive ? -5 : 0;
       let targetRot = item.baseRotate;
       let targetSkew = 0;
       let targetTiltX = 0;
       let targetTiltY = 0;
 
-      // 1. Subtle staggered idle breathing after individual card finishes entering
+      // Gently nudge neighbor garments laterally away from the focused card rather than clipping through it
+      if (anotherIsFocused && typeof activeCenterX === 'number') {
+         const deltaX = myCenterX - activeCenterX;
+         if (Math.abs(deltaX) > 0.01) {
+            targetX += deltaX > 0 ? 7 : -7;
+         }
+      }
+
+      // 1. Gentle ambient drift at rest after individual card finishes entering
       if (!isActive && !isClicked && time > settleStartMs) {
          const sec = (time - settleStartMs) / 1000;
          const ramp = Math.min(1, sec / 1.1);
@@ -336,10 +360,10 @@ function HeroFloatingGarment({
          targetRot += ramp * Math.sin(sec * (item.floatSpeed * 0.8) + item.floatPhaseOffset) * item.floatAmpRot;
       }
 
-      // 2. Gentle ambient drift at rest; responsive liquid ripple & velocity physics activate cleanly on product hover or touch drag
+      // 2. Gentle ambient drift at rest; responsive liquid ripple & velocity physics activate on product hover or touch drag
       if (stageEl) {
          const rect = pState.cachedRect || stageEl.getBoundingClientRect();
-         const cx = rect.left + rect.width * (isMobileViewport ? item.mobileCenterX : item.centerX);
+         const cx = rect.left + rect.width * myCenterX;
          const cy = rect.top + rect.height * (isMobileViewport ? item.mobileCenterY : item.centerY);
 
          const dx = pState.x - cx;
@@ -347,10 +371,10 @@ function HeroFloatingGarment({
          const dist = Math.hypot(dx, dy);
          const radius = isMobileViewport ? 225 : 340;
          const proximity = pState.active ? Math.exp(-(dist * dist) / (2 * radius * radius)) : 0;
-         const interactiveEngaged = Boolean(activeId) || pState.isTouchDragging || Math.hypot(pState.inertiaVx, pState.inertiaVy) > 12;
+         const interactiveEngaged =
+            Boolean(activeId) || pState.isTouchDragging || Math.hypot(pState.inertiaVx, pState.inertiaVy) > 12;
 
          if (interactiveEngaged) {
-            // Distance-dependent wave delay (40ms -> 230ms ripple outward from pointer)
             const rippleDelayMs = clamp(dist * 0.36, 0, 230);
             const delayed = sampleDelayedPointer(performance.now() - rippleDelayMs);
             const waveStrength = Math.exp(-(dist * dist) / (2 * (radius * 1.45) ** 2));
@@ -386,7 +410,7 @@ function HeroFloatingGarment({
                targetTiltX = clamp((-dy / radius) * (isActive ? 7.5 : 3.8) * (0.4 + proximity), -7.5, 7.5);
             }
          } else if (pState.active) {
-            // Unhovered passive mouse drift over empty white canvas: super gentle ambient parallax, zero shake
+            // Unhovered passive mouse drift over empty canvas: calm subtle parallax, zero shake
             const subtleGain = 0.012 * (0.3 + proximity) * item.depthGain;
             targetX += clamp(dx * subtleGain, -6, 6);
             targetY += clamp(dy * subtleGain, -5, 5);
@@ -426,7 +450,6 @@ function HeroFloatingGarment({
       physTiltY.set(sim.tiltY);
    });
 
-   const zOrder = isClicked ? 60 : isActive ? 50 : item.z;
    const entranceDelay = 0.28 + index * 0.16;
 
    return (
@@ -434,11 +457,12 @@ function HeroFloatingGarment({
          style={{
             left: isMobileViewport ? item.mobileLeftPct : item.leftPct,
             top: isMobileViewport ? item.mobileTopPct : item.topPct,
-            zIndex: zOrder
+            // Preserve natural stacking order permanently so back garments never snap/pop through foreground overlaps
+            zIndex: item.z
          }}
          className={cn('absolute origin-center', item.widthClass)}
       >
-         {/* Outer layer: Dedicated staggered liquid entrance so garments arrive one by one cleanly */}
+         {/* Outer layer: Dedicated staggered liquid entrance */}
          <Motion.div
             initial={
                reducedMotion
@@ -471,9 +495,9 @@ function HeroFloatingGarment({
                   transformStyle: 'preserve-3d'
                }}
                animate={{
-                  scale: isClicked ? 1.1 : isActive ? 1.075 : anotherIsFocused ? 0.96 : 1
+                  scale: isClicked ? 1.055 : isActive ? 1.04 : anotherIsFocused ? 0.98 : 1
                }}
-               transition={{ type: 'spring', stiffness: 155, damping: 20, mass: 0.85 }}
+               transition={{ type: 'spring', stiffness: 155, damping: 21, mass: 0.85 }}
                className="relative w-full will-change-transform"
             >
                <button
@@ -502,23 +526,14 @@ function HeroFloatingGarment({
                      decoding="async"
                      style={{
                         filter: isActive || isClicked
-                           ? 'drop-shadow(0 28px 40px rgba(0, 0, 0, 0.25))'
+                           ? 'drop-shadow(0 24px 34px rgba(0, 0, 0, 0.28))'
                            : anotherIsFocused
-                              ? 'drop-shadow(0 10px 14px rgba(0, 0, 0, 0.10))'
-                              : 'drop-shadow(0 16px 24px rgba(0, 0, 0, 0.15))'
+                              ? 'drop-shadow(0 10px 14px rgba(0, 0, 0, 0.12))'
+                              : 'drop-shadow(0 14px 22px rgba(0, 0, 0, 0.16))'
                      }}
                      className="w-full h-auto object-contain select-none pointer-events-none transition-[filter] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
                   />
                </button>
-
-               <AnimatePresence>
-                  {isActive && (
-                     <CategoryPointerLabel
-                        label={item.categoryLabel}
-                        badgeAlign={item.badgeAlign}
-                     />
-                  )}
-               </AnimatePresence>
             </Motion.div>
          </Motion.div>
       </div>
@@ -532,7 +547,6 @@ export function HeroEditorialShowcase({ products = [] }) {
    const stageRef = useRef(null);
    const navTimeoutRef = useRef(0);
 
-   // High-frequency pointer + wave trail + touch inertia state (no React re-renders)
    const pointerRef = useRef({
       active: false,
       isTouchDragging: false,
@@ -576,7 +590,6 @@ export function HeroEditorialShowcase({ products = [] }) {
       };
    }, []);
 
-   // Step pointer velocity decay & inertia dissipation outside pointer events
    useAnimationFrame((time, delta) => {
       const dt = Math.min(delta, 40) / 1000;
       const p = pointerRef.current;
@@ -608,7 +621,6 @@ export function HeroEditorialShowcase({ products = [] }) {
       const instVx = p.lastTime ? (clientX - p.lastX) / dt : 0;
       const instVy = p.lastTime ? (clientY - p.lastY) / dt : 0;
 
-      // Smoothed cursor momentum velocity
       p.vx = clamp(p.vx * 0.65 + instVx * 0.35, -1800, 1800);
       p.vy = clamp(p.vy * 0.65 + instVy * 0.35, -1800, 1800);
       p.x = clientX;
@@ -673,7 +685,6 @@ export function HeroEditorialShowcase({ products = [] }) {
    const handleSectionPointerEnd = useCallback((e) => {
       const p = pointerRef.current;
       if (e.pointerType !== 'mouse') {
-         // Preserve touch swipe release inertia so cards settle naturally
          p.inertiaVx = clamp(p.vx * 0.85, -1400, 1400);
          p.inertiaVy = clamp(p.vy * 0.85, -1400, 1400);
       }
@@ -693,6 +704,17 @@ export function HeroEditorialShowcase({ products = [] }) {
       [products]
    );
 
+   const activeItem = useMemo(
+      () => heroItems.find((it) => it.key === activeId) || null,
+      [heroItems, activeId]
+   );
+
+   const activeCenterX = activeItem
+      ? isMobileViewport
+         ? activeItem.mobileCenterX
+         : activeItem.centerX
+      : null;
+
    const handleHoverStart = useCallback((key) => {
       setActiveId(key);
    }, []);
@@ -703,7 +725,6 @@ export function HeroEditorialShowcase({ products = [] }) {
 
    const handleActivateGarment = useCallback(
       (e, item) => {
-         // Ignore taps triggered at the end of a finger drag gesture
          if (pointerRef.current.dragged) {
             e.preventDefault();
             pointerRef.current.dragged = false;
@@ -742,7 +763,7 @@ export function HeroEditorialShowcase({ products = [] }) {
          onClick={(e) => {
             if (e.target === sectionRef.current) setActiveId(null);
          }}
-         className="ls-editorial-hero relative w-full bg-[#FFFFFF] overflow-hidden select-none touch-pan-y min-h-[68svh] sm:min-h-[78svh] lg:min-h-[calc(100svh-90px)] flex flex-col items-center justify-center px-2 sm:px-6 lg:px-8 py-8 sm:py-8 lg:py-9 border-b border-black/10"
+         className="ls-editorial-hero relative w-full bg-[#FFFFFF] overflow-hidden select-none touch-pan-y min-h-[68svh] sm:min-h-[78svh] lg:min-h-[calc(100svh-90px)] flex flex-col items-center justify-center px-2 sm:px-6 lg:px-8 py-8 sm:py-8 lg:py-9 border-b border-black/10 transition-colors duration-300"
       >
          <div className="relative w-full max-w-[1320px] mx-auto flex flex-col items-center justify-center">
             {/* Editorial Motto & Interactive Garment Stage */}
@@ -762,7 +783,7 @@ export function HeroEditorialShowcase({ products = [] }) {
                      </Motion.span>
                   </span>
 
-                  {/* Balanced center corridor bringing YOURS. closer beneath the enlarged garments */}
+                  {/* Balanced center corridor bringing YOURS. closer beneath the garments */}
                   <span aria-hidden="true" className="block h-[42vw] sm:h-[22.5vw] lg:h-[14.5rem]" />
 
                   <span className="block overflow-hidden w-full leading-[0.82]">
@@ -777,7 +798,7 @@ export function HeroEditorialShowcase({ products = [] }) {
                   </span>
                </h1>
 
-               {/* Floating 6-Piece Liquid Physics Stage */}
+               {/* Floating 6-Piece Liquid Physics Stage (static natural overlap prevents pop-through) */}
                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                   <div
                      ref={stageRef}
@@ -792,6 +813,7 @@ export function HeroEditorialShowcase({ products = [] }) {
                            pointerRef={pointerRef}
                            sampleDelayedPointer={sampleDelayedPointer}
                            activeId={activeId}
+                           activeCenterX={activeCenterX}
                            clickedId={clickedId}
                            isMobileViewport={isMobileViewport}
                            reducedMotion={Boolean(reducedMotion)}
@@ -800,6 +822,21 @@ export function HeroEditorialShowcase({ products = [] }) {
                            onActivate={handleActivateGarment}
                         />
                      ))}
+                  </div>
+               </div>
+
+               {/* Always-on-top boxed category badge overlay so back items reveal labels cleanly without z-index popping */}
+               <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-[70]">
+                  <div className="relative w-full max-w-[1180px] h-full">
+                     <AnimatePresence>
+                        {activeItem && (
+                           <CategoryPointerLabel
+                              key={activeItem.key}
+                              item={activeItem}
+                              isMobileViewport={isMobileViewport}
+                           />
+                        )}
+                     </AnimatePresence>
                   </div>
                </div>
             </div>

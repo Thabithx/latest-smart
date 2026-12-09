@@ -268,38 +268,79 @@ html[data-theme="crimson"] .ls-hero-glass {
   border-radius: 0px !important;
 }
 
-/* Editorial Interactive Hero Canvas & Pure Minimal Aesthetics (#FFFFFF / #E5232A / #D5D5D5) */
-.ls-storefront .ls-editorial-hero {
+/* Editorial Interactive Hero Canvas — Theme-Aware (White & Crimson Modes) */
+:root .ls-storefront .ls-editorial-hero,
+html[data-theme="white"] .ls-storefront .ls-editorial-hero {
   background: #FFFFFF !important;
   background-image: none !important;
   color: #141414 !important;
+  border-bottom-color: rgba(20, 20, 20, 0.10) !important;
 }
 
-.ls-storefront .ls-editorial-hero .ls-editorial-make-it {
+:root .ls-storefront .ls-editorial-hero .ls-editorial-make-it,
+html[data-theme="white"] .ls-storefront .ls-editorial-hero .ls-editorial-make-it {
   color: #7A7A7A !important;
 }
 
-.ls-storefront .ls-editorial-hero .ls-editorial-yours {
+:root .ls-storefront .ls-editorial-hero .ls-editorial-yours,
+html[data-theme="white"] .ls-storefront .ls-editorial-hero .ls-editorial-yours {
   color: #D5D5D5 !important;
 }
 
-.ls-storefront .ls-editorial-hero .ls-hero-pill {
+:root .ls-storefront .ls-editorial-hero .ls-hero-pill,
+html[data-theme="white"] .ls-storefront .ls-editorial-hero .ls-hero-pill {
   border-radius: 0px !important;
   background-color: #FFFFFF !important;
   color: #141414 !important;
   border: 1.5px solid rgba(20, 20, 20, 0.85) !important;
 }
 
-.ls-storefront .ls-editorial-hero .ls-hero-shop-btn {
+:root .ls-storefront .ls-editorial-hero .ls-hero-shop-btn,
+html[data-theme="white"] .ls-storefront .ls-editorial-hero .ls-hero-shop-btn {
   border-radius: 0px !important;
   background-color: #141414 !important;
   color: #FFFFFF !important;
   border: 1px solid #141414 !important;
 }
 
-.ls-storefront .ls-editorial-hero .ls-hero-shop-btn:hover {
+:root .ls-storefront .ls-editorial-hero .ls-hero-shop-btn:hover,
+html[data-theme="white"] .ls-storefront .ls-editorial-hero .ls-hero-shop-btn:hover {
   background-color: #E5232A !important;
   border-color: #E5232A !important;
+  color: #FFFFFF !important;
+}
+
+html[data-theme="crimson"] .ls-storefront .ls-editorial-hero {
+  background: radial-gradient(circle at 50% 42%, #680004 0%, #4E0002 68%, #3B0002 100%) !important;
+  color: #FFFFFF !important;
+  border-bottom-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+html[data-theme="crimson"] .ls-storefront .ls-editorial-hero .ls-editorial-make-it {
+  color: #D6A8AA !important;
+}
+
+html[data-theme="crimson"] .ls-storefront .ls-editorial-hero .ls-editorial-yours {
+  color: rgba(255, 255, 255, 0.22) !important;
+}
+
+html[data-theme="crimson"] .ls-storefront .ls-editorial-hero .ls-hero-pill {
+  border-radius: 0px !important;
+  background-color: #180001 !important;
+  color: #FFFFFF !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+}
+
+html[data-theme="crimson"] .ls-storefront .ls-editorial-hero .ls-hero-shop-btn {
+  border-radius: 0px !important;
+  background-color: #FFFFFF !important;
+  color: #141414 !important;
+  border: 1px solid #FFFFFF !important;
+}
+
+html[data-theme="crimson"] .ls-storefront .ls-editorial-hero .ls-hero-shop-btn:hover {
+  background-color: #E53935 !important;
+  border-color: #E53935 !important;
   color: #FFFFFF !important;
 }
 
