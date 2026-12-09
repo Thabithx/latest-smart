@@ -47,7 +47,7 @@ const settingsSchema = new mongoose.Schema({
    },
    showroomHours: {
       type: String,
-      default: 'Mon – Sat: 9:00 AM – 7:00 PM'
+      default: 'Mon – Sat: 9:30 AM – 7:30 PM'
    },
    fadarPickupName: {
       type: String,

@@ -504,7 +504,7 @@ export function ShowroomSection({ products = [] }) {
                                     Hours
                                  </p>
                                  <p className="text-xs font-medium text-white/90 mt-0.5">
-                                    Mon - Sat · 9 AM - 7 PM
+                                    Mon - Sat · 9:30 AM - 7:30 PM
                                  </p>
                               </div>
                            </div>

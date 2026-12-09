@@ -69,24 +69,24 @@ const SHOWROOM_FILTERS = [
 const DEFAULT_TESTIMONIALS = [
    {
       id: 't1',
-      name: 'Kaveesha P.',
+      name: 'Kavindu R.',
       location: 'Colombo',
-      item: 'Obsidian 320GSM Boxy Tee',
-      quote: 'Clean drape and substantial cotton weight. Keeps its neckline shape even after weeks of wear.'
+      item: 'Monaco Stripe Polo',
+      quote: 'Bro the quality on this polo is honestly supiri. Heavy fabric, clean drape, and the collar sits proper sharp — instant drip without trying too hard.'
    },
    {
       id: 't2',
-      name: 'Aryan F.',
+      name: 'Shenal M.',
       location: 'Kandy',
-      item: 'Crimson Signature Hoodie',
-      quote: 'Tried the fleece heavyweight fit inside the showroom. The drape and stitch finish are sharp and understated.'
+      item: 'LA Varsity Bomber',
+      quote: 'Straight fire machan. Ordered online and got it next day itself, the boxy cut and embroidery look way cleaner in real life than in the pics.'
    },
    {
       id: 't3',
-      name: 'Dilantha S.',
+      name: 'Tharindu D.',
       location: 'Anuradhapura',
-      item: 'Camp Collar Overshirt',
-      quote: 'Visited the store near New Bus Stand and found the exact fit within minutes.'
+      item: 'Tailored Pinstripe Shirt',
+      quote: 'Walked into the shop near New Bus Stand just to browse and ended up copping two full fits. Proper drip and supiri vibe for the price.'
    }
 ];
 
@@ -353,7 +353,7 @@ export function Home() {
                                        loading="lazy"
                                        width="640"
                                        height="640"
-                                       className="w-full h-full object-contain object-center drop-shadow-[0_14px_22px_rgba(0,0,0,0.34)] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover:scale-[1.06]"
+                                       className="w-full h-full object-contain object-center drop-shadow-[0_4px_8px_rgba(0,0,0,0.08)] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform group-hover:scale-[1.06]"
                                     />
                                     {count > 0 && (
                                        <span data-on-photo="true" className="ls-keep-dark ls-keep-white absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#141414]/85 border border-white/20 text-[10px] font-semibold uppercase tracking-wider text-white">

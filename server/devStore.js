@@ -740,7 +740,7 @@ let devStoreSettings = {
    codEnabled: true,
    kokoEnabled: true,
    payhereEnabled: true,
-   showroomHours: 'Mon – Sat: 9:00 AM – 7:00 PM',
+   showroomHours: 'Mon – Sat: 9:30 AM – 7:30 PM',
    fadarPickupName: 'Latest Smart Flagship',
    fadarOriginCity: 'Anuradhapura',
    fadarDefaultWeight: 1,

@@ -41,9 +41,9 @@ const HERO_GARMENT_SLOTS = [
       widthClass: 'w-[33%] sm:w-[22.5%] lg:w-[21%]',
       mass: 1.05,
       depthGain: 0.85,
-      floatSpeed: 0.58,
-      floatAmpY: 3.4,
-      floatAmpRot: 0.32,
+      floatSpeed: 0.28,
+      floatAmpY: 2.3,
+      floatAmpRot: 0.16,
       floatPhaseOffset: 0.0,
       badgeAlign: 'left-in'
    },
@@ -70,9 +70,9 @@ const HERO_GARMENT_SLOTS = [
       widthClass: 'w-[34%] sm:w-[23.5%] lg:w-[22%]',
       mass: 0.9,
       depthGain: 1.02,
-      floatSpeed: 0.49,
-      floatAmpY: 3.8,
-      floatAmpRot: 0.3,
+      floatSpeed: 0.24,
+      floatAmpY: 2.6,
+      floatAmpRot: 0.15,
       floatPhaseOffset: 1.25,
       badgeAlign: 'center'
    },
@@ -99,9 +99,9 @@ const HERO_GARMENT_SLOTS = [
       widthClass: 'w-[25%] sm:w-[17%] lg:w-[16%]',
       mass: 1.22,
       depthGain: 0.88,
-      floatSpeed: 0.53,
-      floatAmpY: 4.0,
-      floatAmpRot: 0.36,
+      floatSpeed: 0.26,
+      floatAmpY: 2.8,
+      floatAmpRot: 0.18,
       floatPhaseOffset: 2.5,
       badgeAlign: 'mobile-right-in'
    },
@@ -128,9 +128,9 @@ const HERO_GARMENT_SLOTS = [
       widthClass: 'w-[38%] sm:w-[27%] lg:w-[25.5%]',
       mass: 0.84,
       depthGain: 1.15,
-      floatSpeed: 0.45,
-      floatAmpY: 4.2,
-      floatAmpRot: 0.28,
+      floatSpeed: 0.22,
+      floatAmpY: 2.8,
+      floatAmpRot: 0.14,
       floatPhaseOffset: 3.7,
       badgeAlign: 'center'
    },
@@ -157,9 +157,9 @@ const HERO_GARMENT_SLOTS = [
       widthClass: 'w-[38%] sm:w-[26.5%] lg:w-[25%]',
       mass: 1.0,
       depthGain: 1.05,
-      floatSpeed: 0.6,
-      floatAmpY: 3.6,
-      floatAmpRot: 0.34,
+      floatSpeed: 0.3,
+      floatAmpY: 2.4,
+      floatAmpRot: 0.17,
       floatPhaseOffset: 4.9,
       badgeAlign: 'center'
    },
@@ -186,9 +186,9 @@ const HERO_GARMENT_SLOTS = [
       widthClass: 'w-[35%] sm:w-[24%] lg:w-[22.5%]',
       mass: 1.15,
       depthGain: 0.92,
-      floatSpeed: 0.52,
-      floatAmpY: 3.9,
-      floatAmpRot: 0.35,
+      floatSpeed: 0.25,
+      floatAmpY: 2.5,
+      floatAmpRot: 0.16,
       floatPhaseOffset: 5.9,
       badgeAlign: 'right-in'
    }
@@ -244,8 +244,7 @@ function CategoryPointerLabel({ label, badgeAlign }) {
             alignClasses[badgeAlign] || alignClasses.center
          )}
       >
-         <span className="ls-hero-pill inline-flex items-center gap-1.5 px-2.5 py-1 border text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] shadow-[0_8px_20px_rgba(0,0,0,0.08)]">
-            <span className="ls-hero-dot w-1.5 h-1.5 shrink-0" aria-hidden="true" />
+         <span className="ls-hero-pill inline-flex items-center px-3 py-1 border text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] shadow-[0_8px_20px_rgba(0,0,0,0.08)]">
             <span>{label}</span>
          </span>
 
@@ -256,7 +255,7 @@ function CategoryPointerLabel({ label, badgeAlign }) {
             fill="none"
          >
             <line x1="6" y1="0" x2="6" y2="12" stroke="#141414" strokeOpacity="0.45" strokeWidth="1" />
-            <circle cx="6" cy="13" r="2" fill="#E5232A" />
+            <circle cx="6" cy="13" r="1.75" fill="#141414" />
          </svg>
       </Motion.div>
    );
@@ -337,7 +336,7 @@ function HeroFloatingGarment({
          targetRot += ramp * Math.sin(sec * (item.floatSpeed * 0.8) + item.floatPhaseOffset) * item.floatAmpRot;
       }
 
-      // 2. Weighted liquid ripple + distance-based individual response + touch release inertia
+      // 2. Gentle ambient drift at rest; responsive liquid ripple & velocity physics activate cleanly on product hover or touch drag
       if (stageEl) {
          const rect = pState.cachedRect || stageEl.getBoundingClientRect();
          const cx = rect.left + rect.width * (isMobileViewport ? item.mobileCenterX : item.centerX);
@@ -348,45 +347,49 @@ function HeroFloatingGarment({
          const dist = Math.hypot(dx, dy);
          const radius = isMobileViewport ? 225 : 340;
          const proximity = pState.active ? Math.exp(-(dist * dist) / (2 * radius * radius)) : 0;
+         const interactiveEngaged = Boolean(activeId) || pState.isTouchDragging || Math.hypot(pState.inertiaVx, pState.inertiaVy) > 12;
 
-         // Distance-dependent wave delay (40ms -> 230ms ripple outward from pointer)
-         const rippleDelayMs = clamp(dist * 0.36, 0, 230);
-         const delayed = sampleDelayedPointer(performance.now() - rippleDelayMs);
-         const waveStrength = Math.exp(-(dist * dist) / (2 * (radius * 1.45) ** 2));
+         if (interactiveEngaged) {
+            // Distance-dependent wave delay (40ms -> 230ms ripple outward from pointer)
+            const rippleDelayMs = clamp(dist * 0.36, 0, 230);
+            const delayed = sampleDelayedPointer(performance.now() - rippleDelayMs);
+            const waveStrength = Math.exp(-(dist * dist) / (2 * (radius * 1.45) ** 2));
 
-         const velX = delayed ? delayed.vx : pState.vx;
-         const velY = delayed ? delayed.vy : pState.vy;
+            const velX = delayed ? delayed.vx : pState.vx;
+            const velY = delayed ? delayed.vy : pState.vy;
 
-         // Cursor momentum & swipe inertia displacement (scaled by depth and distance proximity)
-         const cursorPullGain = (0.045 + proximity * 0.085) * item.depthGain;
-         if (pState.active) {
-            targetX += clamp(dx * cursorPullGain, -28, 28);
-            targetY += clamp(dy * (cursorPullGain * 0.82), -24, 24);
-         }
+            const cursorPullGain = (0.04 + proximity * 0.08) * item.depthGain;
+            if (pState.active) {
+               targetX += clamp(dx * cursorPullGain, -24, 24);
+               targetY += clamp(dy * (cursorPullGain * 0.8), -20, 20);
+            }
 
-         // Velocity-driven drift & ripple surge (active during both mouse swoops & touch release inertia)
-         const activeVelX = velX + pState.inertiaVx * (0.45 + waveStrength * 0.75);
-         const activeVelY = velY + pState.inertiaVy * (0.45 + waveStrength * 0.75);
-         const activeSpeed = Math.hypot(activeVelX, activeVelY);
+            const activeVelX = velX + pState.inertiaVx * (0.45 + waveStrength * 0.75);
+            const activeVelY = velY + pState.inertiaVy * (0.45 + waveStrength * 0.75);
+            const activeSpeed = Math.hypot(activeVelX, activeVelY);
 
-         targetX += clamp(activeVelX * 0.022 * (0.35 + waveStrength) * item.depthGain, -34, 34);
-         targetY += clamp(activeVelY * 0.018 * (0.35 + waveStrength) * item.depthGain, -28, 28);
+            targetX += clamp(activeVelX * 0.018 * (0.35 + waveStrength) * item.depthGain, -28, 28);
+            targetY += clamp(activeVelY * 0.015 * (0.35 + waveStrength) * item.depthGain, -24, 24);
 
-         // Natural velocity wobble + magnetic rotational sway + liquid skew
-         const swayTorque = clamp((activeVelX / 880) * 8.5 * (0.4 + proximity * 0.75), -8.5, 8.5);
-         const radialSpin = pState.active ? clamp((dx / radius) * 3.8 * proximity, -3.5, 3.5) : 0;
-         const organicWobble =
-            activeSpeed > 25
-               ? Math.sin(time * 0.0085 + item.floatPhaseOffset) * clamp(activeSpeed * 0.0042 * (0.4 + waveStrength), 0, 4.2)
-               : 0;
+            const swayTorque = clamp((activeVelX / 960) * 7.2 * (0.35 + proximity * 0.75), -7.2, 7.2);
+            const radialSpin = pState.active ? clamp((dx / radius) * 3.4 * proximity, -3.2, 3.2) : 0;
+            const organicWobble =
+               activeSpeed > 40
+                  ? Math.sin(time * 0.0048 + item.floatPhaseOffset) * clamp(activeSpeed * 0.0022 * (0.35 + waveStrength), 0, 2.0)
+                  : 0;
 
-         targetRot += swayTorque + radialSpin + organicWobble;
-         targetSkew = clamp(activeVelX * 0.0038 * (0.35 + waveStrength), -4.2, 4.2);
+            targetRot += swayTorque + radialSpin + organicWobble;
+            targetSkew = clamp(activeVelX * 0.003 * (0.35 + waveStrength), -3.5, 3.5);
 
-         // 3D perspective cursor/touch tilt stronger near focused card
-         if (pState.active) {
-            targetTiltY = clamp((dx / radius) * (isActive ? 9.5 : 5.5) * (0.45 + proximity), -9, 9);
-            targetTiltX = clamp((-dy / radius) * (isActive ? 8.5 : 4.8) * (0.45 + proximity), -8, 8);
+            if (pState.active) {
+               targetTiltY = clamp((dx / radius) * (isActive ? 8.5 : 4.2) * (0.4 + proximity), -8.5, 8.5);
+               targetTiltX = clamp((-dy / radius) * (isActive ? 7.5 : 3.8) * (0.4 + proximity), -7.5, 7.5);
+            }
+         } else if (pState.active) {
+            // Unhovered passive mouse drift over empty white canvas: super gentle ambient parallax, zero shake
+            const subtleGain = 0.012 * (0.3 + proximity) * item.depthGain;
+            targetX += clamp(dx * subtleGain, -6, 6);
+            targetY += clamp(dy * subtleGain, -5, 5);
          }
       }
 
@@ -532,6 +535,7 @@ export function HeroEditorialShowcase({ products = [] }) {
    // High-frequency pointer + wave trail + touch inertia state (no React re-renders)
    const pointerRef = useRef({
       active: false,
+      isTouchDragging: false,
       x: 0,
       y: 0,
       lastX: 0,
@@ -628,6 +632,7 @@ export function HeroEditorialShowcase({ products = [] }) {
             p.cachedRect = stageRef.current.getBoundingClientRect();
          }
          p.active = true;
+         p.isTouchDragging = e.pointerType !== 'mouse';
          p.dragged = false;
          p.downX = e.clientX;
          p.downY = e.clientY;
@@ -673,6 +678,7 @@ export function HeroEditorialShowcase({ products = [] }) {
          p.inertiaVy = clamp(p.vy * 0.85, -1400, 1400);
       }
       p.active = false;
+      p.isTouchDragging = false;
       p.vx = 0;
       p.vy = 0;
       p.lastTime = 0;
@@ -750,7 +756,7 @@ export function HeroEditorialShowcase({ products = [] }) {
                         initial={reducedMotion ? { y: '0%' } : { y: '108%' }}
                         animate={{ y: '0%' }}
                         transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
-                        className="ls-editorial-make-it block text-[#2B2B2B] font-normal tracking-[-0.02em] text-[24vw] sm:text-[18.5vw] lg:text-[clamp(7.5rem,14vw,12.5rem)]"
+                        className="ls-editorial-make-it block text-[#7A7A7A] font-normal tracking-[-0.02em] text-[24vw] sm:text-[18.5vw] lg:text-[clamp(7.5rem,14vw,12.5rem)]"
                      >
                         MAKE IT
                      </Motion.span>

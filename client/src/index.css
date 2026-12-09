@@ -276,7 +276,7 @@ html[data-theme="crimson"] .ls-hero-glass {
 }
 
 .ls-storefront .ls-editorial-hero .ls-editorial-make-it {
-  color: #2B2B2B !important;
+  color: #7A7A7A !important;
 }
 
 .ls-storefront .ls-editorial-hero .ls-editorial-yours {
@@ -288,11 +288,6 @@ html[data-theme="crimson"] .ls-hero-glass {
   background-color: #FFFFFF !important;
   color: #141414 !important;
   border: 1.5px solid rgba(20, 20, 20, 0.85) !important;
-}
-
-.ls-storefront .ls-editorial-hero .ls-hero-dot {
-  border-radius: 9999px !important;
-  background-color: #E5232A !important;
 }
 
 .ls-storefront .ls-editorial-hero .ls-hero-shop-btn {

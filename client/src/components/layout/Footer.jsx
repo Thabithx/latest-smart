@@ -218,7 +218,7 @@ export function Footer() {
 
                   <span className="inline-flex items-center gap-2 text-white/55">
                      <Clock size={13} className="text-white/40 shrink-0" />
-                     <span>Mon - Sat · 9:00 AM - 7:00 PM</span>
+                     <span>Mon - Sat · 9:30 AM - 7:30 PM</span>
                   </span>
                </div>
 
