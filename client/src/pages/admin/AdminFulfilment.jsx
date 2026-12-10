@@ -31,7 +31,7 @@ export default function AdminFulfilment({ mode = 'packing' }) {
    const [search, setSearch] = useState('');
    const [fulfillOrderModal, setFulfillOrderModal] = useState({ open: false, order: null });
    const [printState, setPrintState] = useState({ open: false, type: 'packing_slip', orders: [] });
-   const [trackingModal, setTrackingModal] = useState({ open: false, order: null, status: 'in_transit', note: '' });
+   const [trackingModal, setTrackingModal] = useState({ open: false, order: null, status: 'out for delivery', note: '' });
    const [returnModal, setReturnModal] = useState({ open: false, orderId: '', reason: 'Size Exchange', type: 'exchange', exchangeSize: 'L', exchangeColor: 'Obsidian' });
    const [inspectModal, setInspectModal] = useState({ open: false, ret: null, status: 'completed', disposition: 'restock', createExchange: true });
    const [codModal, setCodModal] = useState({ open: false, selectedOrderIds: [], courierCharges: 450, actualRemittance: 0, reference: '', notes: '' });
@@ -64,7 +64,9 @@ export default function AdminFulfilment({ mode = 'packing' }) {
    useEffect(() => { loadAll(); }, [mode]);
 
    const updatePacking = async (orderId, packingStatus) => {
-      const packerName = window.prompt('Packer name (optional):', 'Dilshan Fernando') || '';
+      const entered = window.prompt('Packer name (optional):', '');
+      if (entered === null) return;
+      const packerName = entered.trim();
       try {
          const res = await api.put(`/enterprise/orders/${orderId}/packing`, { packingStatus, packerName });
          if (res.data?.data) setOrders((p) => p.map((o) => (o._id === orderId ? res.data.data : o)));
@@ -95,7 +97,7 @@ export default function AdminFulfilment({ mode = 'packing' }) {
             status: trackingModal.status,
             note: trackingModal.note
          });
-         setTrackingModal({ open: false, order: null, status: 'in_transit', note: '' });
+         setTrackingModal({ open: false, order: null, status: 'out for delivery', note: '' });
          loadAll();
       } catch (err) {
          alert('Update failed: ' + (err.response?.data?.message || err.message));
@@ -541,12 +543,12 @@ export default function AdminFulfilment({ mode = 'packing' }) {
 
          <ShopifyModal
             open={trackingModal.open}
-            onClose={() => setTrackingModal({ open: false, order: null, status: 'in_transit', note: '' })}
+            onClose={() => setTrackingModal({ open: false, order: null, status: 'out for delivery', note: '' })}
             title={`Manual Tracking Update · ${trackingModal.order?.orderNumber || ''}`}
             subtitle="Requires an audit note so manual status overrides stay traceable."
             footer={(
                <>
-                  <button type="button" onClick={() => setTrackingModal({ open: false, order: null, status: 'in_transit', note: '' })} className="px-3.5 py-2 rounded-lg border text-[12px]">Cancel</button>
+                  <button type="button" onClick={() => setTrackingModal({ open: false, order: null, status: 'out for delivery', note: '' })} className="px-3.5 py-2 rounded-lg border text-[12px]">Cancel</button>
                   <button type="button" onClick={handleTrackingAuditSave} className="px-4 py-2 rounded-lg bg-[#008060] text-white text-[12px] font-semibold">Record Update</button>
                </>
             )}

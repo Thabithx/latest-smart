@@ -99,6 +99,21 @@ exports.payHereNotify = async (req, res) => {
       }
 
       if (String(status_code) === '2') {
+         const order = await findOrderAny(order_id);
+         if (!order) return res.status(404).send('Order not found');
+         const paid = Number(payhere_amount);
+         if (!Number.isFinite(paid) || Math.abs(paid - Number(order.totalPrice || 0)) > 1 || String(payhere_currency || 'LKR').toUpperCase() !== 'LKR') {
+            console.error(`[PAYHERE] Amount mismatch on ${order_id}: paid ${payhere_amount} ${payhere_currency}, expected ${order.totalPrice} LKR`);
+            if (!isDevStore() && order.timeline) {
+               order.timeline.unshift({
+                  message: `PayHere reported LKR ${payhere_amount} ${payhere_currency || ''} but the order total is LKR ${order.totalPrice}. Not marked paid. Check PayHere before shipping.`,
+                  author: 'Payment Gateway',
+                  type: 'payment'
+               });
+               await order.save().catch(() => {});
+            }
+            return res.status(200).send('Amount mismatch recorded');
+         }
          await finalizeOrder(order_id, payment_id, 'PayHere');
       }
       res.status(200).send('OK');

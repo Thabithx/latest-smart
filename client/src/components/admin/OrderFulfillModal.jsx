@@ -48,13 +48,16 @@ export const OrderFulfillModal = ({ isOpen, onClose, order, initialMode = 'fadar
       });
    }, [order]);
 
+   // Reset the form only when the modal opens (or switches to another order), not every time the
+   // parent hands us a refreshed copy of the same order, which would wipe the "booked" screen.
+   const orderId = order?._id;
    useEffect(() => {
       if (!isOpen || !order) return;
       setBookedResult(null);
       setMode(initialMode);
       const qtyInit = {};
       remainingItems.forEach((it) => {
-         qtyInit[it._lineKey] = it.remaining > 0 ? it.remaining : it.totalQty;
+         qtyInit[it._lineKey] = it.remaining;
       });
       setLineQtyMap(qtyInit);
       setWeight(String(order.parcelWeight || 1));
@@ -73,7 +76,8 @@ export const OrderFulfillModal = ({ isOpen, onClose, order, initialMode = 'fadar
             if (res.data?.data) setFadarConfig(res.data.data);
          })
          .catch(() => {});
-   }, [isOpen, order, initialMode, remainingItems]);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [isOpen, orderId, initialMode]);
 
    if (!isOpen || !order) return null;
 
@@ -100,6 +104,7 @@ export const OrderFulfillModal = ({ isOpen, onClose, order, initialMode = 'fadar
          product: l.product || ''
       }));
 
+      if (submitting) return;
       setSubmitting(true);
       try {
          let res;
@@ -209,7 +214,7 @@ export const OrderFulfillModal = ({ isOpen, onClose, order, initialMode = 'fadar
                      </div>
                      <div className="divide-y divide-[#F1F1F1] border-t border-[#F1F1F1]">
                         {remainingItems.map((it) => {
-                           const maxQ = it.remaining > 0 ? it.remaining : it.totalQty;
+                           const maxQ = it.remaining;
                            const current = Number(lineQtyMap[it._lineKey] || 0);
                            return (
                               <div key={it._lineKey} className="py-2.5 flex items-center justify-between gap-3">
@@ -232,12 +237,13 @@ export const OrderFulfillModal = ({ isOpen, onClose, order, initialMode = 'fadar
                                        type="number"
                                        min="0"
                                        max={maxQ}
+                                       disabled={maxQ === 0}
                                        value={current}
                                        onChange={(e) => {
                                           const v = Math.max(0, Math.min(maxQ, Number(e.target.value || 0)));
                                           setLineQtyMap((prev) => ({ ...prev, [it._lineKey]: v }));
                                        }}
-                                       className="w-16 h-8 px-2 rounded border border-[#DCDCDC] text-center font-medium"
+                                       className="w-16 h-8 px-2 rounded border border-[#DCDCDC] text-center font-medium disabled:bg-[#F6F6F7] disabled:text-[#8C9196]"
                                     />
                                     <span className="text-[#616161] w-12">of {maxQ}</span>
                                  </div>

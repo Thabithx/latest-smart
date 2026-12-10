@@ -1846,7 +1846,7 @@ const AdminOrders = () => {
                      <button type="button" disabled={batchBusy} onClick={handleBatchArchive} className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium">
                         Archive
                      </button>
-                     <button type="button" disabled={batchBusy} onClick={() => handleBulkStatus('cancelled')} className="px-2.5 py-1 rounded border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 font-medium">
+                     <button type="button" disabled={batchBusy} onClick={() => { if (window.confirm(`Cancel ${selectedIds.length} order(s)? Their stock goes back to inventory. Payments are not refunded automatically.`)) handleBulkStatus('cancelled'); }} className="px-2.5 py-1 rounded border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 font-medium">
                         Cancel
                      </button>
                   </div>

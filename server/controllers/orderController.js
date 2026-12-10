@@ -7,28 +7,13 @@ const devStore = require('../devStore');
 const { createNotification } = require('./notificationController');
 const sendEmail = require('../utils/sendEmail');
 const { orderConfirmationTemplate, trackingUpdateTemplate, adminOrderNotificationTemplate } = require('../utils/emailTemplates');
-const { bookFadarParcelForOrder, syncMongoFulfillmentState } = require('./fadarController');
+const { bookFadarParcelForOrder, syncMongoFulfillmentState, resolveFulfillmentItems, assertShippable, plainAddress } = require('./fadarController');
+
+const ORDER_STATUSES = ['draft', 'pending', 'paid', 'processing', 'packaged', 'out for delivery', 'delivered', 'completed', 'cancelled', 'returned'];
 const { buildPayHereParams, buildKokoParams } = require('../utils/paymentPayloads');
 const crypto = require('crypto');
-
-async function restockMongoItems(orderItems = []) {
-   for (const item of orderItems) {
-      if (!item.product) continue;
-      const product = await Product.findById(item.product).catch(() => null);
-      if (!product) continue;
-      const qty = Number(item.qty || 1);
-      if (product.variants && product.variants.length > 0 && item.size) {
-         const idx = product.variants.findIndex((v) => v.size === item.size);
-         if (idx !== -1) {
-            product.variants[idx].stock = Number(product.variants[idx].stock || 0) + qty;
-         }
-         product.stock = product.variants.reduce((s, v) => s + Number(v.stock || 0), 0);
-      } else {
-         product.stock = Number(product.stock || 0) + qty;
-      }
-      await product.save();
-   }
-}
+const { priceOnlineOrder } = require('../utils/orderPricing');
+const { deductStockOnce, restockOnce } = require('../utils/orderStock');
 
 // @desc    Create new order
 // @route   POST /api/orders
@@ -60,33 +45,33 @@ exports.createOrder = async (req, res) => {
             kokoParams
          });
       }
-      const {
-         orderItems,
-         shippingAddress,
-         itemsPrice,
-         shippingPrice,
-         discountCode = '',
-         discountAmount = 0,
-         totalPrice,
-         email
-      } = req.body;
+      const { orderItems, shippingAddress = {}, totalPrice: clientTotal, email } = req.body;
       const paymentMethod = requestedMethod;
 
-      if (!orderItems || orderItems.length === 0) {
-         return res.status(400).json({ success: false, message: 'No order items' });
+      const priced = await priceOnlineOrder({
+         orderItems,
+         discountCode: req.body.discountCode,
+         city: shippingAddress.city
+      });
+
+      if (clientTotal !== undefined && Math.abs(Number(clientTotal) - priced.totalPrice) > 1) {
+         console.warn(`[ORDER PRICE MISMATCH] client ${clientTotal} vs server ${priced.totalPrice}`);
+         return res.status(409).json({
+            success: false,
+            message: `Prices in your cart have changed (new total LKR ${priced.totalPrice.toLocaleString()}). Please refresh the page and try again.`,
+            totalPrice: priced.totalPrice
+         });
       }
 
-      const orderEmail = (req.user ? req.user.email : (email || '')).trim().toLowerCase();
+      const orderEmail = String(req.user?.email || email || '').trim().toLowerCase();
+      if (!orderEmail) {
+         return res.status(400).json({ success: false, message: 'Email is required' });
+      }
       const order = new Order({
-         orderItems,
+         ...priced,
          user: req.user ? req.user.id : null,
          shippingAddress,
          paymentMethod,
-         itemsPrice,
-         shippingPrice,
-         discountCode,
-         discountAmount,
-         totalPrice,
          email: orderEmail
       });
 
@@ -109,7 +94,7 @@ exports.createOrder = async (req, res) => {
       console.log(`[ORDER PROTOCOL DISPATCHED] Order ${createdOrder._id} (${paymentMethod}) awaiting gateway confirmation.`);
    } catch (err) {
       console.error(`[ORDER PROTOCOL FAILURE] Time elapsed: ${Date.now() - start}ms - Error: ${err.message}`);
-      res.status(400).json({ success: false, message: err.message });
+      res.status(err.statusCode || 400).json({ success: false, message: err.message });
    }
 };
 
@@ -200,14 +185,16 @@ exports.updateOrderAddress = async (req, res) => {
          return res.status(404).json({ success: false, message: 'Order not found' });
       }
 
+      const current = plainAddress(order.shippingAddress);
+      const pick = (next, prev) => String(next !== undefined && next !== null && String(next).trim() !== '' ? next : (prev || '')).trim();
       order.shippingAddress = {
-         ...order.shippingAddress,
-         address: (address || order.shippingAddress.address).trim(),
-         city: (city || order.shippingAddress.city).trim(),
-         phone: (phone || order.shippingAddress.phone).trim(),
-         phone2: (phone2 || order.shippingAddress.phone2 || '').trim(),
-         firstName: (firstName || order.shippingAddress.firstName).trim(),
-         lastName: (lastName || order.shippingAddress.lastName).trim()
+         ...current,
+         address: pick(address, current.address),
+         city: pick(city, current.city),
+         phone: pick(phone, current.phone),
+         phone2: phone2 !== undefined ? String(phone2 || '').trim() : (current.phone2 || ''),
+         firstName: pick(firstName, current.firstName),
+         lastName: pick(lastName, current.lastName)
       };
       order.timeline = order.timeline || [];
       order.timeline.unshift({
@@ -395,6 +382,9 @@ exports.getOrders = async (req, res) => {
 // @access  Private/Admin
 exports.updateOrderStatus = async (req, res) => {
    try {
+      if (!ORDER_STATUSES.includes(req.body?.status)) {
+         return res.status(400).json({ success: false, message: 'Invalid order status' });
+      }
       if (isDevStore()) {
          const updated = devStore.updateOrderStatus(req.params.id, req.body.status);
          if (!updated) return res.status(404).json({ success: false, message: 'Order not found' });
@@ -404,6 +394,9 @@ exports.updateOrderStatus = async (req, res) => {
       const order = await Order.findById(req.params.id);
 
       if (order) {
+         if (order.status === req.body.status) {
+            return res.status(200).json({ success: true, data: order });
+         }
          order.status = req.body.status || order.status;
 
          if (req.body.status === 'delivered') {
@@ -418,7 +411,12 @@ exports.updateOrderStatus = async (req, res) => {
             if (!order.deliveredAt) order.deliveredAt = Date.now();
          }
 
+         if (req.body.status === 'cancelled' && await restockOnce(order)) {
+            order.fulfillmentStatus = 'restocked';
+         }
+
          if (req.body.status === 'paid') {
+            if (!order.isPaid) await deductStockOnce(order);
             order.isPaid = true;
             order.financialStatus = 'paid';
             order.paidAt = Date.now();
@@ -476,6 +474,9 @@ exports.batchUpdateOrderStatus = async (req, res) => {
       if (!ids || !Array.isArray(ids) || ids.length === 0) {
          return res.status(400).json({ success: false, message: 'No order IDs provided' });
       }
+      if (!ORDER_STATUSES.includes(status)) {
+         return res.status(400).json({ success: false, message: 'Invalid order status' });
+      }
 
       if (isDevStore()) {
          const result = devStore.batchUpdateOrderStatus(ids, status);
@@ -493,36 +494,43 @@ exports.batchUpdateOrderStatus = async (req, res) => {
          const oldStatus = order.status;
          order.status = status;
 
-         if (status === 'delivered') {
-            order.isDelivered = true;
-            order.deliveredAt = Date.now();
-         }
-
-         if (status === 'completed') {
+         if (status === 'delivered' || status === 'completed') {
             order.isDelivered = true;
             if (!order.deliveredAt) order.deliveredAt = Date.now();
+            if (order.fulfillmentStatus === 'unfulfilled' || order.fulfillmentStatus === 'partial') order.fulfillmentStatus = 'fulfilled';
          }
 
          if (status === 'paid') {
+            if (!order.isPaid) await deductStockOnce(order);
             order.isPaid = true;
-            order.paidAt = Date.now();
+            order.financialStatus = 'paid';
+            if (!order.paidAt) order.paidAt = Date.now();
          }
 
-         // Fadar Integration Logic (delegated to shared Fadar controller helper)
+         if (status === 'cancelled' && oldStatus !== 'cancelled' && await restockOnce(order)) {
+            order.fulfillmentStatus = 'restocked';
+         }
+
+         order.timeline = order.timeline || [];
+         order.timeline.unshift({
+            message: `Order status changed to ${status} (bulk update)`,
+            author: req.user?.name || 'Admin',
+            type: 'status'
+         });
+         await order.save();
+
+         // Moving into processing books the Fadar parcel (status is saved first so a failed booking isn't lost)
          let fadarSuccess = false;
          let fadarMessage = '';
-
          if (oldStatus !== 'processing' && status === 'processing' && !order.fadar_order_id) {
             try {
-               const weight = (weights && weights[order._id]) || 1;
-               const booked = await bookFadarParcelForOrder(order._id, { weight });
+               const weight = (weights && weights[order._id]) || order.parcelWeight || 1;
+               const booked = await bookFadarParcelForOrder(order._id, { weight, actorName: req.user?.name });
                fadarSuccess = true;
                fadarMessage = booked.waybill;
             } catch (fadarErr) {
                fadarMessage = fadarErr.message;
             }
-         } else {
-            await order.save();
          }
 
          // Create notification for user
@@ -609,7 +617,7 @@ exports.createAdminOrder = async (req, res) => {
          color: it.color || 'Default'
       }));
 
-      const order = await Order.create({
+      const order = new Order({
          email: (email || 'walkin@latestsmartclothing.com').trim().toLowerCase(),
          orderItems: sanitizedItems,
          shippingAddress: {
@@ -640,6 +648,8 @@ exports.createAdminOrder = async (req, res) => {
             type: 'created'
          }]
       });
+      if (!isDraft) await deductStockOnce(order);
+      await order.save();
 
       res.status(201).json({ success: true, data: order });
    } catch (err) {
@@ -662,7 +672,12 @@ exports.markOrderPaid = async (req, res) => {
       const order = await Order.findById(req.params.id);
       if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
 
+      if (order.isPaid) return res.status(400).json({ success: false, message: 'Order is already paid' });
+      if (['cancelled', 'returned'].includes(order.status)) {
+         return res.status(400).json({ success: false, message: `Order is ${order.status}` });
+      }
       if (paymentMethod) order.paymentMethod = paymentMethod;
+      await deductStockOnce(order);
       order.isPaid = true;
       order.financialStatus = 'paid';
       order.paidAt = new Date();
@@ -731,18 +746,9 @@ exports.fulfillOrder = async (req, res) => {
       const order = await Order.findById(req.params.id);
       if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
 
+      assertShippable(order);
       const fulIdx = (order.fulfillments || []).length + 1;
-      const fulItems = Array.isArray(items) && items.length > 0
-         ? items.filter((l) => Number(l.qty || 0) > 0)
-         : (order.orderItems || []).map((i) => ({
-            name: i.name,
-            qty: i.qty,
-            size: i.size,
-            color: i.color,
-            image: i.image,
-            price: i.price,
-            product: i.product ? String(i.product) : ''
-         }));
+      const fulItems = resolveFulfillmentItems(order, items);
 
       const finalTracking = trackingNumber || order.trackingNumber || '';
       order.fulfillments = order.fulfillments || [];
@@ -774,6 +780,25 @@ exports.fulfillOrder = async (req, res) => {
 
       const updated = await order.save();
       res.status(200).json({ success: true, data: updated });
+
+      if (notifyCustomer && finalTracking && carrier !== 'Showroom Pickup') {
+         setImmediate(async () => {
+            try {
+               const user = updated.user ? await User.findById(updated.user) : null;
+               const recipientEmail = updated.email || user?.email;
+               const recipientName = user?.name || `${updated.shippingAddress?.firstName || ''} ${updated.shippingAddress?.lastName || ''}`.trim();
+               if (recipientEmail) {
+                  await sendEmail({
+                     email: recipientEmail,
+                     subject: `Your Latest Smart order ${updated.orderNumber} is on the way`,
+                     html: trackingUpdateTemplate(updated, finalTracking, { name: recipientName || 'Valued Client' })
+                  });
+               }
+            } catch (emailErr) {
+               console.error('[FULFILL EMAIL] Shipment email failed:', emailErr.message);
+            }
+         });
+      }
    } catch (err) {
       res.status(err.statusCode || 400).json({ success: false, message: err.message });
    }
@@ -861,22 +886,34 @@ exports.refundOrder = async (req, res) => {
       const order = await Order.findById(req.params.id);
       if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
 
+      if (!order.isPaid && Number(order.refundedAmount || 0) <= 0) {
+         return res.status(400).json({ success: false, message: 'This order has not been paid, so there is nothing to refund. Use Cancel order instead.' });
+      }
       const priorRefund = Number(order.refundedAmount || 0);
-      const addedRefund = Number(amount || (order.totalPrice - priorRefund));
+      const refundable = Math.max(0, Number(order.totalPrice || 0) - priorRefund);
+      const requested = amount === undefined || amount === null || amount === '' ? refundable : Number(amount);
+      if (!Number.isFinite(requested) || requested <= 0) {
+         return res.status(400).json({ success: false, message: 'Refund amount must be more than 0' });
+      }
+      if (requested > refundable + 0.01) {
+         return res.status(400).json({ success: false, message: `Only LKR ${refundable.toLocaleString()} is left to refund on this order` });
+      }
+      const addedRefund = requested;
       const totalRefunded = Math.min(order.totalPrice, priorRefund + addedRefund);
       order.refundedAmount = totalRefunded;
       order.financialStatus = totalRefunded >= order.totalPrice ? 'refunded' : 'partially_refunded';
       order.isPaid = totalRefunded < order.totalPrice;
+      let restocked = false;
       if (restock) {
-         await restockMongoItems(order.orderItems);
-         if (totalRefunded >= order.totalPrice) order.fulfillmentStatus = 'restocked';
+         restocked = await restockOnce(order);
+         if (restocked && totalRefunded >= order.totalPrice) order.fulfillmentStatus = 'restocked';
       }
       if (totalRefunded >= order.totalPrice) {
          order.status = 'returned';
       }
       order.timeline = order.timeline || [];
       order.timeline.unshift({
-         message: `Refunded LKR ${addedRefund.toLocaleString()} - ${reason}${restock ? ' (Items restocked)' : ''}`,
+         message: `Refunded LKR ${addedRefund.toLocaleString()} - ${reason}${restocked ? ' (Items restocked)' : ''}`,
          author: req.user?.name || 'Admin',
          type: 'refund'
       });
@@ -1190,16 +1227,20 @@ exports.voidOrder = async (req, res) => {
       }
       const order = await Order.findById(req.params.id);
       if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      if (order.status === 'cancelled') {
+         return res.status(400).json({ success: false, message: 'Order is already cancelled' });
+      }
+      const wasPaid = order.isPaid && Number(order.refundedAmount || 0) < Number(order.totalPrice || 0);
       order.status = 'cancelled';
-      order.financialStatus = 'voided';
-      order.isPaid = false;
+      order.financialStatus = wasPaid ? order.financialStatus : 'voided';
+      let restocked = false;
       if (restock) {
-         await restockMongoItems(order.orderItems);
-         order.fulfillmentStatus = 'restocked';
+         restocked = await restockOnce(order);
+         if (restocked) order.fulfillmentStatus = 'restocked';
       }
       order.timeline = order.timeline || [];
       order.timeline.unshift({
-         message: `${reason}${restock ? ' (Items restocked)' : ''}`,
+         message: `${reason}${restocked ? ' (Items restocked)' : ''}${wasPaid ? ' · Payment not refunded yet: issue a refund if the customer paid' : ''}`,
          author: req.user?.name || 'Admin',
          type: 'status'
       });

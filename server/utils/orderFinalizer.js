@@ -1,5 +1,6 @@
 const Order = require('../models/Order');
-const Product = require('../models/Product');
+const { deductStockOnce } = require('./orderStock');
+const Discount = require('../models/Discount');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
 const sendEmail = require('./sendEmail');
@@ -20,21 +21,26 @@ exports.finalizeOrder = async (orderId, paymentId, provider) => {
          return { success: true, data: updated };
       }
 
-      const order = await Order.findById(orderId);
+      // Atomically claim the unpaid -> paid transition so duplicate gateway callbacks can't double-process.
+      const order = await Order.findOneAndUpdate(
+         { _id: orderId, isPaid: { $ne: true } },
+         { $set: { isPaid: true } },
+         { new: true }
+      ).catch(() => null);
       if (!order) {
-         console.error(`[CRITICAL] Finalization failed: Order ${orderId} not found.`);
-         return { success: false, message: 'Order not found' };
-      }
-
-      if (order.isPaid) {
+         const existing = await Order.findById(orderId).catch(() => null);
+         if (!existing) {
+            console.error(`[CRITICAL] Finalization failed: Order ${orderId} not found.`);
+            return { success: false, message: 'Order not found' };
+         }
          console.log(`[FINALIZE] Order ${orderId} is already marked as paid. Skipping.`);
-         return { success: true, message: 'Already paid', data: order };
+         return { success: true, message: 'Already paid', data: existing };
       }
 
       order.isPaid = true;
       order.financialStatus = 'paid';
       order.paidAt = Date.now();
-      order.status = 'paid';
+      if (['draft', 'pending'].includes(order.status)) order.status = 'paid';
       order.paymentResult = {
          id: paymentId,
          status: 'succeeded',
@@ -47,17 +53,15 @@ exports.finalizeOrder = async (orderId, paymentId, provider) => {
          type: 'payment'
       });
 
-      for (const item of order.orderItems) {
-         if (!item.product) continue;
-         const product = await Product.findById(item.product);
-         if (product && product.variants && product.variants.length > 0) {
-            const variantIndex = product.variants.findIndex((v) => v.size === item.size);
-            if (variantIndex !== -1) {
-               product.variants[variantIndex].stock = Math.max(0, product.variants[variantIndex].stock - (item.qty || 1));
-               product.stock = product.variants.reduce((s, v) => s + Number(v.stock || 0), 0);
-               await product.save();
-            }
-         }
+      try {
+         await deductStockOnce(order);
+      } catch (stockErr) {
+         console.error(`[FINALIZE] Stock update failed for ${orderId}:`, stockErr.message);
+      }
+
+      if (order.discountCode) {
+         Discount.updateOne({ code: order.discountCode }, { $inc: { usageCount: 1 } })
+            .catch((e) => console.error('[FINALIZE] Discount usage count failed:', e.message));
       }
 
       const saved = await order.save();

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Printer, X, FileText, Truck, Receipt } from 'lucide-react';
 import api from '../../services/api';
 import { cn } from '../../utils/cn';
@@ -77,7 +78,7 @@ const PackingSlipSheet = ({ order, store }) => {
             </div>
             <div>
                <p className="text-[10px] font-bold uppercase tracking-wider text-[#616161] mb-1">Dispatch Details</p>
-               <p><span className="text-[#616161]">Courier:</span> <strong>{order.carrier || 'Fadar Express'}</strong></p>
+               <p><span className="text-[#616161]">Courier:</span> <strong>{order.carrier || 'Not booked yet'}</strong></p>
                <p className="mt-0.5"><span className="text-[#616161]">Waybill / Tracking:</span> <span className="font-mono font-semibold">{order.trackingNumber || 'Pending dispatch'}</span></p>
                <p className="mt-0.5"><span className="text-[#616161]">Payment:</span> {order.paymentMethod} ({order.isPaid ? 'Paid' : 'Pending / COD'})</p>
                <p className="mt-0.5"><span className="text-[#616161]">Channel:</span> {order.channel || 'Online Store'}</p>
@@ -112,7 +113,7 @@ const PackingSlipSheet = ({ order, store }) => {
                         </div>
                      </td>
                      <td className="py-3 text-center font-semibold">{item.size || 'One Size'}</td>
-                     <td className="py-3 text-right font-bold text-sm">{item.qty} of {item.qty}</td>
+                     <td className="py-3 text-right font-bold text-sm">{item.qty}</td>
                   </tr>
                ))}
             </tbody>
@@ -136,10 +137,18 @@ const PackingSlipSheet = ({ order, store }) => {
 
 const FadarWaybillSheet = ({ order, store }) => {
    const addr = order.shippingAddress || {};
-   const waybill = order.fadar_tracking_number || order.trackingNumber || `FD-PENDING-${formatOrderNumber(order).replace('#', '')}`;
+   // Prefer the most recent active Fadar fulfilment: it holds the real waybill, COD and weight that were booked.
+   const fadarFul = [...(order.fulfillments || [])]
+      .reverse()
+      .find((f) => f.status !== 'cancelled' && f.carrier === 'Fadar Express' && f.trackingNumber);
+   const waybill = fadarFul?.trackingNumber || order.fadar_tracking_number || order.trackingNumber || '';
    const isCod = (order.paymentMethod === 'COD' || order.paymentMethod === 'Cash on Delivery') && !order.isPaid;
-   const codAmount = isCod ? Number(order.totalPrice || 0) : 0;
-   const itemSummary = (order.orderItems || [])
+   const codAmount = fadarFul ? Number(fadarFul.codAmount || 0) : (isCod ? Number(order.totalPrice || 0) : 0);
+   const weight = Number(fadarFul?.parcelWeight || order.parcelWeight || 1);
+   const isExchange = fadarFul ? Boolean(fadarFul.exchange) : Boolean(order.fadarExchange);
+   const isSandbox = (fadarFul?.fadarMode || order.fadarMode) === 'sandbox';
+   const labelItems = fadarFul?.items?.length ? fadarFul.items : (order.orderItems || []);
+   const itemSummary = labelItems
       .map((i) => `${i.name}${i.size ? ` (${i.size})` : ''} x${i.qty}`)
       .join(', ');
 
@@ -150,14 +159,14 @@ const FadarWaybillSheet = ({ order, store }) => {
             <div>
                <p className="text-lg font-black tracking-tight uppercase">FADAR EXPRESS</p>
                <p className="text-[10px] font-bold uppercase tracking-widest text-[#4A4A4A]">
-                  Domestic Courier Waybill · {order.fadarMode === 'sandbox' ? 'SANDBOX TEST' : 'STANDARD'}
+                  Domestic Courier Waybill · {isSandbox ? 'SANDBOX TEST (NOT A REAL BOOKING)' : 'STANDARD'}
                </p>
             </div>
             <div className="text-right">
                <span className="inline-block px-2 py-0.5 border border-[#111111] font-bold text-[11px] uppercase">
-                  {Number(order.parcelWeight || 1).toFixed(1)} KG
+                  {weight.toFixed(1)} KG
                </span>
-               {order.fadarExchange && (
+               {isExchange && (
                   <p className="text-[10px] font-black uppercase text-rose-700 mt-1">EXCHANGE PARCEL</p>
                )}
             </div>
@@ -165,7 +174,13 @@ const FadarWaybillSheet = ({ order, store }) => {
 
          {/* Scannable Barcode Block */}
          <div className="py-2 border-b border-dashed border-[#999999] text-center">
-            <WaybillBarcode value={waybill} />
+            {waybill ? (
+               <WaybillBarcode value={waybill} />
+            ) : (
+               <p className="py-3 text-sm font-black uppercase tracking-wider text-rose-700">
+                  Not booked yet: book the Fadar parcel before printing this label
+               </p>
+            )}
             <p className="text-[10px] text-[#555555] mt-1">
                Order Ref: <strong>{formatOrderNumber(order)}</strong>
                {order.fadar_order_id ? ` · Fadar ID: ${order.fadar_order_id}` : ''}
@@ -366,11 +381,22 @@ export const OrderPrintModal = ({ isOpen, onClose, orders = [], initialType = 'p
 
    if (!isOpen || !orders.length) return null;
 
-   const handlePrint = () => {
+   const handlePrint = async () => {
       document.body.classList.add('ls-printing-admin');
-      window.setTimeout(() => {
-         window.print();
-      }, 60);
+      // Give product thumbnails a moment to finish loading so they appear on paper
+      const root = document.getElementById('ls-print-root');
+      const imgs = root ? Array.from(root.querySelectorAll('img')) : [];
+      await Promise.race([
+         Promise.all(imgs.map((img) => (img.complete ? null : new Promise((r) => { img.onload = r; img.onerror = r; })))),
+         new Promise((r) => setTimeout(r, 1500))
+      ]);
+      window.print();
+   };
+
+   const renderSheet = (ord) => {
+      if (docType === 'fadar_label') return <FadarWaybillSheet key={ord._id} order={ord} store={store} />;
+      if (docType === 'invoice') return <OrderInvoiceSheet key={ord._id} order={ord} store={store} />;
+      return <PackingSlipSheet key={ord._id} order={ord} store={store} />;
    };
 
    const docTabs = [
@@ -427,18 +453,15 @@ export const OrderPrintModal = ({ isOpen, onClose, orders = [], initialType = 'p
             </div>
 
             {/* Scrollable Print Container */}
-            <div className="ls-print-sheet-root flex-1 overflow-y-auto p-6 space-y-6">
-               {orders.map((ord) => {
-                  if (docType === 'fadar_label') {
-                     return <FadarWaybillSheet key={ord._id} order={ord} store={store} />;
-                  }
-                  if (docType === 'invoice') {
-                     return <OrderInvoiceSheet key={ord._id} order={ord} store={store} />;
-                  }
-                  return <PackingSlipSheet key={ord._id} order={ord} store={store} />;
-               })}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+               {orders.map(renderSheet)}
             </div>
          </div>
+         {/* Print-only copy, mounted straight under <body> so every page prints (not just what fits on screen) */}
+         {createPortal(
+            <div id="ls-print-root" className={`ls-print-${docType}`}>{orders.map(renderSheet)}</div>,
+            document.body
+         )}
       </div>
    );
 };

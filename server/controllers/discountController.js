@@ -181,3 +181,5 @@ exports.getAutomaticDiscounts = async (req, res) => {
       res.status(500).json({ success: false, message: err.message });
    }
 };
+
+exports.evaluateDiscountEligibility = evaluateDiscountEligibility;

@@ -232,6 +232,9 @@ exports.deleteDraftOrder = async (req, res) => {
       }
       const ord = await Order.findById(req.params.id);
       if (!ord) return res.status(404).json({ success: false, message: 'Order not found' });
+      if (ord.status !== 'draft' || ord.isPaid) {
+         return res.status(400).json({ success: false, message: 'Only unpaid draft orders can be deleted. Cancel or archive real orders instead.' });
+      }
       await ord.deleteOne();
       res.status(200).json({ success: true, data: {} });
    } catch (err) {
@@ -324,6 +327,10 @@ exports.updateManualTrackingAudit = async (req, res) => {
       if (trackingNumber) {
          order.trackingNumber = trackingNumber;
          order.fadar_tracking_number = trackingNumber;
+      }
+      const ALLOWED = ['processing', 'packaged', 'out for delivery', 'delivered', 'completed', 'returned'];
+      if (nextDeliveryStatus && !ALLOWED.includes(nextDeliveryStatus)) {
+         return res.status(400).json({ success: false, message: `Unknown delivery status "${nextDeliveryStatus}"` });
       }
       if (nextDeliveryStatus) {
          order.status = nextDeliveryStatus;

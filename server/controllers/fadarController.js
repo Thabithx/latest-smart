@@ -53,6 +53,91 @@ function syncMongoFulfillmentState(order) {
    else order.fulfillmentStatus = 'fulfilled';
 }
 
+function fulfillmentLineKey(l) {
+   return `${l.product || l.name}::${l.size || ''}::${l.color || ''}`;
+}
+
+/** Order lines with how many units are still waiting to be shipped. */
+function remainingLines(order) {
+   const shipped = {};
+   for (const f of order.fulfillments || []) {
+      if (f.status === 'cancelled') continue;
+      for (const l of f.items || []) {
+         const k = fulfillmentLineKey(l);
+         shipped[k] = (shipped[k] || 0) + Number(l.qty || 0);
+      }
+   }
+   return (order.orderItems || []).map((i) => {
+      const k = fulfillmentLineKey(i);
+      const already = Math.min(Number(i.qty || 0), shipped[k] || 0);
+      shipped[k] = Math.max(0, (shipped[k] || 0) - already);
+      return {
+         name: i.name,
+         qty: Math.max(0, Number(i.qty || 0) - already),
+         size: i.size,
+         color: i.color,
+         image: i.image,
+         price: i.price,
+         product: i.product ? String(i.product) : ''
+      };
+   });
+}
+
+function httpError(message, statusCode = 400) {
+   const err = new Error(message);
+   err.statusCode = statusCode;
+   return err;
+}
+
+/** Refuses orders that must not ship: cancelled/returned, or online orders whose payment never arrived. */
+function assertShippable(order) {
+   if (['cancelled', 'returned'].includes(order.status)) {
+      throw httpError(`Order is ${order.status} and can't be fulfilled.`);
+   }
+   if (['PayHere', 'Koko'].includes(order.paymentMethod) && !order.isPaid) {
+      throw httpError(`${order.paymentMethod} payment for this order hasn't been confirmed, so it can't be shipped yet.`);
+   }
+}
+
+/**
+ * Works out which units to put in a new fulfilment. With no explicit items it takes everything
+ * still unshipped. Never allows shipping more of a line than is left.
+ */
+function resolveFulfillmentItems(order, items) {
+   const remaining = remainingLines(order);
+   const left = {};
+   for (const r of remaining) left[fulfillmentLineKey(r)] = (left[fulfillmentLineKey(r)] || 0) + r.qty;
+
+   let chosen;
+   if (Array.isArray(items) && items.length > 0) {
+      chosen = items.filter((l) => Number(l.qty || 0) > 0).map((l) => ({
+         name: l.name,
+         qty: Math.floor(Number(l.qty)),
+         size: l.size,
+         color: l.color,
+         image: l.image,
+         price: l.price,
+         product: l.product ? String(l.product) : ''
+      }));
+      for (const l of chosen) {
+         const k = fulfillmentLineKey(l);
+         if (!left[k] || l.qty > left[k]) {
+            throw httpError(`Only ${left[k] || 0} of "${l.name}"${l.size ? ` (${l.size})` : ''} left to fulfill.`, 409);
+         }
+         left[k] -= l.qty;
+      }
+   } else {
+      chosen = remaining.filter((r) => r.qty > 0);
+   }
+   if (chosen.length === 0) throw httpError('All items in this order are already fulfilled. To rebook, cancel the existing fulfilment on the order first.', 409);
+   return chosen;
+}
+
+function plainAddress(addr) {
+   if (!addr) return {};
+   return typeof addr.toObject === 'function' ? addr.toObject() : { ...addr };
+}
+
 async function recordFadarAttemptLog(entry) {
    try {
       await enterpriseStore.createCollectionItem('fadarLogs', entry);
@@ -89,17 +174,13 @@ async function bookFadarParcelForOrder(orderId, options = {}) {
          throw err;
       }
 
-      const activeFadar = (order.fulfillments || []).find((f) => f.carrier === 'Fadar Express' && f.status !== 'cancelled' && f.trackingNumber);
-      if ((activeFadar || order.fadar_order_id) && !allowRetry && !additionalFulfillment) {
-         const err = new Error(`Fadar parcel already booked (${activeFadar?.trackingNumber || order.fadar_tracking_number || order.fadar_order_id}). Use Retry or Create Additional Fulfilment.`);
-         err.statusCode = 409;
-         throw err;
-      }
+      assertShippable(order);
+      const devItems = resolveFulfillmentItems(order, items);
 
       if (recipientName || recipientPhone || recipientAddress || recipientCity || recipientPhone2 !== undefined) {
          const nameParts = String(recipientName || '').trim().split(/\s+/);
          order.shippingAddress = {
-            ...order.shippingAddress,
+            ...plainAddress(order.shippingAddress),
             ...(recipientName ? { firstName: nameParts[0] || '', lastName: nameParts.slice(1).join(' ') } : {}),
             ...(recipientPhone ? { phone: recipientPhone } : {}),
             ...(recipientPhone2 !== undefined ? { phone2: recipientPhone2 } : {}),
@@ -122,7 +203,7 @@ async function bookFadarParcelForOrder(orderId, options = {}) {
          codAmount: calculatedCod,
          exchange: Boolean(exchange),
          notifyCustomer,
-         items
+         items: devItems
       });
 
       await recordFadarAttemptLog({
@@ -155,17 +236,13 @@ async function bookFadarParcelForOrder(orderId, options = {}) {
       throw err;
    }
 
-   const activeFadar = (order.fulfillments || []).find((f) => f.carrier === 'Fadar Express' && f.status !== 'cancelled' && f.trackingNumber);
-   if ((activeFadar || order.fadar_order_id) && !allowRetry && !additionalFulfillment) {
-      const err = new Error(`Fadar parcel already booked (${activeFadar?.trackingNumber || order.fadar_tracking_number || order.fadar_order_id}). Use Retry or Create Additional Fulfilment.`);
-      err.statusCode = 409;
-      throw err;
-   }
+   assertShippable(order);
+   const resolvedItems = resolveFulfillmentItems(order, items);
 
    if (recipientName || recipientPhone || recipientAddress || recipientCity || recipientPhone2 !== undefined) {
       const nameParts = String(recipientName || '').trim().split(/\s+/);
       order.shippingAddress = {
-         ...order.shippingAddress,
+         ...plainAddress(order.shippingAddress),
          ...(recipientName ? { firstName: nameParts[0] || '', lastName: nameParts.slice(1).join(' ') } : {}),
          ...(recipientPhone ? { phone: recipientPhone } : {}),
          ...(recipientPhone2 !== undefined ? { phone2: recipientPhone2 } : {}),
@@ -181,18 +258,6 @@ async function bookFadarParcelForOrder(orderId, options = {}) {
 
    const calculatedCod = resolveCodAmount(order, codAmount);
    const numericOrderId = computeNumericOrderId(order._id);
-   const resolvedItems = Array.isArray(items) && items.length > 0
-      ? items.filter((l) => Number(l.qty || 0) > 0)
-      : (order.orderItems || []).map((i) => ({
-         name: i.name,
-         qty: i.qty,
-         size: i.size,
-         color: i.color,
-         image: i.image,
-         price: i.price,
-         product: i.product ? String(i.product) : ''
-      }));
-
    const descriptionText = parcelDescription ||
       resolvedItems.map((it) => `${it.name}${it.size ? ` [${it.size}]` : ''} (Qty:${it.qty})`).join(', ').substring(0, 100);
 
@@ -216,9 +281,16 @@ async function bookFadarParcelForOrder(orderId, options = {}) {
       form.append('amount', String(calculatedCod));
       form.append('exchange', exchange ? '1' : '0');
 
-      const response = await axios.post(FADAR_API_URL, form, {
-         headers: { ...form.getHeaders() }
-      });
+      let response;
+      try {
+         response = await axios.post(FADAR_API_URL, form, {
+            headers: { ...form.getHeaders() },
+            timeout: 20000
+         });
+      } catch (apiErr) {
+         const detail = apiErr.response?.data?.message || apiErr.message;
+         throw httpError(`Fadar Express didn't accept the booking: ${detail}`, 502);
+      }
 
       const payload = response.data || {};
       const extracted = payload.waybill_no || payload.fadar_order_id || payload.order_id || payload.id;
@@ -415,5 +487,8 @@ exports.batchCreateFadarParcels = async (req, res) => {
 };
 
 exports.bookFadarParcelForOrder = bookFadarParcelForOrder;
+exports.resolveFulfillmentItems = resolveFulfillmentItems;
+exports.assertShippable = assertShippable;
+exports.plainAddress = plainAddress;
 exports.syncMongoFulfillmentState = syncMongoFulfillmentState;
 

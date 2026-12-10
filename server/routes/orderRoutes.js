@@ -27,11 +27,11 @@ const {
    editOrderTimelineNote,
    deleteOrderTimelineNote
 } = require('../controllers/orderController');
-const { protect, admin } = require('../middleware/authMiddleware');
+const { protect, admin, optionalProtect } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
-router.post('/', createOrder);
+router.post('/', optionalProtect, createOrder);
 router.get('/guest/:email', getGuestOrders);
 
 router.use(protect);

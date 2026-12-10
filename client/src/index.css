@@ -633,7 +633,11 @@ html[data-theme="crimson"] .ls-storefront select option {
   display: none;
 }
 
-/* Shopify Admin Print Isolation: hide UI chrome/drawers and print crisp A4 / 4x6 sheets */
+/* Admin printing: only the #ls-print-root copy of the documents goes to paper, one sheet per page */
+#ls-print-root {
+  display: none;
+}
+
 @media print {
   @page {
     margin: 10mm;
@@ -646,38 +650,38 @@ html[data-theme="crimson"] .ls-storefront select option {
     color: #000000 !important;
   }
 
-  body.ls-printing-admin * {
-    visibility: hidden !important;
-  }
-
-  body.ls-printing-admin .ls-print-sheet-root,
-  body.ls-printing-admin .ls-print-sheet-root * {
-    visibility: visible !important;
-  }
-
-  body.ls-printing-admin .ls-print-sheet-root {
-    position: absolute !important;
-    inset: 0 !important;
-    width: 100% !important;
+  body.ls-printing-admin {
     height: auto !important;
     overflow: visible !important;
-    background: #ffffff !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    box-shadow: none !important;
-    border: none !important;
   }
 
-  .ls-print-page {
+  body.ls-printing-admin > *:not(#ls-print-root) {
+    display: none !important;
+  }
+
+  body.ls-printing-admin > #ls-print-root {
+    display: block !important;
+  }
+
+  #ls-print-root .ls-print-page {
+    max-width: none !important;
+    margin: 0 auto !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
     break-after: page;
     page-break-after: always;
-    box-shadow: none !important;
-    border-color: #d4d4d4 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
-  .ls-print-page:last-child {
+  #ls-print-root .ls-print-page:last-child {
     break-after: auto;
     page-break-after: auto;
+  }
+
+  #ls-print-root.ls-print-fadar_label .ls-print-page {
+    width: 100mm !important;
   }
 }
 

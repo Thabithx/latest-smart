@@ -223,6 +223,11 @@ const orderSchema = new mongoose.Schema({
       type: Number,
       default: 0
    },
+   // Inventory bookkeeping: stock is taken once (on payment / staff order) and given back at most once.
+   stockDeducted: {
+      type: Boolean,
+      default: false
+   },
    staffNote: {
       type: String,
       default: ''
@@ -240,6 +245,9 @@ const orderSchema = new mongoose.Schema({
          message: { type: String, required: true },
          author: { type: String, default: 'System' },
          type: { type: String, default: 'event' },
+         visibility: { type: String, default: 'internal' },
+         attachmentUrl: { type: String, default: '' },
+         editedAt: { type: Date },
          createdAt: { type: Date, default: Date.now }
       }
    ]
@@ -271,8 +279,6 @@ orderSchema.pre('save', function (next) {
 orderSchema.index({ user: 1 });
 orderSchema.index({ status: 1 });
 orderSchema.index({ email: 1 });
-
-// Auto-delete orders after 60 days (60 * 60 * 24 * 60 seconds)
-orderSchema.index({ createdAt: 1 }, { expireAfterSeconds: 5184000 });
+orderSchema.index({ createdAt: -1 });
 
 module.exports = mongoose.model('Order', orderSchema);
