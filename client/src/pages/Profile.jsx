@@ -123,7 +123,7 @@ export function Profile() {
    const [isModalOpen, setIsModalOpen] = useState(false);
    const [activeTab, setActiveTab] = useState('orders');
    const [searchParams] = useSearchParams();
-   const { user, token, guestEmail, setGuestProfile, logout, updateUser, clearGuestProfile } = useAuth();
+   const { user, token, guestEmail, guestOrderIds, setGuestProfile, logout, updateUser, clearGuestProfile } = useAuth();
 
    const [editData, setEditData] = useState({
       name: user?.name || '',
@@ -137,6 +137,9 @@ export function Profile() {
    });
    const [updating, setUpdating] = useState(false);
    const [manualEmail, setManualEmail] = useState('');
+   const [manualRef, setManualRef] = useState('');
+   const [lookupError, setLookupError] = useState('');
+   const [lookingUp, setLookingUp] = useState(false);
    const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
 
    const fetchOrders = async (page = 1) => {
@@ -145,7 +148,7 @@ export function Profile() {
          if (token) {
             if (guestEmail) {
                try {
-                  await api.put('/orders/sync', { email: guestEmail });
+                  await api.put('/orders/sync', { email: guestEmail, orderIds: guestOrderIds });
                   clearGuestProfile();
                } catch {
                   // Ignore guest sync failure
@@ -158,8 +161,8 @@ export function Profile() {
                pages: res.data.pages || 1,
                total: res.data.count || 0
             });
-         } else if (guestEmail) {
-            const res = await api.get(`/orders/guest/${guestEmail}`);
+         } else if (guestEmail && guestOrderIds.length > 0) {
+            const res = await api.get(`/orders/guest/${encodeURIComponent(guestEmail)}?ids=${guestOrderIds.join(',')}`);
             setOrders(res.data.data || []);
          } else {
             setOrders([]);
@@ -173,7 +176,7 @@ export function Profile() {
 
    useEffect(() => {
       fetchOrders();
-   }, [token, guestEmail]);
+   }, [token, guestEmail, guestOrderIds]);
 
    useEffect(() => {
       const orderId = searchParams.get('order');
@@ -186,9 +189,26 @@ export function Profile() {
       }
    }, [searchParams, orders]);
 
-   const handleManualIdentity = (e) => {
+   const handleManualIdentity = async (e) => {
       e.preventDefault();
-      if (manualEmail.trim()) setGuestProfile(manualEmail.trim());
+      const email = manualEmail.trim();
+      const ref = manualRef.trim();
+      if (!email || !ref) return;
+      setLookupError('');
+      setLookingUp(true);
+      try {
+         const res = await api.get(`/orders/guest/${encodeURIComponent(email)}?ref=${encodeURIComponent(ref)}`);
+         const found = res.data.data || [];
+         if (!found.length) {
+            setLookupError('No order found with that email and order number.');
+            return;
+         }
+         setGuestProfile(email, found.map((o) => o._id));
+      } catch (err) {
+         setLookupError(err.response?.data?.message || 'Could not look up that order. Please try again.');
+      } finally {
+         setLookingUp(false);
+      }
    };
 
    const handleUpdateProfile = async (e) => {
@@ -208,7 +228,7 @@ export function Profile() {
    };
 
    const profileUser = user || { name: 'Guest Client', email: guestEmail };
-   const isAnonymous = !user && !guestEmail;
+   const isAnonymous = !user && (!guestEmail || guestOrderIds.length === 0);
 
    return (
       <div className="min-h-screen bg-[#1C1C1C] text-white py-10 sm:py-16 px-4 sm:px-8">
@@ -258,7 +278,7 @@ export function Profile() {
                      ) : isAnonymous ? (
                         <div className="pt-4 space-y-4">
                            <p className="text-xs text-white/60 leading-relaxed">
-                              Track a guest order using the email used at checkout, or sign in to your account.
+                              Track a guest order with the email and order number from your confirmation, or sign in to your account.
                            </p>
                            <form onSubmit={handleManualIdentity} className="space-y-3">
                               <Input
@@ -268,7 +288,17 @@ export function Profile() {
                                  placeholder="Checkout email address"
                                  required
                               />
-                              <button type="submit" className="btn-brand w-full">Find Orders</button>
+                              <Input
+                                 type="text"
+                                 value={manualRef}
+                                 onChange={(e) => setManualRef(e.target.value)}
+                                 placeholder="Order number (e.g. LS-1A2B)"
+                                 required
+                              />
+                              {lookupError && <p className="text-xs text-[#D71920]">{lookupError}</p>}
+                              <button type="submit" disabled={lookingUp} className="btn-brand w-full disabled:opacity-60">
+                                 {lookingUp ? 'Searching...' : 'Find Order'}
+                              </button>
                            </form>
                            <Link to="/login" className="btn-brand-outline w-full">Sign In / Register</Link>
                         </div>

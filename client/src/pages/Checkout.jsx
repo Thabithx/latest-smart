@@ -138,12 +138,13 @@ export function Checkout() {
    const discountAmount = Number(appliedPromo?.discountAmount || 0);
    const totalPrice = Math.max(0, subtotal - discountAmount + shippingPrice);
 
-   const applyPromoCode = async () => {
-      if (!promoInput.trim()) return;
+   const applyPromoCode = async (codeOverride) => {
+      const codeToTry = String(typeof codeOverride === 'string' ? codeOverride : promoInput).trim();
+      if (!codeToTry) return;
       setPromoMsg('');
       try {
          const res = await api.post('/discounts/validate', {
-            code: promoInput.trim(),
+            code: codeToTry,
             subtotal,
             items: validCart.map((it) => ({
                product: it.product._id,
@@ -154,9 +155,10 @@ export function Checkout() {
          });
          if (res.data?.valid) {
             setAppliedPromo({
-               code: res.data.discount?.code || promoInput.trim().toUpperCase(),
+               code: res.data.discount?.code || codeToTry.toUpperCase(),
                discountAmount: Number(res.data.discountAmount || 0),
-               freeShipping: Boolean(res.data.freeShipping)
+               freeShipping: Boolean(res.data.freeShipping),
+               subtotal
             });
             setPromoMsg('Discount applied');
          } else {
@@ -168,6 +170,14 @@ export function Checkout() {
          setPromoMsg(err.response?.data?.message || 'Invalid discount code');
       }
    };
+
+   // The discount was worked out for the bag as it was; when the bag changes, check the code again
+   useEffect(() => {
+      if (appliedPromo && appliedPromo.subtotal !== subtotal) {
+         applyPromoCode(appliedPromo.code);
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [subtotal]);
 
    const handleInputChange = (e) => {
       const { name, value } = e.target;
@@ -234,7 +244,7 @@ export function Checkout() {
 
          if (res.data.success) {
             const orderId = res.data.data._id;
-            setGuestProfile(formData.email);
+            if (!token) setGuestProfile(formData.email, orderId);
 
             if (paymentMethod === 'PayHere') {
                let params = res.data.payhereParams;

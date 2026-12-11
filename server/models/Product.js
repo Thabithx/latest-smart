@@ -243,6 +243,10 @@ productSchema.pre('save', function (next) {
    this.slug = slugify(this.name, { lower: true });
    if (this.variants && this.variants.length > 0) {
       this.stock = this.variants.reduce((total, variant) => total + (variant.stock || 0), 0);
+      // The shop's size buttons read `sizes`; keep it in step with the stocked sizes
+      if (!this.sizes || this.sizes.length === 0) {
+         this.sizes = [...new Set(this.variants.map((v) => v.size).filter(Boolean))];
+      }
    }
    next();
 });

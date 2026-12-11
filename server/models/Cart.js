@@ -25,7 +25,7 @@ const cartSchema = new mongoose.Schema({
          },
          color: {
             type: String,
-            default: 'Noir'
+            default: ''
          }
       }
    ],

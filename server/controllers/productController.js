@@ -1,4 +1,5 @@
 const Product = require('../models/Product');
+const slugify = require('slugify');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
 const { isStaffRole } = require('../middleware/rbac');
@@ -196,6 +197,13 @@ exports.updateProduct = async (req, res) => {
       if (Array.isArray(payload.variants) && payload.variants.length > 0) {
          payload.stock = payload.variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0);
       }
+      if (payload.name) payload.slug = slugify(String(payload.name), { lower: true });
+      // Read-only fields that the edit form must never overwrite
+      delete payload.reviews;
+      delete payload.rating;
+      delete payload.numReviews;
+      delete payload.salesCount;
+      delete payload._id;
 
       product = await Product.findByIdAndUpdate(req.params.id, payload, {
          new: true,
@@ -290,20 +298,34 @@ exports.bulkSpreadsheetUpdate = async (req, res) => {
          return res.status(200).json({ success: true, modifiedCount: updated.length, data: updated });
       }
       const updated = [];
+      const skipped = [];
+      const num = (v) => {
+         const n = Number(v);
+         return Number.isFinite(n) && n >= 0 ? n : null;
+      };
       for (const row of rows) {
-         const patch = {};
-         if (row.price !== undefined) patch.price = Number(row.price);
-         if (row.compareAtPrice !== undefined) patch.compareAtPrice = Number(row.compareAtPrice);
-         if (row.cost !== undefined) patch.cost = Number(row.cost);
-         if (row.stock !== undefined) patch.stock = Math.max(0, Number(row.stock));
-         if (row.status) patch.status = row.status;
-         if (row.sku !== undefined) patch.sku = row.sku;
-         if (row.vendor !== undefined) patch.vendor = row.vendor;
-         const doc = await Product.findByIdAndUpdate(row._id, patch, { new: true });
-         if (doc) updated.push(doc);
+         const doc = await Product.findById(row._id);
+         if (!doc) continue;
+         if (row.price !== undefined && num(row.price) !== null) doc.price = num(row.price);
+         if (row.salePrice !== undefined && num(row.salePrice) !== null) doc.salePrice = num(row.salePrice);
+         if (row.compareAtPrice !== undefined && num(row.compareAtPrice) !== null) doc.compareAtPrice = num(row.compareAtPrice);
+         if (row.cost !== undefined && num(row.cost) !== null) doc.costPerItem = num(row.cost);
+         if (row.stock !== undefined && num(row.stock) !== null) {
+            // Size-based products keep their stock per size; the total is worked out from the sizes
+            if (doc.variants?.length) {
+               if (Math.floor(num(row.stock)) !== Number(doc.stock || 0)) skipped.push(`${doc.name}: stock is set per size`);
+            } else {
+               doc.stock = Math.floor(num(row.stock));
+            }
+         }
+         if (['active', 'draft', 'archived'].includes(row.status)) doc.status = row.status;
+         if (row.sku !== undefined) doc.sku = String(row.sku || '').trim();
+         if (row.vendor !== undefined) doc.vendor = String(row.vendor || '').trim();
+         await doc.save();
+         updated.push(doc);
       }
       clearCache();
-      res.status(200).json({ success: true, modifiedCount: updated.length, data: updated });
+      res.status(200).json({ success: true, modifiedCount: updated.length, skipped, data: updated });
    } catch (err) {
       res.status(400).json({ success: false, message: err.message });
    }
@@ -324,26 +346,46 @@ exports.importProducts = async (req, res) => {
       }
       const { usedSkus, usedBarcodes } = await getUsedCodes();
       const created = [];
-      for (const item of items) {
+      const skipped = [];
+      // Accepts the columns the admin export writes (Title, SKU, Vendor, Type, Price, Stock, Status) in any letter case
+      const pick = (item, ...keys) => {
+         const lower = Object.fromEntries(Object.entries(item || {}).map(([k, v]) => [String(k).trim().toLowerCase(), v]));
+         for (const k of keys) {
+            const v = lower[k.toLowerCase()];
+            if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+         }
+         return '';
+      };
+      for (const [idx, item] of items.entries()) {
+         const name = pick(item, 'name', 'title');
+         const price = Number(pick(item, 'price').replace(/[^0-9.]/g, ''));
+         if (!name || !(price > 0)) {
+            skipped.push(`Row ${idx + 2}: needs a title and a price`);
+            continue;
+         }
+         const statusRaw = pick(item, 'status').toLowerCase();
+         const stockRaw = pick(item, 'stock', 'quantity', 'inventory');
+         const image = pick(item, 'image', 'image url', 'image src');
          const prepared = prepareProductPayload({
-            name: item.name || item.Title || 'Imported Piece',
-            description: item.description || item.Description || 'Latest Smart apparel release',
-            price: Number(item.price || item.Price || 4500),
-            compareAtPrice: Number(item.compareAtPrice || 0),
-            cost: Number(item.cost || item.Cost || 2200),
-            sku: item.sku || item.SKU || '',
-            barcode: item.barcode || item.Barcode || '',
-            vendor: item.vendor || item.Vendor || 'Latest Smart',
-            productType: item.productType || item.Type || 'Apparel',
-            status: ['active', 'draft', 'archived'].includes(item.status) ? item.status : 'draft',
-            stock: Math.max(0, Number(item.stock || 10)),
-            images: item.image ? [item.image] : ['/images/products/tee-black.jpg']
+            name,
+            description: pick(item, 'description', 'body') || name,
+            price,
+            compareAtPrice: Number(pick(item, 'compareAtPrice', 'compare at price')) || 0,
+            costPerItem: Number(pick(item, 'cost', 'cost per item', 'costPerItem')) || 0,
+            sku: pick(item, 'sku'),
+            barcode: pick(item, 'barcode'),
+            vendor: pick(item, 'vendor') || 'Latest Smart',
+            productType: pick(item, 'productType', 'type', 'product type') || 'T-Shirts',
+            // New imports stay hidden until they have photos and sizes checked
+            status: ['active', 'draft', 'archived'].includes(statusRaw) ? statusRaw : 'draft',
+            stock: stockRaw === '' ? 0 : Math.max(0, Math.floor(Number(stockRaw) || 0)),
+            images: image ? [image] : []
          }, { usedSkus, usedBarcodes, isCreate: true });
          const doc = await Product.create(prepared);
          created.push(doc);
       }
       clearCache();
-      res.status(201).json({ success: true, importedCount: created.length, data: created });
+      res.status(201).json({ success: true, importedCount: created.length, skipped, data: created });
    } catch (err) {
       res.status(400).json({ success: false, message: err.message });
    }
@@ -383,15 +425,26 @@ exports.deleteProduct = async (req, res) => {
 // @access  Public
 exports.createProductReview = async (req, res) => {
    try {
-      const { rating, comment, name, email, images } = req.body;
+      const { comment, images } = req.body;
+      const rating = Math.round(Number(req.body.rating));
+      const name = String(req.user?.name || req.body.name || '').trim().slice(0, 60);
+      const email = String(req.user?.email || req.body.email || '').trim().toLowerCase().slice(0, 120);
+      const cleanComment = String(comment || '').trim().slice(0, 1000);
+      if (!(rating >= 1 && rating <= 5)) {
+         return res.status(400).json({ success: false, message: 'Please choose a rating from 1 to 5 stars.' });
+      }
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || cleanComment.length < 3) {
+         return res.status(400).json({ success: false, message: 'Please add your name, a valid email and a short comment.' });
+      }
+      const cleanImages = Array.isArray(images) ? images.filter((u) => typeof u === 'string' && /^(https?:\/\/|\/)/.test(u)).slice(0, 8) : [];
 
       if (isDevStore()) {
          const review = devStore.addProductReview(req.params.id, {
             rating,
-            comment,
+            comment: cleanComment,
             name,
             email,
-            images,
+            images: cleanImages,
             isVerified: req.user ? isStaffRole(req.user.role) : false
          });
          if (!review) {
@@ -409,9 +462,9 @@ exports.createProductReview = async (req, res) => {
       const review = {
          name,
          email,
-         rating: Number(rating),
-         comment,
-         images: images || [],
+         rating,
+         comment: cleanComment,
+         images: cleanImages,
          user: req.user ? req.user._id : null,
          isVerified: req.user ? isStaffRole(req.user.role) : false,
          createdAt: new Date()

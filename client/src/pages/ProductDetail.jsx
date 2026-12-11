@@ -34,6 +34,7 @@ export function ProductDetail() {
    const [selectedSize, setSelectedSize] = useState('');
    const [selectedColor, setSelectedColor] = useState('');
    const [quantity, setQuantity] = useState(1);
+   const [cartNotice, setCartNotice] = useState('');
    const [adding, setAdding] = useState(false);
    const [added, setAdded] = useState(false);
    const [showSizeGuide, setShowSizeGuide] = useState(false);
@@ -85,9 +86,14 @@ export function ProductDetail() {
             setLoading(true);
             const res = await api.get(`/products/${id}`);
             const prodData = res.data.data;
+            // Older products may only list their sizes on the stock rows
+            if (!prodData.sizes?.length && prodData.variants?.length) {
+               prodData.sizes = [...new Set(prodData.variants.map((v) => v.size).filter(Boolean))];
+            }
             setProduct(prodData);
             setActiveImageIndex(0);
             setQuantity(1);
+            setCartNotice('');
 
             if (prodData.colors?.length > 0) {
                setSelectedColor(prodData.colors[0]);
@@ -169,7 +175,9 @@ export function ProductDetail() {
       })
       : variantStock > 0;
 
-   const isOutOfStock = !hasAvailableSize || variantStock <= 0;
+   const sellsPastZero = product.trackQuantity === false || Boolean(product.continueSellingOutOfStock);
+   const isOutOfStock = !sellsPastZero && (!hasAvailableSize || variantStock <= 0);
+   const maxSelectableQty = sellsPastZero ? 99 : Math.max(1, Number(variantStock) || 1);
    const hasSale = product.salePrice > 0 && product.salePrice < product.price;
    const effectivePrice = hasSale ? product.salePrice : product.price;
    const discountPct = hasSale ? Math.round(((product.price - product.salePrice) / product.price) * 100) : 0;
@@ -182,7 +190,12 @@ export function ProductDetail() {
       if (!canPurchase) return;
       setAdding(true);
       try {
-         await addToCart(product, quantity, selectedSize, selectedColor || 'Obsidian', { openDrawer: true });
+         const result = await addToCart(product, quantity, selectedSize, selectedColor || '', { openDrawer: true });
+         if (result && result.success === false) {
+            setCartNotice(result.message);
+            return;
+         }
+         setCartNotice('');
          setAdded(true);
          setTimeout(() => setAdded(false), 2400);
       } finally {
@@ -194,7 +207,12 @@ export function ProductDetail() {
       if (!canPurchase) return;
       setAdding(true);
       try {
-         await addToCart(product, quantity, selectedSize, selectedColor || 'Obsidian', { openDrawer: false });
+         const result = await addToCart(product, quantity, selectedSize, selectedColor || '', { openDrawer: false });
+         // Already holding all the stock still goes to checkout, where those items are waiting
+         if (result && result.success === false && !/already have/i.test(result.message || '')) {
+            setCartNotice(result.message);
+            return;
+         }
          navigate('/checkout');
       } finally {
          setAdding(false);
@@ -469,14 +487,18 @@ export function ProductDetail() {
                            <button
                               type="button"
                               aria-label="Increase quantity"
-                              disabled={isOutOfStock || quantity >= variantStock}
-                              onClick={() => setQuantity(Math.min(variantStock, quantity + 1))}
+                              disabled={isOutOfStock || quantity >= maxSelectableQty}
+                              onClick={() => setQuantity(Math.min(maxSelectableQty, quantity + 1))}
                               className="w-11 h-11 flex items-center justify-center text-white/75 hover:text-white border-l border-white/15 disabled:opacity-30"
                            >
                               <Plus size={14} />
                            </button>
                         </div>
                      </div>
+
+                     {cartNotice && (
+                        <p role="alert" className="text-xs font-medium text-[#FF6B6B]">{cartNotice}</p>
+                     )}
 
                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <button

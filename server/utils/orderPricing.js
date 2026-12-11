@@ -55,6 +55,29 @@ async function priceOnlineOrder({ orderItems = [], discountCode = '', city = '' 
       });
    }
 
+   // Refuse lines that ask for more than is on the shelf (sizes of the same product are counted together)
+   const wanted = new Map();
+   for (const l of lines) {
+      const key = `${l.product}::${l.size || ''}`;
+      wanted.set(key, (wanted.get(key) || 0) + l.qty);
+   }
+   for (const l of lines) {
+      const product = await Product.findById(l.product).lean();
+      if (!product || product.trackQuantity === false || product.continueSellingOutOfStock) continue;
+      const hasVariants = Array.isArray(product.variants) && product.variants.length > 0;
+      let available;
+      if (hasVariants) {
+         const variant = product.variants.find((v) => v.size === l.size);
+         if (!variant) throw priceError(`${product.name}: size ${l.size || '(none)'} is not available. Please choose another size.`);
+         available = Number(variant.stock || 0);
+      } else {
+         available = Number(product.stock || 0);
+      }
+      const qty = wanted.get(`${l.product}::${l.size || ''}`);
+      if (available <= 0) throw priceError(`${product.name}${l.size ? ` (${l.size})` : ''} is sold out. Please remove it from your bag.`, 409);
+      if (qty > available) throw priceError(`Only ${available} left of ${product.name}${l.size ? ` (${l.size})` : ''}. Please lower the quantity in your bag.`, 409);
+   }
+
    const itemsPrice = lines.reduce((s, l) => s + l.price * l.qty, 0);
 
    let discountAmount = 0;

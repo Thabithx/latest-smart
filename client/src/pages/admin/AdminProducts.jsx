@@ -19,6 +19,7 @@ import {
    Copy
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import { STORE_PRODUCT_TYPES, canonicalCategoryKey } from '../../utils/categories';
 import api from '../../services/api';
 import { ShopifyModal } from '../../components/admin/EnterprisePrimitives';
 import { downloadCsv, parseCsvText } from '../../utils/adminFormatters';
@@ -110,6 +111,141 @@ const SIZE_CHART_PRESETS = {
    }
 };
 
+const COMMON_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'];
+const WAIST_SIZES = ['28', '30', '32', '34', '36', '38', '40', '42'];
+const COMMON_COLORS = ['Black', 'White', 'Navy', 'Grey', 'Charcoal', 'Beige', 'Brown', 'Olive', 'Green', 'Sage', 'Blue', 'Sky Blue', 'Maroon', 'Red', 'Cream'];
+const SIZE_ORDER = [...COMMON_SIZES, ...WAIST_SIZES];
+const sortSizes = (list) =>
+   [...list].sort((a, b) => {
+      const ia = SIZE_ORDER.indexOf(a);
+      const ib = SIZE_ORDER.indexOf(b);
+      if (ia === -1 && ib === -1) return String(a).localeCompare(String(b));
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+   });
+const NEW_OPTION = '__new__';
+
+/** A select that lists known values and lets staff add a new one without free-typing every time. */
+const PickOrAdd = ({ value, options, onChange, placeholder, addLabel, required = false }) => {
+   const [adding, setAdding] = useState(false);
+   const [draft, setDraft] = useState('');
+   const known = options.includes(value) || !value;
+   if (adding) {
+      return (
+         <div className="flex gap-1.5">
+            <input
+               autoFocus
+               type="text"
+               value={draft}
+               placeholder={addLabel}
+               onChange={(e) => setDraft(e.target.value)}
+               onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                     e.preventDefault();
+                     if (draft.trim()) onChange(draft.trim());
+                     setAdding(false);
+                     setDraft('');
+                  }
+                  if (e.key === 'Escape') setAdding(false);
+               }}
+               className="flex-1 h-9 px-3 rounded-lg border border-[#008060] text-xs focus:outline-none"
+            />
+            <button
+               type="button"
+               onClick={() => {
+                  if (draft.trim()) onChange(draft.trim());
+                  setAdding(false);
+                  setDraft('');
+               }}
+               className="px-3 h-9 rounded-lg bg-[#1A1A1A] text-white text-xs font-medium"
+            >
+               Add
+            </button>
+            <button type="button" onClick={() => setAdding(false)} className="px-2 h-9 rounded-lg border border-[#DCDCDC] text-xs">
+               Cancel
+            </button>
+         </div>
+      );
+   }
+   return (
+      <select
+         required={required}
+         value={value}
+         onChange={(e) => {
+            if (e.target.value === NEW_OPTION) setAdding(true);
+            else onChange(e.target.value);
+         }}
+         className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC] bg-white text-xs font-medium"
+      >
+         <option value="">{placeholder}</option>
+         {!known && <option value={value}>{value}</option>}
+         {options.map((o) => (
+            <option key={o} value={o}>{o}</option>
+         ))}
+         <option value={NEW_OPTION}>+ {addLabel}</option>
+      </select>
+   );
+};
+
+/** Chip toggles: click a suggestion to add it, click the x on a chosen one to remove it. */
+const ChipPicker = ({ selected, suggestions, onAdd, onRemove, addPlaceholder, emptyHint }) => {
+   const [draft, setDraft] = useState('');
+   const remaining = suggestions.filter((sug) => !selected.some((x) => x.toLowerCase() === sug.toLowerCase()));
+   const commit = () => {
+      const v = draft.trim();
+      if (v && !selected.some((x) => x.toLowerCase() === v.toLowerCase())) onAdd(v);
+      setDraft('');
+   };
+   return (
+      <div className="space-y-2">
+         <div className="flex flex-wrap gap-1.5 min-h-[28px]">
+            {selected.length === 0 && <span className="text-[11px] text-[#8C9196] py-1">{emptyHint}</span>}
+            {selected.map((c) => (
+               <span key={c} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1A1A1A] text-white font-medium">
+                  {c}
+                  <button type="button" aria-label={`Remove ${c}`} onClick={() => onRemove(c)} className="opacity-70 hover:opacity-100">
+                     <X size={11} />
+                  </button>
+               </span>
+            ))}
+         </div>
+         {remaining.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+               {remaining.map((sug) => (
+                  <button
+                     key={sug}
+                     type="button"
+                     onClick={() => onAdd(sug)}
+                     className="px-2.5 py-1 rounded-full border border-dashed border-[#C9CCCF] text-[#4A4A4A] hover:border-[#008060] hover:text-[#008060] font-medium"
+                  >
+                     + {sug}
+                  </button>
+               ))}
+            </div>
+         )}
+         <div className="flex gap-1.5">
+            <input
+               type="text"
+               value={draft}
+               placeholder={addPlaceholder}
+               onChange={(e) => setDraft(e.target.value)}
+               onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                     e.preventDefault();
+                     commit();
+                  }
+               }}
+               className="flex-1 h-7 px-2 rounded border border-[#DCDCDC] text-xs"
+            />
+            <button type="button" onClick={commit} className="px-2.5 h-7 rounded border border-[#DCDCDC] hover:bg-[#F6F6F7] font-medium">
+               Add
+            </button>
+         </div>
+      </div>
+   );
+};
+
 function computeEan13CheckDigit(twelveDigits) {
    let sum = 0;
    for (let i = 0; i < 12; i += 1) {
@@ -168,21 +304,21 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
       costPerItem: '',
       status: 'active',
       vendor: 'Latest Smart',
-      productType: 'Apparel',
-      tagsInput: '',
+      productType: '',
+      tags: [],
       sku: '',
       barcode: '',
       trackQuantity: true,
       continueSellingOutOfStock: false,
       categories: [],
       images: [],
-      colors: ['Obsidian'],
+      colors: [],
       sizes: ['S', 'M', 'L', 'XL'],
       variants: [
-         { size: 'S', stock: 10 },
-         { size: 'M', stock: 10 },
-         { size: 'L', stock: 10 },
-         { size: 'XL', stock: 6 }
+         { size: 'S', stock: 0 },
+         { size: 'M', stock: 0 },
+         { size: 'L', stock: 0 },
+         { size: 'XL', stock: 0 }
       ],
       material: '',
       sizeChart: '',
@@ -196,10 +332,32 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
       seoDescription: ''
    });
    const [newImageUrl, setNewImageUrl] = useState('');
-   const [newColor, setNewColor] = useState('');
    const [newSize, setNewSize] = useState('');
+   const [formError, setFormError] = useState('');
    const [uploading, setUploading] = useState(false);
    const [uploadingChart, setUploadingChart] = useState(false);
+
+   // Values already used across the catalogue, offered as one-click choices
+   const pickOptions = useMemo(() => {
+      const uniq = (list) => {
+         const seen = new Map();
+         list.forEach((v) => {
+            const t = String(v || '').trim();
+            if (t && !seen.has(t.toLowerCase())) seen.set(t.toLowerCase(), t);
+         });
+         return [...seen.values()];
+      };
+      const typeKeys = new Set(STORE_PRODUCT_TYPES.map((t) => canonicalCategoryKey(t)));
+      const extraTypes = uniq(existingProducts.map((p) => p.productType)).filter(
+         (t) => !/^apparel$/i.test(t) && !typeKeys.has(canonicalCategoryKey(t))
+      );
+      return {
+         types: [...STORE_PRODUCT_TYPES, ...extraTypes],
+         vendors: uniq(['Latest Smart', ...existingProducts.map((p) => p.vendor)]),
+         colors: uniq([...existingProducts.flatMap((p) => p.colors || []), ...COMMON_COLORS]),
+         tags: uniq(existingProducts.flatMap((p) => p.tags || []))
+      };
+   }, [existingProducts]);
 
    const existingCodes = useMemo(
       () => collectExistingCodeSets(existingProducts, product?._id),
@@ -215,6 +373,7 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
 
    useEffect(() => {
       if (!isOpen) return;
+      setFormError('');
       const codesSnapshot = existingCodesRef.current;
       if (product) {
          let productCategories = [];
@@ -241,13 +400,13 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
          ...rawProduct,
          categories: productCategories,
          images: (product.images || []).filter(Boolean),
-         colors: product.colors?.length ? product.colors : ['Obsidian'],
+         colors: Array.isArray(product.colors) ? product.colors : [],
          sizes: product.sizes?.length ? product.sizes : ['S', 'M', 'L', 'XL'],
          variants,
             status: product.status || 'active',
             vendor: product.vendor || 'Latest Smart',
-            productType: product.productType || 'Apparel',
-            tagsInput: (product.tags || []).join(', '),
+            productType: /^apparel$/i.test(product.productType || '') ? '' : (product.productType || ''),
+            tags: Array.isArray(product.tags) ? product.tags : [],
             sku: product.sku || '',
             barcode: product.barcode || '',
             compareAtPrice: product.compareAtPrice || '',
@@ -272,7 +431,7 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
             seoDescription: product.seoDescription || ''
          });
       } else {
-         const initialSku = generateClientSku('Apparel', '', codesSnapshot.usedSkus);
+         const initialSku = generateClientSku('', '', codesSnapshot.usedSkus);
          const initialBarcode = generateClientBarcode(codesSnapshot.usedBarcodes);
          setFormData({
             name: '',
@@ -283,21 +442,21 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
             costPerItem: '',
             status: 'active',
             vendor: 'Latest Smart',
-            productType: 'Apparel',
-            tagsInput: '',
+            productType: '',
+            tags: [],
             sku: initialSku,
             barcode: initialBarcode,
             trackQuantity: true,
             continueSellingOutOfStock: false,
             categories: [],
             images: [],
-            colors: ['Obsidian'],
+            colors: [],
             sizes: ['S', 'M', 'L', 'XL'],
             variants: [
-               { size: 'S', stock: 10 },
-               { size: 'M', stock: 10 },
-               { size: 'L', stock: 10 },
-               { size: 'XL', stock: 6 }
+               { size: 'S', stock: 0 },
+               { size: 'M', stock: 0 },
+               { size: 'L', stock: 0 },
+               { size: 'XL', stock: 0 }
             ],
             material: '',
             sizeChart: '',
@@ -400,11 +559,12 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
             headers: { 'Content-Type': 'multipart/form-data' }
          });
          const urls = (res.data?.files || []).map((f) => f.url);
-         setFormData((prev) => ({ ...prev, images: [...prev.images, ...urls] }));
+         setFormData((prev) => ({ ...prev, images: [...new Set([...prev.images, ...urls])] }));
       } catch (err) {
          alert('Upload failed: ' + (err.response?.data?.message || err.message));
       } finally {
          setUploading(false);
+         e.target.value = '';
       }
    };
 
@@ -423,8 +583,24 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
 
    const handleSubmit = (e) => {
       e.preventDefault();
-      const totalStock = (formData.variants || []).reduce((sum, v) => sum + (parseInt(v.stock, 10) || 0), 0);
-      const tags = (formData.tagsInput || '').split(',').map((t) => t.trim()).filter(Boolean);
+      const price = Number(formData.price || 0);
+      const sale = Number(formData.salePrice || 0);
+      const problems = [];
+      if (!String(formData.productType || '').trim()) problems.push('Choose a category.');
+      if (!(price > 0)) problems.push('Price must be more than 0.');
+      if (sale < 0 || Number(formData.costPerItem || 0) < 0) problems.push('Prices cannot be negative.');
+      if (sale > 0 && sale >= price) problems.push('Sale price must be lower than the regular price (leave it empty for no sale).');
+      if ((formData.variants || []).some((v) => (parseInt(v.stock, 10) || 0) < 0)) problems.push('Stock cannot be negative.');
+      if (formData.status === 'active' && (formData.images || []).length === 0) {
+         problems.push('Add at least one photo before making the product active (or save it as Draft).');
+      }
+      if (problems.length) {
+         setFormError(problems.join(' '));
+         return;
+      }
+      setFormError('');
+      const totalStock = (formData.variants || []).reduce((sum, v) => sum + Math.max(0, parseInt(v.stock, 10) || 0), 0);
+      const tags = (formData.tags || []).map((t) => String(t).trim()).filter(Boolean);
       const rawChart = formData.sizeChartData || {};
       const cleanedColumns = (rawChart.columns || []).map((c) => String(c || '').trim()).filter(Boolean);
       const cleanedRows = (rawChart.rows || [])
@@ -448,15 +624,15 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
             columns: cleanedColumns,
             rows: cleanedRows
          },
+         sizes: (formData.variants || []).map((v) => v.size).filter(Boolean),
          variants: (formData.variants || []).map((v) => ({
             ...v,
             size: v.size,
-            stock: parseInt(v.stock, 10) || 0,
+            stock: Math.max(0, parseInt(v.stock, 10) || 0),
             sku: v.sku || '',
             barcode: v.barcode || ''
          }))
       };
-      delete payload.tagsInput;
       onSave(payload);
    };
 
@@ -701,33 +877,63 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
                         <div className="space-y-2 pt-2 border-t border-[#F1F1F1]">
                            <div className="flex items-center justify-between">
                               <span className="font-medium text-[#1A1A1A]">Sizes & Stock</span>
-                              <div className="flex gap-1.5">
-                                 <input
-                                    type="text"
-                                    placeholder="Add size (e.g. XXL)"
-                                    value={newSize}
-                                    onChange={(e) => setNewSize(e.target.value.toUpperCase())}
-                                    className="w-28 h-7 px-2 rounded border border-[#DCDCDC] text-xs"
-                                 />
-                                 <button
-                                    type="button"
-                                    onClick={() => {
-                                       if (!newSize.trim()) return;
-                                       if (!formData.sizes.includes(newSize.trim())) {
-                                          setFormData((prev) => ({
-                                             ...prev,
-                                             sizes: [...prev.sizes, newSize.trim()],
-                                             variants: [...prev.variants, { size: newSize.trim(), stock: 0 }]
-                                          }));
-                                       }
-                                       setNewSize('');
-                                    }}
-                                    className="px-2.5 h-7 rounded border border-[#DCDCDC] hover:bg-[#F6F6F7] font-medium"
-                                 >
-                                    Add
-                                 </button>
-                              </div>
+                              <span className="text-[11px] text-[#8C9196]">Total: {(formData.variants || []).reduce((sum, v) => sum + Math.max(0, parseInt(v.stock, 10) || 0), 0)} pcs</span>
                            </div>
+                           {(() => {
+                              const have = new Set((formData.variants || []).map((v) => v.size));
+                              const addSize = (sz) => {
+                                 const size = String(sz || '').trim().toUpperCase();
+                                 if (!size || have.has(size)) return;
+                                 setFormData((prev) => {
+                                    const nextVariants = [...prev.variants, { size, stock: 0 }];
+                                    const order = sortSizes(nextVariants.map((v) => v.size));
+                                    nextVariants.sort((a, b) => order.indexOf(a.size) - order.indexOf(b.size));
+                                    return { ...prev, sizes: order, variants: nextVariants };
+                                 });
+                              };
+                              const quick = (formData.productType && ['trouser', 'denim', 'short'].includes(canonicalCategoryKey(formData.productType))
+                                 ? [...WAIST_SIZES, ...COMMON_SIZES]
+                                 : [...COMMON_SIZES, ...WAIST_SIZES]).filter((sz) => !have.has(sz));
+                              return (
+                                 <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="text-[11px] text-[#616161] mr-1">Add size:</span>
+                                    {quick.map((sz) => (
+                                       <button
+                                          key={sz}
+                                          type="button"
+                                          onClick={() => addSize(sz)}
+                                          className="px-2 py-0.5 rounded border border-dashed border-[#C9CCCF] text-[11px] font-semibold text-[#4A4A4A] hover:border-[#008060] hover:text-[#008060]"
+                                       >
+                                          + {sz}
+                                       </button>
+                                    ))}
+                                    <input
+                                       type="text"
+                                       placeholder="Other"
+                                       value={newSize}
+                                       onChange={(e) => setNewSize(e.target.value.toUpperCase())}
+                                       onKeyDown={(e) => {
+                                          if (e.key === 'Enter') {
+                                             e.preventDefault();
+                                             addSize(newSize);
+                                             setNewSize('');
+                                          }
+                                       }}
+                                       className="w-20 h-6 px-2 rounded border border-[#DCDCDC] text-[11px]"
+                                    />
+                                    <button
+                                       type="button"
+                                       onClick={() => {
+                                          addSize(newSize);
+                                          setNewSize('');
+                                       }}
+                                       className="px-2 h-6 rounded border border-[#DCDCDC] hover:bg-[#F6F6F7] text-[11px] font-medium"
+                                    >
+                                       Add
+                                    </button>
+                                 </div>
+                              );
+                           })()}
 
                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                               {formData.variants.map((v, idx) => (
@@ -764,41 +970,15 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
 
                         {/* Colors */}
                         <div className="space-y-2 pt-2 border-t border-[#F1F1F1]">
-                           <div className="flex items-center justify-between">
-                              <span className="font-medium text-[#1A1A1A]">Colors</span>
-                              <div className="flex gap-1.5">
-                                 <input
-                                    type="text"
-                                    placeholder="Add color (e.g. Bone)"
-                                    value={newColor}
-                                    onChange={(e) => setNewColor(e.target.value)}
-                                    className="w-32 h-7 px-2 rounded border border-[#DCDCDC] text-xs"
-                                 />
-                                 <button
-                                    type="button"
-                                    onClick={() => {
-                                       if (!newColor.trim()) return;
-                                       if (!formData.colors.includes(newColor.trim())) {
-                                          setFormData((prev) => ({ ...prev, colors: [...prev.colors, newColor.trim()] }));
-                                       }
-                                       setNewColor('');
-                                    }}
-                                    className="px-2.5 h-7 rounded border border-[#DCDCDC] hover:bg-[#F6F6F7] font-medium"
-                                 >
-                                    Add
-                                 </button>
-                              </div>
-                           </div>
-                           <div className="flex flex-wrap gap-1.5">
-                              {formData.colors.map((c) => (
-                                 <span key={c} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EBEBEB] text-[#303030] font-medium">
-                                    {c}
-                                    <button type="button" onClick={() => setFormData({ ...formData, colors: formData.colors.filter((x) => x !== c) })}>
-                                       <X size={11} />
-                                    </button>
-                                 </span>
-                              ))}
-                           </div>
+                           <span className="font-medium text-[#1A1A1A]">Colors</span>
+                           <ChipPicker
+                              selected={formData.colors || []}
+                              suggestions={pickOptions.colors}
+                              emptyHint="No colour chosen. Pick one below so shoppers see it on the product page."
+                              addPlaceholder="Another colour"
+                              onAdd={(c) => setFormData((prev) => ({ ...prev, colors: [...(prev.colors || []), c] }))}
+                              onRemove={(c) => setFormData((prev) => ({ ...prev, colors: (prev.colors || []).filter((x) => x !== c) }))}
+                           />
                         </div>
                      </div>
 
@@ -1128,60 +1308,77 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
                      <div className="bg-white border border-[#E3E3E3] rounded-xl p-5 space-y-4">
                         <h3 className="text-sm font-semibold text-[#1A1A1A]">Product organization</h3>
                         <div>
-                           <label className="block text-[#616161] mb-1">Product type</label>
-                           <input
-                              type="text"
+                           <label className="block text-[#616161] mb-1">Category <span className="text-[#D72C0D]">*</span></label>
+                           <PickOrAdd
+                              required
                               value={formData.productType}
-                              onChange={(e) => setFormData({ ...formData, productType: e.target.value })}
-                              className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                              options={pickOptions.types}
+                              placeholder="Choose a category"
+                              addLabel="New category"
+                              onChange={(v) => setFormData((prev) => ({ ...prev, productType: v }))}
                            />
+                           <p className="text-[11px] text-[#8C9196] mt-1">Decides where the product shows in the shop menu and filters.</p>
                         </div>
                         <div>
                            <label className="block text-[#616161] mb-1">Vendor</label>
-                           <input
-                              type="text"
+                           <PickOrAdd
                               value={formData.vendor}
-                              onChange={(e) => setFormData({ ...formData, vendor: e.target.value })}
-                              className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                              options={pickOptions.vendors}
+                              placeholder="Choose a vendor"
+                              addLabel="New vendor"
+                              onChange={(v) => setFormData((prev) => ({ ...prev, vendor: v }))}
                            />
                         </div>
                         <div>
                            <label className="block text-[#616161] mb-1.5">Collections</label>
-                           <div className="space-y-1.5 max-h-40 overflow-y-auto p-2 rounded-lg border border-[#EFEFEF] bg-[#FAFAFA]">
-                              {categories.map((cat) => {
-                                 const checked = formData.categories.includes(cat._id);
-                                 return (
-                                    <label key={cat._id} className="flex items-center gap-2 cursor-pointer">
-                                       <input
-                                          type="checkbox"
-                                          checked={checked}
-                                          onChange={(e) => {
-                                             const next = e.target.checked
-                                                ? [...formData.categories, cat._id]
-                                                : formData.categories.filter((id) => id !== cat._id);
-                                             setFormData({ ...formData, categories: next });
-                                          }}
-                                          className="accent-[#008060]"
-                                       />
-                                       <span>{cat.name}</span>
-                                    </label>
-                                 );
-                              })}
-                           </div>
+                           {categories.length === 0 ? (
+                              <p className="text-[11px] text-[#8C9196] p-2 rounded-lg border border-dashed border-[#DCDCDC]">
+                                 No collections yet. Add them on the Collections page (Catalogue menu) to group items, e.g. New Arrivals.
+                              </p>
+                           ) : (
+                              <div className="space-y-1.5 max-h-40 overflow-y-auto p-2 rounded-lg border border-[#EFEFEF] bg-[#FAFAFA]">
+                                 {categories.map((cat) => {
+                                    const checked = formData.categories.includes(cat._id);
+                                    return (
+                                       <label key={cat._id} className="flex items-center gap-2 cursor-pointer">
+                                          <input
+                                             type="checkbox"
+                                             checked={checked}
+                                             onChange={(e) => {
+                                                const next = e.target.checked
+                                                   ? [...formData.categories, cat._id]
+                                                   : formData.categories.filter((id) => id !== cat._id);
+                                                setFormData({ ...formData, categories: next });
+                                             }}
+                                             className="accent-[#008060]"
+                                          />
+                                          <span>{cat.name}</span>
+                                       </label>
+                                    );
+                                 })}
+                              </div>
+                           )}
                         </div>
                         <div>
-                           <label className="block text-[#616161] mb-1">Tags (comma separated)</label>
-                           <input
-                              type="text"
-                              placeholder="summer, heavyweight, drop-01"
-                              value={formData.tagsInput}
-                              onChange={(e) => setFormData({ ...formData, tagsInput: e.target.value })}
-                              className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"
+                           <label className="block text-[#616161] mb-1">Tags</label>
+                           <ChipPicker
+                              selected={formData.tags || []}
+                              suggestions={pickOptions.tags}
+                              emptyHint="Optional, e.g. new-arrival, summer."
+                              addPlaceholder="Add a tag"
+                              onAdd={(t) => setFormData((prev) => ({ ...prev, tags: [...(prev.tags || []), t] }))}
+                              onRemove={(t) => setFormData((prev) => ({ ...prev, tags: (prev.tags || []).filter((x) => x !== t) }))}
                            />
                         </div>
                      </div>
                   </div>
                </div>
+
+               {formError && (
+                  <div role="alert" className="px-4 py-3 rounded-lg border border-[#F5C2BA] bg-[#FFF4F4] text-[#8E1F0B] font-medium">
+                     {formError}
+                  </div>
+               )}
 
                <div className="flex justify-end gap-2 pt-3 border-t border-[#DCDCDC]">
                   <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-[#DCDCDC] bg-white hover:bg-[#F6F6F7] font-medium">
@@ -1245,9 +1442,11 @@ const AdminProducts = () => {
          _id: p._id,
          name: p.name,
          price: p.price || 0,
+         salePrice: p.salePrice || 0,
          compareAtPrice: p.compareAtPrice || 0,
          cost: p.costPerItem || p.cost || 0,
          stock: p.stock || 0,
+         hasVariants: Array.isArray(p.variants) && p.variants.length > 0,
          status: p.status || 'active',
          sku: p.sku || ''
       })));
@@ -1256,7 +1455,15 @@ const AdminProducts = () => {
 
    const saveBulkSpreadsheet = async () => {
       try {
-         await api.patch('/products/bulk-edit', { rows: bulkRows });
+         const bad = bulkRows.find((r) => Number(r.salePrice) > 0 && Number(r.salePrice) >= Number(r.price));
+         if (bad) {
+            alert(`${bad.name}: sale price must be lower than the price (use 0 for no sale).`);
+            return;
+         }
+         const res = await api.patch('/products/bulk-edit', {
+            rows: bulkRows.map(({ hasVariants, ...r }) => (hasVariants ? { ...r, stock: undefined } : r))
+         });
+         if (res.data?.skipped?.length) alert(res.data.skipped.join('\n'));
          setBulkEditOpen(false);
          fetchData();
       } catch (err) {
@@ -1272,10 +1479,16 @@ const AdminProducts = () => {
       if (!parsed.length) return alert('CSV appears empty.');
       try {
          const res = await api.post('/products/import', { products: parsed });
-         alert(`Imported ${res.data?.importedCount || parsed.length} product(s)`);
+         const skipped = res.data?.skipped || [];
+         alert(
+            `Imported ${res.data?.importedCount ?? 0} product(s) as drafts unless the file set a status.` +
+            (skipped.length ? `\n\nSkipped:\n${skipped.slice(0, 10).join('\n')}` : '')
+         );
          fetchData();
       } catch (err) {
          alert('CSV import failed: ' + (err.response?.data?.message || err.message));
+      } finally {
+         e.target.value = '';
       }
    };
 
@@ -1293,6 +1506,11 @@ const AdminProducts = () => {
       });
    }, [products, statusTab, searchTerm]);
 
+   // A bulk action only touches products the admin can see, so the selection resets when the list filter changes
+   useEffect(() => {
+      setSelectedIds([]);
+   }, [statusTab, searchTerm]);
+
    const handleDuplicateProduct = (sourceProduct) => {
       const codes = collectExistingCodeSets(products);
       const baseName = String(sourceProduct.name || 'Product').replace(/ \(Copy\)$/i, '').trim();
@@ -1301,7 +1519,8 @@ const AdminProducts = () => {
       const nextBarcode = generateClientBarcode(codes.usedBarcodes);
       const cleanedVariants = (sourceProduct.variants || []).map((v) => ({
          size: v.size,
-         stock: parseInt(v.stock, 10) || 0,
+         color: v.color || '',
+         stock: 0,
          sku: '',
          barcode: ''
       }));
@@ -1447,10 +1666,10 @@ const AdminProducts = () => {
                         <th className="pl-4 py-3 w-8">
                            <button
                               type="button"
-                              onClick={() => setSelectedIds(selectedIds.length === filteredProducts.length ? [] : filteredProducts.map((p) => p._id))}
+                              onClick={() => setSelectedIds(filteredProducts.length > 0 && filteredProducts.every((p) => selectedIds.includes(p._id)) ? [] : filteredProducts.map((p) => p._id))}
                               className="text-[#8C9196]"
                            >
-                              {selectedIds.length > 0 && selectedIds.length === filteredProducts.length
+                              {filteredProducts.length > 0 && filteredProducts.every((p) => selectedIds.includes(p._id))
                                  ? <CheckSquare size={15} className="text-[#008060]" />
                                  : <Square size={15} />}
                            </button>
@@ -1604,6 +1823,7 @@ const AdminProducts = () => {
                         <th className="py-2 px-2">Title</th>
                         <th className="py-2 px-2">SKU</th>
                         <th className="py-2 px-2">Price</th>
+                        <th className="py-2 px-2">Sale price</th>
                         <th className="py-2 px-2">Compare At</th>
                         <th className="py-2 px-2">Cost</th>
                         <th className="py-2 px-2">Stock</th>
@@ -1616,9 +1836,16 @@ const AdminProducts = () => {
                            <td className="py-1.5 px-2 font-medium max-w-[200px] truncate">{r.name}</td>
                            <td className="py-1.5 px-2"><input value={r.sku} onChange={(e) => setBulkRows((p) => p.map((x, idx) => (idx === i ? { ...x, sku: e.target.value } : x)))} className="w-28 px-2 py-1 border rounded" /></td>
                            <td className="py-1.5 px-2"><input type="number" value={r.price} onChange={(e) => setBulkRows((p) => p.map((x, idx) => (idx === i ? { ...x, price: e.target.value } : x)))} className="w-24 px-2 py-1 border rounded" /></td>
+                           <td className="py-1.5 px-2"><input type="number" min="0" value={r.salePrice} onChange={(e) => setBulkRows((p) => p.map((x, idx) => (idx === i ? { ...x, salePrice: e.target.value } : x)))} className="w-24 px-2 py-1 border rounded" /></td>
                            <td className="py-1.5 px-2"><input type="number" value={r.compareAtPrice} onChange={(e) => setBulkRows((p) => p.map((x, idx) => (idx === i ? { ...x, compareAtPrice: e.target.value } : x)))} className="w-24 px-2 py-1 border rounded" /></td>
                            <td className="py-1.5 px-2"><input type="number" value={r.cost} onChange={(e) => setBulkRows((p) => p.map((x, idx) => (idx === i ? { ...x, cost: e.target.value } : x)))} className="w-24 px-2 py-1 border rounded" /></td>
-                           <td className="py-1.5 px-2"><input type="number" value={r.stock} onChange={(e) => setBulkRows((p) => p.map((x, idx) => (idx === i ? { ...x, stock: e.target.value } : x)))} className="w-20 px-2 py-1 border rounded" /></td>
+                           <td className="py-1.5 px-2">
+                              {r.hasVariants ? (
+                                 <span title="Set stock per size in the product or on the Inventory page" className="text-[#616161]">{r.stock} <span className="text-[10px]">(by size)</span></span>
+                              ) : (
+                                 <input type="number" min="0" value={r.stock} onChange={(e) => setBulkRows((p) => p.map((x, idx) => (idx === i ? { ...x, stock: e.target.value } : x)))} className="w-20 px-2 py-1 border rounded" />
+                              )}
+                           </td>
                            <td className="py-1.5 px-2">
                               <select value={r.status} onChange={(e) => setBulkRows((p) => p.map((x, idx) => (idx === i ? { ...x, status: e.target.value } : x)))} className="px-2 py-1 border rounded">
                                  <option value="active">active</option>

@@ -4,6 +4,15 @@ const devStore = require('../devStore');
 
 const devCarts = new Map();
 
+const MAX_LINE_QTY = 99;
+
+/** Whole number between 1 and 99, or null when the value is not a usable quantity. */
+function cleanQty(value) {
+   const n = Math.floor(Number(value));
+   if (!Number.isFinite(n) || n < 1) return null;
+   return Math.min(n, MAX_LINE_QTY);
+}
+
 function hydrateDevCart(userId) {
    const entry = devCarts.get(userId) || { _id: `dev-cart-${userId}`, user: userId, items: [] };
    const products = devStore.getProducts({ status: 'all' });
@@ -36,13 +45,15 @@ exports.getCart = async (req, res) => {
 exports.addItemToCart = async (req, res) => {
    try {
       const { productId, quantity = 1, size, color } = req.body;
-      const colorToSave = color || 'Noir';
+      const colorToSave = String(color || '');
+      const qty = cleanQty(quantity);
+      if (!productId || !qty) return res.status(400).json({ success: false, message: 'Invalid cart item' });
 
       if (isDevStore()) {
          const cur = devCarts.get(req.user.id) || { _id: `dev-cart-${req.user.id}`, user: req.user.id, items: [] };
          const idx = cur.items.findIndex((i) => i.productId === productId && i.size === size && i.color === colorToSave);
-         if (idx > -1) cur.items[idx].quantity += Number(quantity || 1);
-         else cur.items.push({ productId, quantity: Number(quantity || 1), size, color: colorToSave });
+         if (idx > -1) cur.items[idx].quantity = Math.min(MAX_LINE_QTY, cur.items[idx].quantity + qty);
+         else cur.items.push({ productId, quantity: qty, size, color: colorToSave });
          devCarts.set(req.user.id, cur);
          return res.status(200).json({ success: true, data: hydrateDevCart(req.user.id) });
       }
@@ -51,13 +62,13 @@ exports.addItemToCart = async (req, res) => {
       if (!cart) cart = new Cart({ user: req.user.id, items: [] });
 
       const itemIndex = cart.items.findIndex(
-         (item) => item.product.toString() === productId && item.size === size && (item.color || 'Noir') === colorToSave
+         (item) => item.product.toString() === productId && item.size === size && (item.color || '') === colorToSave
       );
 
       if (itemIndex > -1) {
-         cart.items[itemIndex].quantity += quantity || 1;
+         cart.items[itemIndex].quantity = Math.min(MAX_LINE_QTY, cart.items[itemIndex].quantity + qty);
       } else {
-         cart.items.push({ product: productId, quantity: quantity || 1, size, color: colorToSave });
+         cart.items.push({ product: productId, quantity: qty, size, color: colorToSave });
       }
 
       cart.updatedAt = Date.now();
@@ -72,14 +83,16 @@ exports.addItemToCart = async (req, res) => {
 exports.updateCartItem = async (req, res) => {
    try {
       const { productId, size, color, quantity } = req.body;
-      const colorToMatch = color || 'Noir';
+      const colorToMatch = String(color || '');
+      const qty = cleanQty(quantity);
+      if (!qty) return res.status(400).json({ success: false, message: 'Quantity must be at least 1' });
 
       if (isDevStore()) {
          const cur = devCarts.get(req.user.id);
          if (!cur) return res.status(404).json({ success: false, message: 'Cart not found' });
          const idx = cur.items.findIndex((i) => i.productId === productId && i.size === size && i.color === colorToMatch);
          if (idx === -1) return res.status(404).json({ success: false, message: 'Item not found in cart' });
-         cur.items[idx].quantity = quantity;
+         cur.items[idx].quantity = qty;
          return res.status(200).json({ success: true, data: hydrateDevCart(req.user.id) });
       }
 
@@ -87,11 +100,11 @@ exports.updateCartItem = async (req, res) => {
       if (!cart) return res.status(404).json({ success: false, message: 'Cart not found' });
 
       const itemIndex = cart.items.findIndex(
-         (item) => item.product.toString() === productId && item.size === size && (item.color || 'Noir') === colorToMatch
+         (item) => item.product.toString() === productId && item.size === size && (item.color || '') === colorToMatch
       );
       if (itemIndex === -1) return res.status(404).json({ success: false, message: 'Item not found in cart' });
 
-      cart.items[itemIndex].quantity = quantity;
+      cart.items[itemIndex].quantity = qty;
       cart.updatedAt = Date.now();
       await cart.save();
       const updatedCart = await Cart.findById(cart._id).populate('items.product');
@@ -104,7 +117,7 @@ exports.updateCartItem = async (req, res) => {
 exports.removeItemFromCart = async (req, res) => {
    try {
       const { productId, size, color } = req.params;
-      const colorToMatch = color || 'Noir';
+      const colorToMatch = color === '_' ? '' : String(color || '');
 
       if (isDevStore()) {
          const cur = devCarts.get(req.user.id);
@@ -117,7 +130,7 @@ exports.removeItemFromCart = async (req, res) => {
       if (!cart) return res.status(404).json({ success: false, message: 'Cart not found' });
 
       cart.items = cart.items.filter(
-         (item) => !(item.product.toString() === productId && item.size === size && (item.color || 'Noir') === colorToMatch)
+         (item) => !(item.product.toString() === productId && item.size === size && (item.color || '') === colorToMatch)
       );
       cart.updatedAt = Date.now();
       await cart.save();

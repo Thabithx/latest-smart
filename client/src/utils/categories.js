@@ -20,7 +20,12 @@ export function canonicalCategoryKey(val) {
    if (!s) return '';
    if (s === 'all') return 'all';
    if (s === 'denim' || s === 'denims' || s === 'jeans') return 'denim';
-   if (s === 'trouser' || s === 'trousers' || s === 'chinos' || s === 'premium chinos') return 'trouser';
+   if (
+      s === 'trouser' || s === 'trousers' || s === 'chinos' || s === 'chino' || s === 'premium chinos' ||
+      s === 'pant' || s === 'pants'
+   ) {
+      return 'trouser';
+   }
    if (
       s === 't shirt' || s === 't shirts' || s === 'tshirt' || s === 'tshirts' || s === 'tee' || s === 'tees' ||
       s === 'polo' || s === 'polos' || s === 'premium polo' || s === 'premium polos' || s === 'polo tee' ||
@@ -77,6 +82,30 @@ export function productMatchesCategory(product, catVal) {
 
 /** Primary category label for a product card / detail page. */
 export function productCategoryLabel(product, fallback = "Men's") {
-   const name = product?.category?.name || product?.categories?.[0]?.name || '';
+   const type = /^apparel$/i.test(String(product?.productType || '').trim()) ? '' : product?.productType;
+   const name = product?.categories?.[0]?.name || product?.category?.name || type || '';
    return name ? displayCategoryName(name, fallback) : fallback;
 }
+
+/**
+ * The store's fixed product types, in the order the admin picker shows them. Each one resolves to a
+ * storefront category, so a product filed here always appears under the right menu and filter.
+ */
+export const STORE_PRODUCT_TYPES = [
+   'T-Shirts',
+   'Shirts',
+   'Formal Shirts',
+   'Casual Shirts',
+   'Trousers',
+   'Denims',
+   'Shorts',
+   'Hoodies',
+   'Jackets',
+   'Tanks',
+   'Jerseys',
+   'Ties',
+   'Belts',
+   'Caps',
+   'Socks',
+   'Perfumes'
+];

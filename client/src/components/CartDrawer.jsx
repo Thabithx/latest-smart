@@ -208,7 +208,7 @@ export function CartDrawer() {
                                        {item.product?.name}
                                     </Link>
                                     <p className="text-xs text-white/65 mt-0.5 font-medium">
-                                       Size {item.size} · {item.color || 'Obsidian'}
+                                       Size {item.size}{item.color ? ` · ${item.color}` : ''}
                                     </p>
                                  </div>
                                  <button
@@ -284,7 +284,7 @@ export function CartDrawer() {
                               </div>
                               <button
                                  type="button"
-                                 onClick={() => addToCart(up, 1, upSize, up.colors?.[0] || 'Charcoal')}
+                                 onClick={() => addToCart(up, 1, upSize, up.colors?.[0] || '')}
                                  className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider border border-white/15 bg-white/5 hover:bg-[#D71920] hover:border-[#D71920] text-white transition-colors shrink-0"
                               >
                                  + Add

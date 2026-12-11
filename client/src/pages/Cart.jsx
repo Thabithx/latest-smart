@@ -93,7 +93,7 @@ export function Cart() {
                                        </h2>
                                     </Link>
                                     <p className="text-xs text-white/55">
-                                       Size: <span className="text-white font-semibold">{item.size}</span> · Color: <span className="text-white font-semibold capitalize">{item.color || 'Obsidian'}</span>
+                                       Size: <span className="text-white font-semibold">{item.size}</span>{item.color ? <> · Color: <span className="text-white font-semibold capitalize">{item.color}</span></> : null}
                                     </p>
                                  </div>
                                  <button

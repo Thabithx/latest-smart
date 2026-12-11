@@ -30,6 +30,15 @@ export const AuthProvider = ({ children }) => {
    });
    const [token, setToken] = useState(() => safeGet('token'));
    const [guestEmail, setGuestEmail] = useState(() => safeGet('guestEmail'));
+   // Orders this browser placed as a guest: proof of ownership when looking them up or linking them later
+   const [guestOrderIds, setGuestOrderIds] = useState(() => {
+      try {
+         const parsed = JSON.parse(safeGet('guestOrderIds') || '[]');
+         return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+      } catch {
+         return [];
+      }
+   });
    const loading = false;
 
    useEffect(() => {
@@ -55,7 +64,8 @@ export const AuthProvider = ({ children }) => {
          const res = await api.post('/auth/login', {
             email,
             password,
-            guestEmail // Send local guest identification for merging
+            guestEmail, // Send local guest identification for merging
+            guestOrderIds
          });
          if (res.data.success) {
             const userData = {
@@ -86,7 +96,8 @@ export const AuthProvider = ({ children }) => {
             name,
             email,
             password,
-            guestEmail // Send local guest identification for merging
+            guestEmail, // Send local guest identification for merging
+            guestOrderIds
          });
          if (res.data.success) {
             const userData = {
@@ -119,14 +130,31 @@ export const AuthProvider = ({ children }) => {
       // We keep guestEmail to allow them to see the Guest Profile after logout
    };
 
-   const setGuestProfile = (email) => {
-      safeSet('guestEmail', email);
-      setGuestEmail(email);
+   const setGuestProfile = (email, orderIdOrIds) => {
+      const newIds = (Array.isArray(orderIdOrIds) ? orderIdOrIds : [orderIdOrIds]).filter(Boolean).map(String);
+      const clean = String(email || '').trim().toLowerCase();
+      if (clean !== String(guestEmail || '').toLowerCase()) {
+         // A different email starts a fresh list so one person's orders never show under another email
+         safeRemove('guestOrderIds');
+         setGuestOrderIds([]);
+      }
+      safeSet('guestEmail', clean);
+      setGuestEmail(clean);
+      if (newIds.length) {
+         setGuestOrderIds((prev) => {
+            const base = clean !== String(guestEmail || '').toLowerCase() ? [] : prev;
+            const next = [...new Set([...base, ...newIds])].slice(-50);
+            safeSet('guestOrderIds', JSON.stringify(next));
+            return next;
+         });
+      }
    };
 
    const clearGuestProfile = () => {
       safeRemove('guestEmail');
+      safeRemove('guestOrderIds');
       setGuestEmail(null);
+      setGuestOrderIds([]);
    };
 
    const updateUser = (userData) => {
@@ -161,7 +189,7 @@ export const AuthProvider = ({ children }) => {
    };
 
    return (
-      <AuthContext.Provider value={{ user, token, isStaff, hasPermission, hasSensitivePermission, guestEmail, setGuestProfile, clearGuestProfile, loading, login, register, logout, updateUser }}>
+      <AuthContext.Provider value={{ user, token, isStaff, hasPermission, hasSensitivePermission, guestEmail, guestOrderIds, setGuestProfile, clearGuestProfile, loading, login, register, logout, updateUser }}>
          {children}
       </AuthContext.Provider>
    );

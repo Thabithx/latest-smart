@@ -59,7 +59,8 @@ exports.register = async (req, res) => {
 
          // Link guest orders from identification (if provided and different)
          if (guestEmail && guestEmail.toLowerCase() !== user.email.toLowerCase()) {
-            await linkGuestOrders(guestEmail, user._id);
+            const ids = Array.isArray(req.body.guestOrderIds) ? req.body.guestOrderIds.filter((x) => /^[a-f0-9]{24}$/i.test(String(x))).slice(0, 50) : [];
+            await linkGuestOrders(guestEmail, user._id, { onlyIds: ids });
          }
 
          res.status(201).json({
@@ -111,7 +112,8 @@ exports.login = async (req, res) => {
 
          // Link guest orders from identification (if provided and different)
          if (guestEmail && guestEmail.toLowerCase() !== user.email.toLowerCase()) {
-            await linkGuestOrders(guestEmail, user._id);
+            const ids = Array.isArray(req.body.guestOrderIds) ? req.body.guestOrderIds.filter((x) => /^[a-f0-9]{24}$/i.test(String(x))).slice(0, 50) : [];
+            await linkGuestOrders(guestEmail, user._id, { onlyIds: ids });
          }
 
          res.json({

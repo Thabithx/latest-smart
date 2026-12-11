@@ -29,10 +29,21 @@ const {
 } = require('../controllers/orderController');
 const { protect, admin, optionalProtect } = require('../middleware/authMiddleware');
 
+const rateLimit = require('express-rate-limit');
+
 const router = express.Router();
 
+// Order-number guesses against someone's email are slowed down
+const guestLookupLimiter = rateLimit({
+   windowMs: 15 * 60 * 1000,
+   max: 30,
+   standardHeaders: true,
+   legacyHeaders: false,
+   message: { success: false, message: 'Too many lookups. Please try again in 15 minutes.' }
+});
+
 router.post('/', optionalProtect, createOrder);
-router.get('/guest/:email', getGuestOrders);
+router.get('/guest/:email', guestLookupLimiter, getGuestOrders);
 
 router.use(protect);
 router.put('/sync', syncMyOrders);

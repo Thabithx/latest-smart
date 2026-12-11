@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle, ArrowRight } from 'lucide-react';
 import { useCart } from '../context/CartContext';
@@ -11,7 +11,12 @@ export function PaymentSuccess() {
    const [searchParams] = useSearchParams();
    const [orderInfo, setOrderInfo] = useState(null);
 
+   const handledRef = useRef(false);
+
    useEffect(() => {
+      // Runs once per visit: the bag is emptied and the purchase is reported to Meta a single time
+      if (handledRef.current) return;
+      handledRef.current = true;
       clearCart();
       window.scrollTo(0, 0);
 

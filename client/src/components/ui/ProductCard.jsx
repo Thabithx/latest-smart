@@ -16,8 +16,12 @@ export function ProductCard({ product, priority = false }) {
    const [addedSize, setAddedSize] = useState('');
    const reducedMotion = useReducedMotion();
 
-   const sizes = product.sizes?.length > 0 ? product.sizes : ['One Size'];
-   const defaultColor = product.colors?.[0] || 'Charcoal';
+   const sizes = product.sizes?.length > 0
+      ? product.sizes
+      : product.variants?.length > 0
+         ? [...new Set(product.variants.map((v) => v.size).filter(Boolean))]
+         : ['One Size'];
+   const defaultColor = product.colors?.[0] || '';
 
    const isSizeInStock = (size) => {
       if (!product.variants || product.variants.length === 0) return true;

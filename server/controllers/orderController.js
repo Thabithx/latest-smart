@@ -75,11 +75,8 @@ exports.createOrder = async (req, res) => {
          email: orderEmail
       });
 
-      const saveTasks = [order.save()];
-      if (req.user) {
-         saveTasks.push(Cart.findOneAndUpdate({ user: req.user.id }, { items: [] }));
-      }
-      const [createdOrder] = await Promise.all(saveTasks);
+      // The bag is emptied on the payment-success page, so a cancelled payment keeps the customer's items
+      const createdOrder = await order.save();
 
       const payhereParams = paymentMethod === 'PayHere' ? buildPayHereParams(createdOrder) : null;
       const kokoParams = paymentMethod === 'Koko' ? buildKokoParams(createdOrder) : null;
@@ -221,16 +218,37 @@ exports.updateOrderAddress = async (req, res) => {
 exports.getGuestOrders = async (req, res) => {
    try {
       const email = (req.params.email || '').trim().toLowerCase();
+      // An email alone is not proof of ownership: guests also need an order id saved by this browser
+      // at checkout, or the order number from their confirmation.
+      const ids = String(req.query.ids || '')
+         .split(',')
+         .map((x) => x.trim())
+         .filter((x) => /^[a-f0-9]{24}$/i.test(x))
+         .slice(0, 50);
+      const ref = String(req.query.ref || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^LS/, '');
+      if (!email || (ids.length === 0 && ref.length < 4)) {
+         return res.status(400).json({ success: false, message: 'Enter the email and order number from your confirmation.' });
+      }
+      const matchesRef = (o) => {
+         if (ref.length < 4) return false;
+         const num = String(o.orderNumber || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^LS/, '');
+         return num === ref || String(o._id).toUpperCase().endsWith(ref);
+      };
       if (isDevStore()) {
+         const all = devStore.getGuestOrders(email) || [];
          return res.status(200).json({
             success: true,
-            data: devStore.getGuestOrders(email)
+            data: all.filter((o) => ids.includes(String(o._id)) || matchesRef(o))
          });
       }
-      const orders = await Order.find({ email: email, user: null }).sort('-createdAt');
+      const orders = await Order.find({ email, user: null }).sort('-createdAt');
+      const visible = orders.filter((o) => ids.includes(String(o._id)) || matchesRef(o));
+      if (ref && visible.length === 0 && ids.length === 0) {
+         return res.status(404).json({ success: false, message: 'No order found with that email and order number.' });
+      }
       res.status(200).json({
          success: true,
-         data: orders
+         data: visible
       });
    } catch (err) {
       res.status(500).json({ success: false, message: err.message });
@@ -277,16 +295,18 @@ exports.getMyOrders = async (req, res) => {
    }
 };
 
-exports.linkGuestOrders = async (email, userId) => {
+exports.linkGuestOrders = async (email, userId, { onlyIds = null } = {}) => {
    try {
       if (!email) return 0;
+      if (Array.isArray(onlyIds) && onlyIds.length === 0) return 0;
       const normalizedEmail = email.trim().toLowerCase();
       const escapedEmail = normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
       const result = await Order.updateMany(
          {
             email: { $regex: new RegExp(`^\\s*${escapedEmail}\\s*$`, 'i') },
-            user: null
+            user: null,
+            ...(Array.isArray(onlyIds) ? { _id: { $in: onlyIds } } : {})
          },
          { user: userId }
       );
@@ -306,12 +326,13 @@ exports.linkGuestOrders = async (email, userId) => {
 // @access  Private
 exports.syncMyOrders = async (req, res) => {
    try {
-      const { email } = req.body;
+      const { email, orderIds } = req.body;
       let count = await exports.linkGuestOrders(req.user.email, req.user.id);
 
-      // If a specific guest email was provided and it's different, sync that too
-      if (email && email.toLowerCase() !== req.user.email.toLowerCase()) {
-         count += await exports.linkGuestOrders(email, req.user.id);
+      // A different checkout email is only linked for orders this browser placed (ids saved at checkout)
+      const ids = Array.isArray(orderIds) ? orderIds.filter((x) => /^[a-f0-9]{24}$/i.test(String(x))).slice(0, 50) : [];
+      if (email && ids.length && email.toLowerCase() !== req.user.email.toLowerCase()) {
+         count += await exports.linkGuestOrders(email, req.user.id, { onlyIds: ids });
       }
 
       res.status(200).json({
