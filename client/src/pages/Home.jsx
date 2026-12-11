@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ChevronDown, RefreshCw, MessageSquareQuote, Quote, Star } from 'lucide-react';
-import Meta from '../components/ui/Meta';
+import Meta, { HOME_TITLE, HOME_DESCRIPTION } from '../components/ui/Meta';
 import { ProductCard } from '../components/ui/ProductCard';
 import { ShowroomSection } from '../components/ShowroomSection';
 import { MotionReveal } from '../components/ui/MotionReveal';
@@ -177,8 +177,8 @@ export function Home() {
    return (
       <div className="min-h-screen text-[var(--ls-ink)]">
          <Meta
-            title="Latest Smart Clothing | Men's Clothing Store in Sri Lanka"
-            description="Latest Smart (Latest Smart Clothing) — official online store and two-floor menswear showroom in Anuradhapura, Sri Lanka. Shop T-shirts, shirts, jackets, denims and trousers with island-wide delivery."
+            title={HOME_TITLE}
+            description={HOME_DESCRIPTION}
          />
 
          {/* 1. INTERACTIVE EDITORIAL CLOTHING HERO */}
@@ -343,7 +343,7 @@ export function Home() {
                                  <div className="relative aspect-[4/5] bg-transparent overflow-hidden p-4 sm:p-6 flex items-center justify-center">
                                     <img
                                        src={col.image}
-                                       alt={`${col.title} — ${col.subtitle} at Latest Smart`}
+                                       alt={`${col.title}, ${col.subtitle} at Latest Smart`}
                                        loading="lazy"
                                        decoding="async"
                                        width={col.imgW}
@@ -485,6 +485,39 @@ export function Home() {
                         );
                      })}
                   </div>
+               </MotionReveal>
+            </section>
+
+            {/* 6. ABOUT THE STORE (also what search engines read to understand who we are) */}
+            <section className="ls-glass-section rounded-none overflow-hidden" aria-labelledby="ls-about-heading">
+               <MotionReveal>
+                  <div className="px-5 sm:px-10 py-10 sm:py-14 max-w-4xl">
+                     <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D71920]">
+                        Latest Smart · Anuradhapura
+                     </p>
+                     <h2 id="ls-about-heading" className="mt-3 text-xl sm:text-3xl font-bold tracking-tight text-white leading-tight">
+                        Men&apos;s Clothing in Anuradhapura, Sri Lanka
+                     </h2>
+                     <p className="mt-4 text-sm sm:text-base leading-relaxed text-white/70">
+                        Latest Smart is a menswear and fashion store in Anuradhapura, curating smart shirts, T-shirts,
+                        denims, trousers and jackets for the modern Sri Lankan man. Visit our two-floor showroom at the
+                        New Bus Stand, or shop our clothing online with island-wide delivery to Colombo, Kandy,
+                        Kurunegala, Jaffna, Galle and every town in Sri Lanka.
+                     </p>
+                  </div>
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-white/12 divide-y sm:divide-y-0 sm:divide-x divide-white/12">
+                     {[
+                        { t: 'The Showroom', d: 'New Bus Stand, near BOC Bank, Anuradhapura. Open Monday to Saturday, 9:30 AM to 7:30 PM.' },
+                        { t: 'Island-wide Delivery', d: 'Delivered in 1 to 3 business days. Free on orders above LKR 10,000.' },
+                        { t: 'Easy Exchanges', d: 'Need another size? Exchange within 7 days of delivery.' },
+                        { t: 'Secure Checkout', d: 'Pay by card with PayHere, or split into three with Koko.' }
+                     ].map((f) => (
+                        <div key={f.t} className="px-5 sm:px-8 py-6 bg-[#161616]/60">
+                           <dt className="text-[11px] font-bold uppercase tracking-[0.2em] text-white">{f.t}</dt>
+                           <dd className="mt-2 text-xs sm:text-[13px] leading-relaxed text-white/60">{f.d}</dd>
+                        </div>
+                     ))}
+                  </dl>
                </MotionReveal>
             </section>
          </div>

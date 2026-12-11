@@ -4,7 +4,9 @@ import { Helmet } from 'react-helmet-async';
 const CANONICAL_ORIGIN = 'https://latestsmartclothing.com';
 const SITE_NAME = 'Latest Smart';
 
-const HOME_TITLE = "Latest Smart Clothing | Men's Clothing Store in Sri Lanka";
+export const HOME_TITLE = "Latest Smart | Men's Clothing & Fashion Store in Sri Lanka";
+export const HOME_DESCRIPTION =
+   "Latest Smart Clothing, Anuradhapura's men's fashion store. Shop shirts, T-shirts, denims and jackets in our showroom or online, delivered across Sri Lanka.";
 
 /**
  * Per-page SEO tags. Titles lead with the page and end with the brand
@@ -20,8 +22,7 @@ const Meta = ({
    noindex = false
 }) => {
    const shareTitle = !title ? HOME_TITLE : title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
-   const defaultDescription =
-      'Latest Smart (Latest Smart Clothing) — official online store and two-floor menswear showroom in Anuradhapura, Sri Lanka. Shop T-shirts, shirts, jackets, denims and trousers with island-wide delivery. Make it yours.';
+   const defaultDescription = HOME_DESCRIPTION;
    const defaultKeywords =
       'Latest Smart, latest smart, Latest Smart Clothing, latest smart clothing, latestsmartclothing, latestsmartclothing.com, Latest Smart Anuradhapura, Latest Smart Sri Lanka, latestsmartclo, menswear Sri Lanka, clothing store Anuradhapura, T-shirts, shirts, jackets, denims';
 

@@ -480,7 +480,7 @@ function HeroFloatingGarment({
                   onFocus={() => onHoverStart(item.key)}
                   onBlur={() => onHoverEnd(item.key)}
                   onClick={(e) => onActivate(e, item)}
-                  aria-label={`${item.name} — ${item.categoryLabel}. Browse collection`}
+                  aria-label={`${item.name}, ${item.categoryLabel}. Browse collection`}
                   aria-pressed={isActive}
                   className="group relative block w-full bg-transparent border-0 p-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E5232A]"
                >
@@ -800,7 +800,7 @@ export function HeroEditorialShowcase({ products = [] }) {
                   className="w-full flex flex-col items-center text-center uppercase pointer-events-none select-none"
                   style={{ fontFamily: "'Anton', 'Impact', 'Arial Narrow', sans-serif" }}
                >
-                  <span className="visually-hidden">Latest Smart Clothing — </span>
+                  <span className="visually-hidden">Latest Smart Clothing. </span>
                   <Motion.span style={{ x: makeItX, opacity: heroFade }} className="block overflow-hidden w-full leading-[0.82]">
                      <Motion.span
                         initial={reducedMotion ? { y: '0%' } : { y: '108%' }}
