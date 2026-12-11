@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { productOffer, validGtin } from '../src/utils/productSchema.js';
 
 const ORIGIN = 'https://latestsmartclothing.com';
 const BRAND = 'Latest Smart';
@@ -122,20 +123,12 @@ function productPage(template, p) {
          description: (p.description || description).replace(/\s+/g, ' ').trim(),
          image: images,
          sku: p.sku || undefined,
-         gtin13: /^\d{13}$/.test(p.barcode || '') ? p.barcode : undefined,
+         gtin: validGtin(p.barcode),
          brand: { '@type': 'Brand', name: BRAND },
          category,
          color: Array.isArray(p.colors) && p.colors.length ? p.colors.join(', ') : undefined,
          url,
-         offers: {
-            '@type': 'Offer',
-            url,
-            priceCurrency: 'LKR',
-            price: price.toFixed(2),
-            availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-            itemCondition: 'https://schema.org/NewCondition',
-            seller: { '@type': 'Organization', name: `${BRAND} Clothing` }
-         }
+         offers: productOffer({ url, price, inStock, sellerName: `${BRAND} Clothing` })
       },
       {
          '@context': 'https://schema.org',

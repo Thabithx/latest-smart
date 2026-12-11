@@ -14,6 +14,7 @@ import { getColorHex, getProductFallbackImage } from '../utils/colorSwatch';
 import { toOptimizedImageSrc, toThumbnailImageSrc, handleImageError } from '../utils/imageOptimizer';
 import { SizeChartDiagram } from '../components/ui/SizeChartDiagram';
 import { getSizeChartDiagramType } from '../utils/sizeChartHelper';
+import { productOffer, validGtin } from '../utils/productSchema';
 import { displayCategoryName } from '../utils/categories';
 
 const DEFAULT_SIZE_CHART = [
@@ -214,12 +215,14 @@ export function ProductDetail() {
                image: productImages,
                description: product.description,
                brand: { '@type': 'Brand', name: 'Latest Smart' },
-               offers: {
-                  '@type': 'Offer',
-                  priceCurrency: 'LKR',
+               sku: product.sku || undefined,
+               gtin: validGtin(product.barcode),
+               url: `https://latestsmartclothing.com/products/${product._id}`,
+               offers: productOffer({
+                  url: `https://latestsmartclothing.com/products/${product._id}`,
                   price: effectivePrice,
-                  availability: isOutOfStock ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock'
-               }
+                  inStock: !isOutOfStock
+               })
             }}
          />
 
