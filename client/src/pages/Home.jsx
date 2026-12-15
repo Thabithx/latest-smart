@@ -510,7 +510,7 @@ export function Home() {
                         { t: 'The Showroom', d: 'New Bus Stand, near BOC Bank, Anuradhapura. Open Monday to Saturday, 9:30 AM to 7:30 PM.' },
                         { t: 'Island-wide Delivery', d: 'Delivered in 1 to 3 business days. Free on orders above LKR 10,000.' },
                         { t: 'Easy Exchanges', d: 'Need another size? Exchange within 7 days of delivery.' },
-                        { t: 'Secure Checkout', d: 'Pay by card with PayHere, or split into three with Koko.' }
+                        { t: 'Secure Checkout', d: 'Pay securely by card, bank account or LankaQR with PayHere.' }
                      ].map((f) => (
                         <div key={f.t} className="px-5 sm:px-8 py-6 bg-[#161616]/60">
                            <dt className="text-[11px] font-bold uppercase tracking-[0.2em] text-white">{f.t}</dt>

@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
 const { finalizeOrder } = require('../utils/orderFinalizer');
-const { buildPayHereParams, buildKokoParams, normalizePemKey } = require('../utils/paymentPayloads');
+const { buildPayHereParams, buildKokoParams, normalizePemKey, isPayHereSandbox, isKokoEnabled } = require('../utils/paymentPayloads');
 
 async function findOrderAny(orderId) {
    if (isDevStore()) return devStore.findDevOrder(orderId);
@@ -20,7 +20,8 @@ exports.getPaymentConfig = async (req, res) => {
       success: true,
       data: {
          payhereConfigured,
-         payhereMode: process.env.PAYHERE_MODE === 'live' ? 'live' : 'sandbox',
+         payhereMode: isPayHereSandbox() ? 'sandbox' : 'live',
+         kokoEnabled: isKokoEnabled(),
          kokoConfigured,
          kokoMode: process.env.KOKO_MODE === 'qa' ? 'qa' : 'live',
          simulationAvailable: process.env.NODE_ENV !== 'production'
@@ -53,6 +54,9 @@ exports.initiatePayHerePayment = async (req, res) => {
 // @route   POST /api/payments/koko/initiate
 // @access  Public
 exports.initiateKokoPayment = async (req, res) => {
+   if (!isKokoEnabled()) {
+      return res.status(400).json({ success: false, message: 'Koko Pay is not available right now. Please pay with PayHere.' });
+   }
    try {
       const { orderId } = req.body;
       const order = await findOrderAny(orderId);

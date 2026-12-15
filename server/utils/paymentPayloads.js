@@ -18,12 +18,22 @@ function normalizePemKey(rawKey) {
    return trimmed.replace(/\\n/g, '\n');
 }
 
+/** PAYHERE_MODE=live|sandbox. Unset means live in production and sandbox everywhere else. */
+function isPayHereSandbox() {
+   const mode = String(process.env.PAYHERE_MODE || '').trim().toLowerCase();
+   if (mode) return mode !== 'live';
+   return process.env.NODE_ENV !== 'production';
+}
+
+/** Koko Pay stays off unless KOKO_ENABLED=true is set on the server. */
+function isKokoEnabled() {
+   return String(process.env.KOKO_ENABLED || '').trim().toLowerCase() === 'true';
+}
+
 function buildPayHereParams(order) {
    const merchantId = (process.env.PAYHERE_MERCHANT_ID || '').trim();
    const merchantSecret = (process.env.PAYHERE_SECRET || '').trim();
-   const isSandbox = process.env.PAYHERE_MODE
-      ? process.env.PAYHERE_MODE === 'sandbox'
-      : process.env.NODE_ENV !== 'production';
+   const isSandbox = isPayHereSandbox();
 
    if (!merchantId || !merchantSecret) {
       return {
@@ -142,6 +152,8 @@ function buildKokoParams(order) {
 }
 
 module.exports = {
+   isPayHereSandbox,
+   isKokoEnabled,
    buildPayHereParams,
    buildKokoParams,
    normalizePhone,

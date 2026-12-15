@@ -10,7 +10,7 @@ const { orderConfirmationTemplate, trackingUpdateTemplate, adminOrderNotificatio
 const { bookFadarParcelForOrder, syncMongoFulfillmentState, resolveFulfillmentItems, assertShippable, plainAddress } = require('./fadarController');
 
 const ORDER_STATUSES = ['draft', 'pending', 'paid', 'processing', 'packaged', 'out for delivery', 'delivered', 'completed', 'cancelled', 'returned'];
-const { buildPayHereParams, buildKokoParams } = require('../utils/paymentPayloads');
+const { buildPayHereParams, buildKokoParams, isKokoEnabled } = require('../utils/paymentPayloads');
 const crypto = require('crypto');
 const { priceOnlineOrder } = require('../utils/orderPricing');
 const { deductStockOnce, restockOnce } = require('../utils/orderStock');
@@ -24,10 +24,11 @@ exports.createOrder = async (req, res) => {
 
    try {
       const requestedMethod = req.body.paymentMethod || 'PayHere';
-      if (!['PayHere', 'Koko'].includes(requestedMethod)) {
+      const allowedMethods = isKokoEnabled() ? ['PayHere', 'Koko'] : ['PayHere'];
+      if (!allowedMethods.includes(requestedMethod)) {
          return res.status(400).json({
             success: false,
-            message: 'Cash on Delivery has been disabled. Please choose PayHere or Koko Pay.'
+            message: 'This payment method is not available. Please pay with PayHere.'
          });
       }
 

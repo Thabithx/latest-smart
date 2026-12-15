@@ -11,6 +11,40 @@ const { trackingUpdateTemplate } = require('../utils/emailTemplates');
 
 const FADAR_API_URL = 'https://www.fdedomestic.com/api/parcel/new_api_v1.php';
 
+// Fadar replies HTTP 200 with {"status":"<code>","waybill_no":"..."}; anything but 200 is a rejection.
+const FADAR_STATUS_MESSAGES = {
+   '201': 'inactive or incorrect client account',
+   '202': 'invalid order ID',
+   '203': 'invalid parcel weight',
+   '204': 'empty or invalid parcel description',
+   '205': 'empty or invalid recipient name',
+   '206': 'recipient phone number is not valid',
+   '207': 'second phone number is not valid',
+   '208': 'empty or invalid address',
+   '209': 'empty or invalid COD amount',
+   '210': 'invalid city',
+   '211': 'parcel could not be saved, try again',
+   '212': 'API key or client ID is incorrect',
+   '213': 'client account is inactive',
+   '214': 'invalid exchange value'
+};
+
+function parseFadarResponse(data) {
+   if (data && typeof data === 'object') return data;
+   try {
+      return JSON.parse(String(data || '').trim());
+   } catch {
+      return { raw: String(data || '').slice(0, 200) };
+   }
+}
+
+/** Sandbox waybills are only allowed off production, or when the admin explicitly asks for one. */
+function sandboxFallbackAllowed(settings, forceSandbox) {
+   if (forceSandbox) return true;
+   if (process.env.NODE_ENV === 'production') return false;
+   return settings.fadarSandboxFallback !== false;
+}
+
 function normalizeSriLankaPhone(phone) {
    let digits = String(phone || '').replace(/\D/g, '');
    if (digits.length === 9) digits = `0${digits}`;
@@ -252,9 +286,9 @@ async function bookFadarParcelForOrder(orderId, options = {}) {
    }
 
    const settings = (await Settings.findOne()) || {};
-   const apiKey = process.env.FADAR_API_KEY;
-   const clientId = process.env.FADAR_CLIENT_ID;
-   const canFallbackSandbox = forceSandbox || settings.fadarSandboxFallback !== false;
+   const apiKey = String(process.env.FADAR_API_KEY || '').trim();
+   const clientId = String(process.env.FADAR_CLIENT_ID || '').trim();
+   const canFallbackSandbox = sandboxFallbackAllowed(settings, forceSandbox);
 
    const calculatedCod = resolveCodAmount(order, codAmount);
    const numericOrderId = computeNumericOrderId(order._id);
@@ -268,7 +302,9 @@ async function bookFadarParcelForOrder(orderId, options = {}) {
       const form = new FormData();
       form.append('api_key', apiKey);
       form.append('client_id', clientId);
-      form.append('order_id', numericOrderId);
+      // A rebooked order (earlier fulfilment cancelled) needs a fresh reference so Fadar doesn't refuse a duplicate
+      const priorBookings = (order.fulfillments || []).length;
+      form.append('order_id', priorBookings > 0 ? `${numericOrderId}${priorBookings}` : numericOrderId);
       form.append('parcel_weight', String(weightVal));
       form.append('parcel_description', descriptionText || `Order ${order.orderNumber || numericOrderId}`);
 
@@ -292,14 +328,15 @@ async function bookFadarParcelForOrder(orderId, options = {}) {
          throw httpError(`Fadar Express didn't accept the booking: ${detail}`, 502);
       }
 
-      const payload = response.data || {};
-      const extracted = payload.waybill_no || payload.fadar_order_id || payload.order_id || payload.id;
-      if (!extracted) {
-         const err = new Error(payload.message || 'Fadar API did not return a waybill number.');
-         err.statusCode = 400;
-         throw err;
+      const payload = parseFadarResponse(response.data);
+      const status = String(payload.status ?? '').trim();
+      const extracted = String(payload.waybill_no || '').trim();
+      if ((status && status !== '200') || !extracted) {
+         const reason = FADAR_STATUS_MESSAGES[status] || payload.message || payload.raw || 'no waybill number returned';
+         console.error(`[FADAR] Booking rejected for ${order._id}: status ${status || 'n/a'}`, payload);
+         throw httpError(`Fadar Express rejected the booking (code ${status || 'n/a'}: ${reason}).`, 502);
       }
-      fadarId = String(extracted);
+      fadarId = extracted;
    } else if (canFallbackSandbox) {
       fadarMode = 'sandbox';
       fadarId = `FD-${numericOrderId.slice(-6).padStart(6, '0')}`;
@@ -401,7 +438,7 @@ exports.getFadarConfig = async (req, res) => {
          data: {
             liveConfigured: Boolean(process.env.FADAR_API_KEY && process.env.FADAR_CLIENT_ID),
             isDevStore: isDevStore(),
-            sandboxFallback: settings.fadarSandboxFallback !== false,
+            sandboxFallback: sandboxFallbackAllowed(settings, false),
             defaultWeight: settings.fadarDefaultWeight || 1,
             originCity: settings.fadarOriginCity || 'Anuradhapura',
             pickupName: settings.fadarPickupName || 'Latest Smart Flagship'

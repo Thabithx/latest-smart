@@ -9,6 +9,7 @@ import Meta from '../components/ui/Meta';
 import { Lock, ChevronLeft, ChevronDown, ShieldCheck } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { KokoWidget } from '../components/ui/KokoWidget';
+import { KOKO_ENABLED } from '../config/payments';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import { toOptimizedImageSrc } from '../utils/imageOptimizer';
@@ -571,12 +572,12 @@ export function Checkout() {
                               title: 'Card / Bank Account / LankaQR (PayHere)',
                               desc: 'Visa, Mastercard, American Express, Frimi & Sri Lankan bank accounts.'
                            },
-                           {
+                           KOKO_ENABLED && {
                               id: 'Koko',
                               title: 'Koko: 3 Interest-Free Installments',
                               desc: `Pay LKR ${Math.round(totalPrice / 3).toLocaleString()} today and split the rest over 2 months.`
                            }
-                        ].map((method) => {
+                        ].filter(Boolean).map((method) => {
                            const selected = paymentMethod === method.id;
                            return (
                               <button

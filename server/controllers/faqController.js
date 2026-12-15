@@ -30,7 +30,7 @@ const devFAQs = [
       _id: 'faq-4',
       category: 'Payment',
       question: 'Which payment methods are accepted?',
-      answer: 'We accept Visa, Mastercard, American Express via PayHere, 3-installment interest-free payments via Koko Pay, and Cash on Delivery (COD).',
+      answer: 'We accept Visa, Mastercard, American Express, Sri Lankan bank accounts and LankaQR, processed securely through PayHere.',
       order: 4,
       isPublished: true
    }

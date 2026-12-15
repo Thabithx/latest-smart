@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
+import { KOKO_ENABLED } from '../../config/payments';
 
 export function KokoWidget({ price, className = '' }) {
    const [imgError, setImgError] = useState(false);
 
-   if (!price || price <= 0) return null;
+   if (!KOKO_ENABLED || !price || price <= 0) return null;
 
    const installment = (price / 3).toFixed(2);
    const formattedInstallment = Number(installment).toLocaleString();
