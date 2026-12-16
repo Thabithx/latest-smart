@@ -55,8 +55,20 @@ export function validGtin(code) {
    return (10 - (sum % 10)) % 10 === digits[13] ? c : undefined;
 }
 
-export function productOffer({ url, price, inStock, sellerName = 'Latest Smart Clothing' }) {
+export function productOffer({ url, price, inStock, inStoreOnly = false, sellerName = 'Latest Smart Clothing' }) {
    const year = new Date().getFullYear();
+   if (inStoreOnly) {
+      return {
+         '@type': 'Offer',
+         url,
+         priceCurrency: 'LKR',
+         price: Number(price || 0).toFixed(2),
+         priceValidUntil: `${year + 1}-12-31`,
+         availability: 'https://schema.org/InStoreOnly',
+         itemCondition: 'https://schema.org/NewCondition',
+         seller: { '@type': 'Organization', name: sellerName }
+      };
+   }
    return {
       '@type': 'Offer',
       url,

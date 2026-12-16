@@ -42,6 +42,9 @@ async function priceOnlineOrder({ orderItems = [], discountCode = '', city = '' 
       if (!product || product.status === 'draft' || product.status === 'archived') {
          throw priceError(`${raw.name || 'An item'} is no longer available. Please remove it from your cart.`);
       }
+      if (product.inStoreOnly) {
+         throw priceError(`${product.name} is available in our shop only. Please remove it from your cart to order online.`);
+      }
       const unitPrice = Number(product.salePrice) > 0 ? Number(product.salePrice) : Number(product.price || 0);
       lines.push({
          name: product.name,

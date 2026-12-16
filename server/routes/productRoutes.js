@@ -10,7 +10,8 @@ const {
    bulkSpreadsheetUpdate,
    importProducts,
    createProductReview,
-   deleteProductReview
+   deleteProductReview,
+   setFeaturedOrder
 } = require('../controllers/productController');
 const { protect, admin, optionalProtect } = require('../middleware/authMiddleware');
 
@@ -20,6 +21,7 @@ router.route('/')
    .get(getProducts)
    .post(protect, admin, createProduct);
 
+router.put('/featured-order', protect, admin, setFeaturedOrder);
 router.patch('/bulk', protect, admin, bulkUpdateProducts);
 router.patch('/bulk-edit', protect, admin, bulkSpreadsheetUpdate);
 router.post('/import', protect, admin, importProducts);

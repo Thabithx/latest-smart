@@ -16,16 +16,20 @@ import {
    Table2,
    RefreshCw,
    Ruler,
-   Copy
+   Copy,
+   ListOrdered,
+   ChevronUp,
+   ChevronDown
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { STORE_PRODUCT_TYPES, canonicalCategoryKey } from '../../utils/categories';
 import api from '../../services/api';
+import { sortByFeatured } from '../../utils/productSort';
 import { ShopifyModal } from '../../components/admin/EnterprisePrimitives';
 import { downloadCsv, parseCsvText } from '../../utils/adminFormatters';
 import { compressImageFileForUpload } from '../../utils/imageOptimizer';
 import { DndContext, closestCenter, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
-import { SortableContext, rectSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
+import { SortableContext, rectSortingStrategy, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
 const SortableImage = ({ url, index, onRemove }) => {
@@ -294,6 +298,112 @@ function generateClientBarcode(usedBarcodes) {
    return `${base}${computeEan13CheckDigit(base)}`;
 }
 
+const FEATURED_SLOTS = 12;
+
+function FeaturedRow({ product, index, total, onMove }) {
+   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: product._id });
+   const onHome = index < FEATURED_SLOTS;
+   return (
+      <li
+         ref={setNodeRef}
+         style={{ transform: CSS.Transform.toString(transform), transition }}
+         className={cn(
+            'flex items-center gap-3 px-3 py-2 bg-white border rounded-lg',
+            isDragging ? 'border-[#008060] shadow-lg relative z-10' : 'border-[#E3E3E3]'
+         )}
+      >
+         <button type="button" {...attributes} {...listeners} className="p-1 text-[#8C9196] cursor-grab active:cursor-grabbing touch-none" aria-label={`Drag ${product.name}`}>
+            <GripVertical size={16} />
+         </button>
+         <span className={cn('w-7 text-xs font-semibold tabular-nums', onHome ? 'text-[#008060]' : 'text-[#8C9196]')}>{index + 1}</span>
+         <img src={product.images?.[0] || '/images/products/tee-black.jpg'} alt="" className="w-9 h-10 object-cover rounded border border-[#E3E3E3] bg-[#F6F6F7] shrink-0" />
+         <span className="flex-1 min-w-0">
+            <span className="block text-xs font-medium text-[#1A1A1A] truncate">{product.name}</span>
+            <span className="block text-[11px] text-[#8C9196]">
+               {product.productType || 'Apparel'}{product.inStoreOnly ? ' · Shop only' : ''}
+            </span>
+         </span>
+         <span className="flex flex-col">
+            <button type="button" disabled={index === 0} onClick={() => onMove(index, index - 1)} className="p-0.5 text-[#616161] disabled:opacity-25" aria-label="Move up"><ChevronUp size={14} /></button>
+            <button type="button" disabled={index === total - 1} onClick={() => onMove(index, index + 1)} className="p-0.5 text-[#616161] disabled:opacity-25" aria-label="Move down"><ChevronDown size={14} /></button>
+         </span>
+      </li>
+   );
+}
+
+function FeaturedOrderModal({ open, onClose, products, onSaved }) {
+   const [order, setOrder] = useState([]);
+   const [saving, setSaving] = useState(false);
+   const sensors = useSensors(
+      useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+      useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } })
+   );
+
+   useEffect(() => {
+      if (!open) return;
+      // Start from what the shop shows today: placed products first, then rating/newest
+      const visible = (products || []).filter((p) => (p.status || 'active') === 'active');
+      setOrder(sortByFeatured(visible));
+   }, [open, products]);
+
+   const move = (from, to) => setOrder((prev) => arrayMove(prev, from, to));
+
+   const save = async () => {
+      setSaving(true);
+      try {
+         await api.put('/products/featured-order', { ids: order.map((p) => p._id) });
+         onSaved();
+      } catch (err) {
+         alert('Saving the featured order failed: ' + (err.response?.data?.message || err.message));
+      } finally {
+         setSaving(false);
+      }
+   };
+
+   return (
+      <ShopifyModal
+         open={open}
+         onClose={onClose}
+         title="Featured order"
+         subtitle={`Drag products into the order you want. The first ${FEATURED_SLOTS} show in the homepage Featured section.`}
+         footer={(
+            <div className="flex justify-end gap-2">
+               <button type="button" onClick={onClose} className="px-3.5 py-2 rounded-lg border text-xs">Cancel</button>
+               <button type="button" onClick={save} disabled={saving || order.length === 0} className="px-4 py-2 rounded-lg bg-[#008060] text-white text-xs font-semibold disabled:opacity-60">
+                  {saving ? 'Saving...' : 'Save order'}
+               </button>
+            </div>
+         )}
+      >
+         {order.length === 0 ? (
+            <p className="text-xs text-[#616161]">No active products yet.</p>
+         ) : (
+            <DndContext
+               sensors={sensors}
+               collisionDetection={closestCenter}
+               onDragEnd={({ active, over }) => {
+                  if (!over || active.id === over.id) return;
+                  setOrder((prev) => arrayMove(prev, prev.findIndex((p) => p._id === active.id), prev.findIndex((p) => p._id === over.id)));
+               }}
+            >
+               <SortableContext items={order.map((p) => p._id)} strategy={verticalListSortingStrategy}>
+                  <ol className="space-y-1.5">
+                     {order.map((p, idx) => (
+                        <React.Fragment key={p._id}>
+                           {idx === FEATURED_SLOTS && (
+                              <li className="pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8C9196]">Not on the homepage (still in the shop list)</li>
+                           )}
+                           <FeaturedRow product={p} index={idx} total={order.length} onMove={move} />
+                        </React.Fragment>
+                     ))}
+                  </ol>
+               </SortableContext>
+            </DndContext>
+         )}
+      </ShopifyModal>
+   );
+}
+
 const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categories, existingProducts = [] }) => {
    const [formData, setFormData] = useState({
       name: '',
@@ -303,6 +413,7 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
       compareAtPrice: '',
       costPerItem: '',
       status: 'active',
+      inStoreOnly: false,
       vendor: 'Latest Smart',
       productType: '',
       tags: [],
@@ -404,6 +515,7 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
          sizes: product.sizes?.length ? product.sizes : ['S', 'M', 'L', 'XL'],
          variants,
             status: product.status || 'active',
+            inStoreOnly: Boolean(product.inStoreOnly),
             vendor: product.vendor || 'Latest Smart',
             productType: /^apparel$/i.test(product.productType || '') ? '' : (product.productType || ''),
             tags: Array.isArray(product.tags) ? product.tags : [],
@@ -441,6 +553,7 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
             compareAtPrice: '',
             costPerItem: '',
             status: 'active',
+            inStoreOnly: false,
             vendor: 'Latest Smart',
             productType: '',
             tags: [],
@@ -1305,6 +1418,36 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
                         </select>
                      </div>
 
+                     <div className="bg-white border border-[#E3E3E3] rounded-xl p-5 space-y-3">
+                        <h3 className="text-sm font-semibold text-[#1A1A1A]">Where it's sold</h3>
+                        <label className="flex items-start gap-2.5 cursor-pointer">
+                           <input
+                              type="radio"
+                              name="sold-where"
+                              checked={!formData.inStoreOnly}
+                              onChange={() => setFormData((prev) => ({ ...prev, inStoreOnly: false }))}
+                              className="mt-0.5"
+                           />
+                           <span>
+                              <span className="block font-medium text-[#1A1A1A]">Online and in shop</span>
+                              <span className="block text-[11px] text-[#8C9196]">Customers can buy it on the website.</span>
+                           </span>
+                        </label>
+                        <label className="flex items-start gap-2.5 cursor-pointer">
+                           <input
+                              type="radio"
+                              name="sold-where"
+                              checked={Boolean(formData.inStoreOnly)}
+                              onChange={() => setFormData((prev) => ({ ...prev, inStoreOnly: true }))}
+                              className="mt-0.5"
+                           />
+                           <span>
+                              <span className="block font-medium text-[#1A1A1A]">Available in shop only</span>
+                              <span className="block text-[11px] text-[#8C9196]">Shown on the website with no Add to bag, so customers visit the shop to buy it.</span>
+                           </span>
+                        </label>
+                     </div>
+
                      <div className="bg-white border border-[#E3E3E3] rounded-xl p-5 space-y-4">
                         <h3 className="text-sm font-semibold text-[#1A1A1A]">Product organization</h3>
                         <div>
@@ -1405,6 +1548,7 @@ const AdminProducts = () => {
    const [isModalOpen, setIsModalOpen] = useState(false);
    const [editingProduct, setEditingProduct] = useState(null);
    const [bulkEditOpen, setBulkEditOpen] = useState(false);
+   const [featuredOpen, setFeaturedOpen] = useState(false);
    const [bulkRows, setBulkRows] = useState([]);
 
    const fetchData = async () => {
@@ -1557,11 +1701,11 @@ const AdminProducts = () => {
       }
    };
 
-   const handleBulk = async (action, status) => {
+   const handleBulk = async (action, status, extra = {}) => {
       if (!selectedIds.length) return;
       if (action === 'delete' && !window.confirm(`Delete ${selectedIds.length} products?`)) return;
       try {
-         await api.patch('/products/bulk', { ids: selectedIds, action, status });
+         await api.patch('/products/bulk', { ids: selectedIds, action, status, ...extra });
          setSelectedIds([]);
          fetchData();
       } catch (err) {
@@ -1591,6 +1735,13 @@ const AdminProducts = () => {
                   className="px-3 py-2 rounded-lg border border-[#DCDCDC] bg-white hover:bg-[#F5F5F5] text-xs font-medium inline-flex items-center gap-1.5"
                >
                   <Download size={13} /> Export CSV
+               </button>
+               <button
+                  type="button"
+                  onClick={() => setFeaturedOpen(true)}
+                  className="px-3 py-2 rounded-lg border border-[#DCDCDC] bg-white hover:bg-[#F5F5F5] text-xs font-medium inline-flex items-center gap-1.5"
+               >
+                  <ListOrdered size={13} /> Featured order
                </button>
                <button
                   type="button"
@@ -1650,10 +1801,12 @@ const AdminProducts = () => {
             {selectedIds.length > 0 && (
                <div className="px-4 py-2.5 bg-[#FAFAFA] border-b border-[#EFEFEF] flex flex-wrap items-center justify-between gap-3 text-xs">
                   <span className="font-semibold text-[#1A1A1A]">{selectedIds.length} selected</span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                      <button type="button" onClick={() => handleBulk('status', 'active')} className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium">Set as active</button>
                      <button type="button" onClick={() => handleBulk('status', 'draft')} className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium">Set as draft</button>
                      <button type="button" onClick={() => handleBulk('status', 'archived')} className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium">Archive</button>
+                     <button type="button" onClick={() => handleBulk('availability', undefined, { inStoreOnly: true })} className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium">Shop only</button>
+                     <button type="button" onClick={() => handleBulk('availability', undefined, { inStoreOnly: false })} className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium">Sell online</button>
                      <button type="button" onClick={() => handleBulk('delete')} className="px-2.5 py-1 rounded border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 font-medium">Delete</button>
                   </div>
                </div>
@@ -1717,6 +1870,9 @@ const AdminProducts = () => {
                                     <div className="flex items-center gap-3">
                                        <img src={p.images?.[0] || '/images/products/tee-black.jpg'} alt="" className="w-9 h-10 object-cover rounded border border-[#E3E3E3] bg-[#F6F6F7] shrink-0" />
                                        <span className="font-medium text-[#1A1A1A]">{p.name}</span>
+                                       {p.inStoreOnly && (
+                                          <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-semibold whitespace-nowrap">Shop only</span>
+                                       )}
                                     </div>
                                  </td>
                                  <td className="px-3 py-3">
@@ -1801,6 +1957,16 @@ const AdminProducts = () => {
             onDuplicate={handleDuplicateProduct}
             categories={categories}
             existingProducts={products}
+         />
+
+         <FeaturedOrderModal
+            open={featuredOpen}
+            onClose={() => setFeaturedOpen(false)}
+            products={products}
+            onSaved={() => {
+               setFeaturedOpen(false);
+               fetchData();
+            }}
          />
 
          <ShopifyModal

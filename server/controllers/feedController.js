@@ -26,6 +26,8 @@ exports.getFacebookFeed = async (req, res) => {
             .sort({ createdAt: -1 })
             .lean();
       }
+      // Shop-only pieces can't be bought online, so they stay out of the ads catalog
+      products = products.filter((p) => !p.inStoreOnly);
 
       const feedHeader = `<?xml version="1.0" encoding="UTF-8"?>
 <rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">

@@ -38,6 +38,7 @@ export function ProductCard({ product, priority = false }) {
    const secondaryImage = rawSecondary && rawSecondary !== rawPrimary
       ? toThumbnailImageSrc(rawSecondary)
       : null;
+   const inStoreOnly = Boolean(product.inStoreOnly);
    const hasSale = product.salePrice > 0 && product.salePrice < product.price;
    const displayPrice = hasSale ? product.salePrice : product.price;
 
@@ -51,7 +52,7 @@ export function ProductCard({ product, priority = false }) {
    };
 
    const handleOneTapBuy = async (size) => {
-      if (!anyInStock || !isSizeInStock(size)) return;
+      if (inStoreOnly || !anyInStock || !isSizeInStock(size)) return;
       await addToCart(product, 1, size, defaultColor, { openDrawer: true });
       setAddedSize(size);
       setTimeout(() => {
@@ -74,7 +75,14 @@ export function ProductCard({ product, priority = false }) {
          {/* Edge-to-Edge Zero-Margin Quick-Add Product Frame */}
          <div className="relative aspect-[4/5] bg-[#1C1C1C] isolate overflow-hidden">
             <Link to={`/products/${product._id}`} className="block w-full h-full">
-               {!anyInStock && (
+               {inStoreOnly ? (
+                  <span
+                     data-on-photo="true"
+                     className="ls-keep-dark ls-keep-white absolute top-2.5 left-2.5 z-20 px-2 py-0.5 bg-[#141414]/90 border border-white/20 text-[10px] font-medium uppercase tracking-[0.14em] text-white"
+                  >
+                     In Shop Only
+                  </span>
+               ) : !anyInStock && (
                   <span
                      data-on-photo="true"
                      className="ls-keep-dark ls-keep-white absolute top-2.5 left-2.5 z-20 px-2 py-0.5 bg-[#141414]/90 border border-white/20 text-[10px] font-medium uppercase tracking-[0.14em] text-white"
@@ -146,7 +154,14 @@ export function ProductCard({ product, priority = false }) {
             </div>
 
             <div className="hidden lg:flex items-center pt-1.5 border-t border-white/5">
-               {anyInStock ? (
+               {inStoreOnly ? (
+                  <Link
+                     to={`/products/${product._id}`}
+                     className="w-full h-7 flex items-center justify-center text-[10px] font-semibold uppercase tracking-wider text-white/60 hover:text-white transition-colors"
+                  >
+                     Available in Shop
+                  </Link>
+               ) : anyInStock ? (
                   <button
                      type="button"
                      onClick={() => (sizes.length === 1 ? handleOneTapBuy(sizes[0]) : setQuickOpen((prev) => !prev))}
@@ -181,7 +196,7 @@ export function ProductCard({ product, priority = false }) {
             </div>
 
             {/* Desktop Collapsible Quick Size Row (never overlays or crops product photo) */}
-            {anyInStock && quickOpen && sizes.length > 1 && (
+            {!inStoreOnly && anyInStock && quickOpen && sizes.length > 1 && (
                <div
                   className={cn(
                      "hidden lg:block pt-2 border-t",
@@ -240,8 +255,17 @@ export function ProductCard({ product, priority = false }) {
                </div>
             )}
 
+            {inStoreOnly && (
+               <Link
+                  to={`/products/${product._id}`}
+                  className="lg:hidden pt-1 h-7 flex items-center justify-center text-[10px] font-semibold uppercase tracking-wider text-white/60"
+               >
+                  Available in Shop
+               </Link>
+            )}
+
             {/* Mobile Direct 1-Tap Quick Size Row (single bottom size bar on mobile) */}
-            {anyInStock && (
+            {!inStoreOnly && anyInStock && (
                <div className="lg:hidden pt-1 flex items-center gap-1" role="group" aria-label={`Quick add size for ${product.name}`}>
                   {addedSize ? (
                      <div className="w-full h-7 flex items-center justify-center gap-1 bg-[#E53935] ls-keep-white text-white text-[10px] font-bold uppercase tracking-wider">

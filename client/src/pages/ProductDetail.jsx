@@ -9,6 +9,7 @@ import { cn } from '../utils/cn';
 import { Reviews } from '../components/Reviews';
 import * as metaPixel from '../utils/metaPixel';
 import { KokoWidget } from '../components/ui/KokoWidget';
+import { InStoreOnlyPanel, SHOP_MAP_URL } from '../components/ui/InStoreOnlyPanel';
 import CountdownTimer from '../components/ui/CountdownTimer';
 import { getColorHex, getProductFallbackImage } from '../utils/colorSwatch';
 import { toOptimizedImageSrc, toThumbnailImageSrc, handleImageError } from '../utils/imageOptimizer';
@@ -184,7 +185,8 @@ export function ProductDetail() {
    const fallbackImg = getProductFallbackImage(product);
    const rawImages = product.images?.length > 0 ? product.images : [fallbackImg];
    const productImages = rawImages.map((src) => toOptimizedImageSrc(src));
-   const canPurchase = !isOutOfStock && (!product.sizes?.length || Boolean(selectedSize));
+   const inStoreOnly = Boolean(product.inStoreOnly);
+   const canPurchase = !inStoreOnly && !isOutOfStock && (!product.sizes?.length || Boolean(selectedSize));
 
    const handleAddToCart = async () => {
       if (!canPurchase) return;
@@ -239,7 +241,8 @@ export function ProductDetail() {
                offers: productOffer({
                   url: `https://latestsmartclothing.com/products/${product._id}`,
                   price: effectivePrice,
-                  inStock: !isOutOfStock
+                  inStock: !isOutOfStock,
+                  inStoreOnly
                })
             }}
          />
@@ -356,7 +359,7 @@ export function ProductDetail() {
                                        : "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
                               )}
                            >
-                              {isOutOfStock ? 'Out of Stock' : variantStock <= 4 ? `Only ${variantStock} Left` : 'In Stock'}
+                              {inStoreOnly ? 'In Shop' : isOutOfStock ? 'Out of Stock' : variantStock <= 4 ? `Only ${variantStock} Left` : 'In Stock'}
                            </span>
                         </div>
                      </div>
@@ -470,6 +473,11 @@ export function ProductDetail() {
                      </div>
                   </div>
 
+                  {inStoreOnly ? (
+                     <div className="pt-5 border-t border-white/15">
+                        <InStoreOnlyPanel productName={product.name} size={selectedSize} color={selectedColor} />
+                     </div>
+                  ) : (
                   <div className="space-y-4 pt-5 border-t border-white/15">
                      <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-white">Quantity</span>
@@ -539,6 +547,7 @@ export function ProductDetail() {
                         />
                      )}
                   </div>
+                  )}
 
                   <div className="bg-[#161616] border border-white/15 p-5 space-y-4">
                      <h2 className="text-xs font-bold uppercase tracking-wider text-white">Details & Craft</h2>
@@ -610,6 +619,16 @@ export function ProductDetail() {
                <p className="text-xs font-bold text-white truncate">{product.name}</p>
                <p className="text-sm font-extrabold text-white">LKR {effectivePrice.toLocaleString()}</p>
             </div>
+            {inStoreOnly ? (
+               <a
+                  href={SHOP_MAP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 px-4 min-h-[42px] bg-[#D71920] text-white text-[11px] font-bold uppercase tracking-wider flex items-center"
+               >
+                  Available in Shop
+               </a>
+            ) : (
             <div className="flex items-center gap-2 shrink-0">
                <button
                   type="button"
@@ -636,6 +655,7 @@ export function ProductDetail() {
                   {isOutOfStock ? 'Sold Out' : 'Buy Now'}
                </button>
             </div>
+            )}
          </div>
 
          {/* Native <dialog> Size Guide Modal */}

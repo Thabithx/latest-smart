@@ -256,13 +256,13 @@ exports.adjustInventory = async (req, res) => {
 // @access  Private/Admin
 exports.bulkUpdateProducts = async (req, res) => {
    try {
-      const { ids = [], action, status } = req.body;
+      const { ids = [], action, status, inStoreOnly } = req.body;
       if (!Array.isArray(ids) || ids.length === 0) {
          return res.status(400).json({ success: false, message: 'No product IDs selected' });
       }
 
       if (isDevStore()) {
-         const result = devStore.bulkUpdateProducts({ ids, action, status });
+         const result = devStore.bulkUpdateProducts({ ids, action, status, inStoreOnly });
          return res.status(200).json({ success: true, ...result });
       }
 
@@ -270,6 +270,13 @@ exports.bulkUpdateProducts = async (req, res) => {
          const resDel = await Product.deleteMany({ _id: { $in: ids } });
          clearCache();
          return res.status(200).json({ success: true, modifiedCount: resDel.deletedCount });
+      }
+
+      if (action === 'availability') {
+         const inStoreOnly = Boolean(req.body.inStoreOnly);
+         const resUpd = await Product.updateMany({ _id: { $in: ids } }, { $set: { inStoreOnly } });
+         clearCache();
+         return res.status(200).json({ success: true, modifiedCount: resUpd.modifiedCount });
       }
 
       if (action === 'status' && ['active', 'draft', 'archived'].includes(status)) {
@@ -529,6 +536,32 @@ exports.deleteProductReview = async (req, res) => {
       clearCache();
 
       res.status(200).json({ success: true, message: 'Review deleted', data: product.reviews });
+   } catch (err) {
+      res.status(400).json({ success: false, message: err.message });
+   }
+};
+
+// @desc    Save the order of the homepage Featured grid
+// @route   PUT /api/products/featured-order
+// @access  Private/Admin
+exports.setFeaturedOrder = async (req, res) => {
+   try {
+      const ids = Array.isArray(req.body?.ids) ? [...new Set(req.body.ids.map(String))] : null;
+      if (!ids) return res.status(400).json({ success: false, message: 'Send the products in order as ids: [...]' });
+
+      if (isDevStore()) {
+         devStore.setFeaturedOrder(ids);
+         return res.status(200).json({ success: true, count: ids.length });
+      }
+
+      await Product.updateMany({ _id: { $nin: ids }, featuredOrder: { $ne: 0 } }, { $set: { featuredOrder: 0 } });
+      if (ids.length > 0) {
+         await Product.bulkWrite(ids.map((id, idx) => ({
+            updateOne: { filter: { _id: id }, update: { $set: { featuredOrder: idx + 1 } } }
+         })));
+      }
+      clearCache();
+      res.status(200).json({ success: true, count: ids.length });
    } catch (err) {
       res.status(400).json({ success: false, message: err.message });
    }

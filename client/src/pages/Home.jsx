@@ -8,6 +8,7 @@ import { ShowroomSection } from '../components/ShowroomSection';
 import { MotionReveal } from '../components/ui/MotionReveal';
 import { HeroEditorialShowcase } from '../components/hero/HeroEditorialShowcase';
 import api from '../services/api';
+import { compareFeatured } from '../utils/productSort';
 import { cn } from '../utils/cn';
 import { productMatchesCategory } from '../utils/categories';
 
@@ -142,7 +143,7 @@ export function Home() {
                return new Date(b.createdAt) - new Date(a.createdAt);
             case 'featured':
             default:
-               return (b.rating || 0) - (a.rating || 0) || new Date(b.createdAt) - new Date(a.createdAt);
+               return compareFeatured(a, b);
          }
       });
 

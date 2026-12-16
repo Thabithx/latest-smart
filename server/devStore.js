@@ -847,8 +847,24 @@ function adjustInventory(id, { stock, variants }) {
    return products[idx];
 }
 
-function bulkUpdateProducts({ ids = [], action, status }) {
+function setFeaturedOrder(ids = []) {
+   products.forEach((p) => {
+      const idx = ids.indexOf(String(p._id));
+      p.featuredOrder = idx === -1 ? 0 : idx + 1;
+   });
+}
+
+function bulkUpdateProducts({ ids = [], action, status, inStoreOnly }) {
    let modifiedCount = 0;
+   if (action === 'availability') {
+      products.forEach((p) => {
+         if (ids.includes(p._id)) {
+            p.inStoreOnly = Boolean(inStoreOnly);
+            modifiedCount++;
+         }
+      });
+      return { modifiedCount };
+   }
    if (action === 'delete') {
       for (let i = products.length - 1; i >= 0; i--) {
          if (ids.includes(products[i]._id)) {
@@ -1989,6 +2005,7 @@ function updateDevUserProfile(id, payload = {}) {
 }
 
 module.exports = {
+   setFeaturedOrder,
    getCategories,
    createCategory,
    updateCategory,

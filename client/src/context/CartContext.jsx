@@ -99,6 +99,9 @@ export const CartProvider = ({ children }) => {
 
    const addToCart = async (product, quantity, size, color = '', options = {}) => {
       const { openDrawer = false } = options;
+      if (product?.inStoreOnly) {
+         return { success: false, message: 'This piece is available in our shop only.' };
+      }
       const inBag = cart.find((item) => sameLine(item, product._id, size, color))?.quantity || 0;
       const room = maxQtyFor(product, size) - inBag;
       if (room <= 0) {

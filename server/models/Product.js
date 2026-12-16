@@ -35,6 +35,16 @@ const productSchema = new mongoose.Schema({
       enum: ['active', 'draft', 'archived'],
       default: 'active'
    },
+   // Shown on the site but sold only at the shop: no online checkout
+   inStoreOnly: {
+      type: Boolean,
+      default: false
+   },
+   // Position in the homepage Featured grid, set by the admin (1 = first, 0 = not ordered)
+   featuredOrder: {
+      type: Number,
+      default: 0
+   },
    vendor: {
       type: String,
       trim: true,

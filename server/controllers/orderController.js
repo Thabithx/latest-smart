@@ -36,6 +36,12 @@ exports.createOrder = async (req, res) => {
          if (!req.body.orderItems || req.body.orderItems.length === 0) {
             return res.status(400).json({ success: false, message: 'No order items' });
          }
+         const shopOnly = req.body.orderItems
+            .map((i) => devStore.getProducts({ status: 'all' }).find((p) => String(p._id) === String(i.product)))
+            .find((p) => p?.inStoreOnly);
+         if (shopOnly) {
+            return res.status(400).json({ success: false, message: `${shopOnly.name} is available in our shop only. Please remove it from your cart to order online.` });
+         }
          const createdDevOrder = devStore.createOrder({ ...req.body, paymentMethod: requestedMethod }, req.user);
          const payhereParams = requestedMethod === 'PayHere' ? buildPayHereParams(createdDevOrder) : null;
          const kokoParams = requestedMethod === 'Koko' ? buildKokoParams(createdDevOrder) : null;

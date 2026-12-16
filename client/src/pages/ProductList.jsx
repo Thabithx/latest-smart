@@ -5,6 +5,7 @@ import { ProductCard } from '../components/ui/ProductCard';
 import Meta from '../components/ui/Meta';
 import { SlidersHorizontal, Search, X, RefreshCw, ChevronDown } from 'lucide-react';
 import api from '../services/api';
+import { compareFeatured } from '../utils/productSort';
 import { getColorHex } from '../utils/colorSwatch';
 import { cn } from '../utils/cn';
 import * as metaPixel from '../utils/metaPixel';
@@ -166,7 +167,7 @@ export function ProductList() {
       return [...filteredProducts].sort((a, b) => {
          switch (sortBy) {
             case 'featured':
-               return (b.rating || 0) - (a.rating || 0);
+               return compareFeatured(a, b);
             case 'name-asc':
                return (a.name || '').localeCompare(b.name || '');
             case 'newest':

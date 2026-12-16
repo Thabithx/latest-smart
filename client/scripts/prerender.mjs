@@ -128,7 +128,7 @@ function productPage(template, p) {
          category,
          color: Array.isArray(p.colors) && p.colors.length ? p.colors.join(', ') : undefined,
          url,
-         offers: productOffer({ url, price, inStock, sellerName: `${BRAND} Clothing` })
+         offers: productOffer({ url, price, inStock, inStoreOnly: Boolean(p.inStoreOnly), sellerName: `${BRAND} Clothing` })
       },
       {
          '@context': 'https://schema.org',
@@ -152,7 +152,7 @@ function productPage(template, p) {
             <p style="margin:0 0 12px;font-size:18px;font-weight:700">LKR ${price.toLocaleString('en-US')}</p>
             <p style="line-height:1.6">${esc(p.description || '')}</p>
             ${Array.isArray(p.sizes) && p.sizes.length ? `<p>Sizes: ${p.sizes.map(esc).join(', ')}</p>` : ''}
-            <p>${inStock ? 'In stock' : 'Sold out'} · Island-wide delivery across Sri Lanka · Showroom at New Bus Stand, Anuradhapura</p>
+            <p>${p.inStoreOnly ? 'Available in our Anuradhapura shop only (New Bus Stand, near BOC Bank)' : `${inStock ? 'In stock' : 'Sold out'} · Island-wide delivery across Sri Lanka · Showroom at New Bus Stand, Anuradhapura`}</p>
           </div>
         </article>
       </main>`;

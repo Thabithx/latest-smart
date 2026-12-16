@@ -23,7 +23,7 @@ export function CartDrawer() {
    }, [isCartOpen, catalog.length]);
 
    const upsellItems = useMemo(
-      () => metaPixel.rankRecommendedProducts(catalog, { cartItems: cart, limit: 2 }),
+      () => metaPixel.rankRecommendedProducts(catalog.filter((p) => !p?.inStoreOnly), { cartItems: cart, limit: 2 }),
       [catalog, cart]
    );
 
