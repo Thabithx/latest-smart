@@ -15,6 +15,31 @@ const crypto = require('crypto');
 const { priceOnlineOrder } = require('../utils/orderPricing');
 const { deductStockOnce, restockOnce } = require('../utils/orderStock');
 
+const CLOSED_STATUSES = ['cancelled', 'returned'];
+
+/**
+ * Keeps shelf stock in step when staff move an order in or out of cancelled/returned:
+ * closing it puts the items back, reopening a paid order takes them again.
+ */
+async function syncStockWithStatus(order, previousStatus) {
+   const nowClosed = CLOSED_STATUSES.includes(order.status);
+   const wasClosed = CLOSED_STATUSES.includes(previousStatus);
+   if (order.status === 'cancelled' && !wasClosed) {
+      if (await restockOnce(order)) order.fulfillmentStatus = 'restocked';
+   } else if (wasClosed && !nowClosed && order.isPaid && !order.stockDeducted) {
+      await deductStockOnce(order);
+      if (order.fulfillmentStatus === 'restocked') order.fulfillmentStatus = 'unfulfilled';
+   }
+}
+
+/** A cancelled order that was paid still needs its money sent back in PayHere. */
+function cancelRefundReminder(order) {
+   const outstanding = Number(order.totalPrice || 0) - Number(order.refundedAmount || 0);
+   return order.status === 'cancelled' && order.isPaid && outstanding > 0
+      ? ` · Paid LKR ${outstanding.toLocaleString()} not refunded yet: use Refund and send the money back in PayHere`
+      : '';
+}
+
 // @desc    Create new order
 // @route   POST /api/orders
 // @access  Private
@@ -70,7 +95,8 @@ exports.createOrder = async (req, res) => {
          });
       }
 
-      const orderEmail = String(req.user?.email || email || '').trim().toLowerCase();
+      // The address typed at checkout wins, so a shopper can get updates where they prefer
+      const orderEmail = String(email || req.user?.email || '').trim().toLowerCase();
       if (!orderEmail) {
          return res.status(400).json({ success: false, message: 'Email is required' });
       }
@@ -154,7 +180,7 @@ exports.updateOrderTracking = async (req, res) => {
             if (recipientEmail) {
                await sendEmail({
                   email: recipientEmail,
-                  subject: `LATEST SMART LOGISTICS: SHIPMENT DISPATCHED #${order._id.toString().slice(-6).toUpperCase()}`,
+                  subject: `Your Latest Smart order ${order.orderNumber} is on the way`,
                   html: trackingUpdateTemplate(order, trackingNumber, { name: recipientName || 'Valued Client' })
                });
             }
@@ -248,7 +274,7 @@ exports.getGuestOrders = async (req, res) => {
             data: all.filter((o) => ids.includes(String(o._id)) || matchesRef(o))
          });
       }
-      const orders = await Order.find({ email, user: null }).sort('-createdAt');
+      const orders = await Order.find({ email, user: null, $or: [{ status: { $ne: 'draft' } }, { isPaid: true }] }).sort('-createdAt');
       const visible = orders.filter((o) => ids.includes(String(o._id)) || matchesRef(o));
       if (ref && visible.length === 0 && ids.length === 0) {
          return res.status(404).json({ success: false, message: 'No order found with that email and order number.' });
@@ -283,7 +309,8 @@ exports.getMyOrders = async (req, res) => {
       }
 
       const total = await Order.countDocuments({ user: req.user.id });
-      const orders = await Order.find({ user: req.user.id })
+      // Checkouts that were never paid stay out of the customer's history
+      const orders = await Order.find({ user: req.user.id, $or: [{ status: { $ne: 'draft' } }, { isPaid: true }] })
          .sort('-createdAt')
          .limit(limit)
          .skip(skip);
@@ -425,7 +452,9 @@ exports.updateOrderStatus = async (req, res) => {
          if (order.status === req.body.status) {
             return res.status(200).json({ success: true, data: order });
          }
+         const previousStatus = order.status;
          order.status = req.body.status || order.status;
+         await syncStockWithStatus(order, previousStatus);
 
          if (req.body.status === 'delivered') {
             order.isDelivered = true;
@@ -439,21 +468,17 @@ exports.updateOrderStatus = async (req, res) => {
             if (!order.deliveredAt) order.deliveredAt = Date.now();
          }
 
-         if (req.body.status === 'cancelled' && await restockOnce(order)) {
-            order.fulfillmentStatus = 'restocked';
-         }
-
          if (req.body.status === 'paid') {
             if (!order.isPaid) await deductStockOnce(order);
             order.isPaid = true;
             order.financialStatus = 'paid';
-            order.paidAt = Date.now();
+            if (!order.paidAt) order.paidAt = Date.now();
          }
 
          order.timeline = order.timeline || [];
          order.timeline.unshift({
-            message: `Order status changed to ${order.status}`,
-            author: 'Admin',
+            message: `Order status changed to ${order.status}${cancelRefundReminder(order)}`,
+            author: req.user?.name || 'Admin',
             type: 'status'
          });
 
@@ -535,13 +560,11 @@ exports.batchUpdateOrderStatus = async (req, res) => {
             if (!order.paidAt) order.paidAt = Date.now();
          }
 
-         if (status === 'cancelled' && oldStatus !== 'cancelled' && await restockOnce(order)) {
-            order.fulfillmentStatus = 'restocked';
-         }
+         if (oldStatus !== status) await syncStockWithStatus(order, oldStatus);
 
          order.timeline = order.timeline || [];
          order.timeline.unshift({
-            message: `Order status changed to ${status} (bulk update)`,
+            message: `Order status changed to ${status} (bulk update)${cancelRefundReminder(order)}`,
             author: req.user?.name || 'Admin',
             type: 'status'
          });
@@ -846,13 +869,17 @@ exports.cancelFulfillment = async (req, res) => {
       if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
       const ful = order.fulfillments?.id(req.params.fulfillmentId);
       if (!ful) return res.status(404).json({ success: false, message: 'Fulfillment not found' });
+      if (ful.status === 'cancelled') return res.status(200).json({ success: true, data: order });
       ful.status = 'cancelled';
       syncMongoFulfillmentState(order);
-      if (order.fulfillmentStatus === 'unfulfilled' && order.status === 'out for delivery') {
+      if (order.fulfillmentStatus === 'unfulfilled' && ['out for delivery', 'packaged'].includes(order.status)) {
          order.status = order.isPaid ? 'paid' : 'processing';
       }
+      const fadarNote = /fadar/i.test(ful.carrier || '') && ful.trackingNumber
+         ? ` · Parcel ${ful.trackingNumber} is still booked with Fadar Express: cancel the pickup with Fadar too`
+         : '';
       order.timeline.unshift({
-         message: `Fulfillment ${ful.fulfillmentNumber || ''} cancelled`,
+         message: `Fulfillment ${ful.fulfillmentNumber || ''} cancelled${fadarNote}`,
          author: req.user?.name || 'Admin',
          type: 'fulfillment'
       });
@@ -932,9 +959,11 @@ exports.refundOrder = async (req, res) => {
       order.financialStatus = totalRefunded >= order.totalPrice ? 'refunded' : 'partially_refunded';
       order.isPaid = totalRefunded < order.totalPrice;
       let restocked = false;
-      if (restock) {
+      const fullRefund = totalRefunded >= order.totalPrice;
+      // A part refund (one item, or the delivery fee) must not put every item back on the shelf
+      if (restock && fullRefund) {
          restocked = await restockOnce(order);
-         if (restocked && totalRefunded >= order.totalPrice) order.fulfillmentStatus = 'restocked';
+         if (restocked) order.fulfillmentStatus = 'restocked';
       }
       if (totalRefunded >= order.totalPrice) {
          order.status = 'returned';
@@ -1076,6 +1105,13 @@ exports.editOrderItems = async (req, res) => {
       }
       const order = await Order.findById(req.params.id);
       if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      if (CLOSED_STATUSES.includes(order.status)) {
+         return res.status(400).json({ success: false, message: `This order is ${order.status}, so its items can't be edited.` });
+      }
+      const hadStock = Boolean(order.stockDeducted);
+      const previousTotal = Number(order.totalPrice || 0);
+      // Put the old items back on the shelf before taking the new ones
+      if (hadStock) await restockOnce(order);
       order.orderItems = orderItems.map((it) => ({
          name: it.name,
          qty: Math.max(1, Number(it.qty || 1)),
@@ -1089,8 +1125,15 @@ exports.editOrderItems = async (req, res) => {
       if (shippingPrice !== undefined) order.shippingPrice = Number(shippingPrice || 0);
       if (discountAmount !== undefined) order.discountAmount = Number(discountAmount || 0);
       order.totalPrice = Math.max(0, order.itemsPrice + Number(order.shippingPrice || 0) - Number(order.discountAmount || 0));
+      if (hadStock) await deductStockOnce(order);
+      const difference = order.totalPrice - previousTotal;
+      const balanceNote = order.isPaid && Math.abs(difference) >= 1
+         ? difference > 0
+            ? ` · Customer already paid LKR ${previousTotal.toLocaleString()}: collect LKR ${difference.toLocaleString()} more`
+            : ` · Customer already paid LKR ${previousTotal.toLocaleString()}: refund LKR ${Math.abs(difference).toLocaleString()}`
+         : '';
       order.timeline.unshift({
-         message: `Order line items edited (New total LKR ${order.totalPrice.toLocaleString()})`,
+         message: `Order line items edited (New total LKR ${order.totalPrice.toLocaleString()})${balanceNote}`,
          author: req.user?.name || 'Admin',
          type: 'status'
       });
@@ -1228,6 +1271,18 @@ exports.sendOrderInvoice = async (req, res) => {
       }
       const order = await Order.findById(req.params.id);
       if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+      if (!order.email || /walkin@/i.test(order.email)) {
+         return res.status(400).json({ success: false, message: 'Add the customer\'s email to this order before sending an invoice.' });
+      }
+      const sent = await sendEmail({
+         email: order.email,
+         subject: `Your Latest Smart invoice ${order.orderNumber}`,
+         html: orderConfirmationTemplate(order, { name: order.shippingAddress?.firstName || 'there' })
+      }).then((r) => !r?.mock).catch((e) => {
+         console.error('[INVOICE EMAIL] failed:', e.message);
+         return false;
+      });
+      if (!sent) return res.status(502).json({ success: false, message: 'The invoice email could not be sent. Check the Brevo email setup, then try again.' });
       order.invoiceSentAt = new Date();
       order.timeline = order.timeline || [];
       order.timeline.unshift({

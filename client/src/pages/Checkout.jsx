@@ -260,7 +260,7 @@ export function Checkout() {
                const sdkReady = await ensurePayHereSdk();
                const launched = sdkReady && launchPayHereSdk(params, {
                   onCompleted: (completedOrderId) => {
-                     clearCart();
+                     // The bag is emptied on the next page, once PayHere has confirmed the payment
                      navigate(`/payment-success?orderId=${completedOrderId || orderId}&method=payhere`);
                   },
                   onDismissed: () => setLoading(false),

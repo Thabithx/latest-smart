@@ -98,8 +98,10 @@ const renderItems = (items) => items.map(item => `
    </tr>
 `).join('');
 
+const orderRef = (order) => String(order.orderNumber || `#LS-${order._id.toString().slice(-4).toUpperCase()}`).replace(/^#/, '');
+
 exports.orderConfirmationTemplate = (order, user, isAdmin = false) => {
-   const orderIdShort = order._id.toString().slice(-6).toUpperCase();
+   const orderIdShort = orderRef(order);
    const dateStr = new Date(order.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
    const customerName = `${order.shippingAddress.firstName} ${order.shippingAddress.lastName}`;
 
@@ -177,7 +179,7 @@ exports.orderConfirmationTemplate = (order, user, isAdmin = false) => {
 };
 
 exports.trackingUpdateTemplate = (order, trackingNumber, user) => {
-   const orderIdShort = order._id.toString().slice(-6).toUpperCase();
+   const orderIdShort = orderRef(order);
 
    const content = `
       <div class="mb-30 text-center">

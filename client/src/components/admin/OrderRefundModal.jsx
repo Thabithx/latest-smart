@@ -38,7 +38,7 @@ export const OrderRefundModal = ({ isOpen, onClose, order, onRefunded }) => {
          const res = await api.post(`/orders/${order._id}/refund`, {
             amount: val,
             reason,
-            restock
+            restock: restock && Number(amount || 0) >= maxRefundable
          });
          if (res.data?.data && onRefunded) onRefunded(res.data.data);
          onClose();
@@ -128,15 +128,21 @@ export const OrderRefundModal = ({ isOpen, onClose, order, onRefunded }) => {
                   </div>
                </div>
 
-               <label className="flex items-center gap-2 cursor-pointer pt-1">
-                  <input
-                     type="checkbox"
-                     checked={restock}
-                     onChange={(e) => setRestock(e.target.checked)}
-                     className="accent-[#008060]"
-                  />
-                  <span>Put all items from this order back in stock</span>
-               </label>
+               {Number(amount || 0) >= maxRefundable ? (
+                  <label className="flex items-center gap-2 cursor-pointer pt-1">
+                     <input
+                        type="checkbox"
+                        checked={restock}
+                        onChange={(e) => setRestock(e.target.checked)}
+                        className="accent-[#008060]"
+                     />
+                     <span>Put all items from this order back in stock</span>
+                  </label>
+               ) : (
+                  <p className="pt-1 text-[#616161]">
+                     Part refund: stock is not changed. If an item came back, add it in Inventory.
+                  </p>
+               )}
 
                <div className="flex justify-end gap-2 pt-3 border-t border-[#EFEFEF]">
                   <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-[#DCDCDC] hover:bg-[#F6F6F7] font-medium">

@@ -29,7 +29,8 @@ export function useShippingRules() {
 export function computeShipping(rules = [], city = '', subtotal = 0) {
    if (subtotal <= 0) return { fee: 0, freeFrom: DEFAULT_FREE_FROM };
    const cityKey = String(city || '').toLowerCase();
-   const matched = rules.find((r) => cityKey && String(r.zone || '').toLowerCase().includes(cityKey)) || rules[0];
+   const live = (rules || []).filter((r) => r && r.active !== false);
+   const matched = live.find((r) => cityKey && String(r.zone || '').toLowerCase().includes(cityKey)) || live[0];
    const freeFrom = matched?.freeThreshold > 0 ? Number(matched.freeThreshold) : DEFAULT_FREE_FROM;
    const rate = matched?.rate > 0 ? Number(matched.rate) : DEFAULT_RATE;
    return { fee: subtotal >= freeFrom ? 0 : rate, freeFrom };

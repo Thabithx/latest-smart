@@ -45,9 +45,11 @@ export function ScrollExtras() {
                   whileHover={reducedMotion ? undefined : { y: -3 }}
                   whileTap={{ scale: 0.9 }}
                   transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-                  className="ls-keep-white fixed right-4 bottom-24 md:bottom-6 z-[90] w-11 h-11 inline-flex items-center justify-center rounded-full bg-[#141414]/90 text-white border border-white/15 shadow-[0_10px_30px_rgba(0,0,0,0.25)] backdrop-blur-md"
+                  data-on-photo="true"
+                  style={{ backgroundColor: '#D71920', color: '#FFFFFF' }}
+                  className="ls-keep-dark ls-keep-white fixed right-4 bottom-24 md:bottom-6 z-[90] w-9 h-9 inline-flex items-center justify-center rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.25)] hover:brightness-110"
                >
-                  <ArrowUp size={16} />
+                  <ArrowUp size={15} strokeWidth={2.5} />
                </Motion.button>
             )}
          </AnimatePresence>

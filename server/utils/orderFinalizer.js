@@ -23,7 +23,8 @@ exports.finalizeOrder = async (orderId, paymentId, provider) => {
 
       // Atomically claim the unpaid -> paid transition so duplicate gateway callbacks can't double-process.
       const order = await Order.findOneAndUpdate(
-         { _id: orderId, isPaid: { $ne: true } },
+         // Also skip orders that were already paid once (a refund marks them unpaid again)
+         { _id: orderId, isPaid: { $ne: true }, 'paymentResult.status': { $ne: 'succeeded' }, refundedAmount: { $not: { $gt: 0 } } },
          { $set: { isPaid: true } },
          { new: true }
       ).catch(() => null);
@@ -33,14 +34,24 @@ exports.finalizeOrder = async (orderId, paymentId, provider) => {
             console.error(`[CRITICAL] Finalization failed: Order ${orderId} not found.`);
             return { success: false, message: 'Order not found' };
          }
-         console.log(`[FINALIZE] Order ${orderId} is already marked as paid. Skipping.`);
+         console.log(`[FINALIZE] Order ${orderId} was already paid (or refunded). Skipping.`);
          return { success: true, message: 'Already paid', data: existing };
       }
 
+      const wasCancelled = ['cancelled', 'returned'].includes(order.status);
       order.isPaid = true;
       order.financialStatus = 'paid';
       order.paidAt = Date.now();
-      if (['draft', 'pending'].includes(order.status)) order.status = 'paid';
+      if (['draft', 'pending', 'cancelled'].includes(order.status)) order.status = 'paid';
+      if (wasCancelled) {
+         order.timeline = order.timeline || [];
+         order.timeline.unshift({
+            message: 'Payment arrived after this order was cancelled, so it has been reopened as paid. Ship it, or refund the customer in PayHere.',
+            author: 'System',
+            type: 'note'
+         });
+         order.tags = Array.from(new Set([...(order.tags || []), 'paid-after-cancel']));
+      }
       order.paymentResult = {
          id: paymentId,
          status: 'succeeded',
@@ -71,13 +82,13 @@ exports.finalizeOrder = async (orderId, paymentId, provider) => {
       setImmediate(() => {
          sendEmail({
             email: order.email,
-            subject: `Order Confirmation #${order._id.toString().slice(-6).toUpperCase()}`,
+            subject: `Order Confirmed ${order.orderNumber}`,
             html: paymentSuccessTemplate(order, false)
          }).catch((e) => console.error('[FINALIZE EMAIL FAILURE] Client Notify:', e.message));
 
          sendEmail({
             email: adminEmail,
-            subject: `New Paid Order #${order._id.toString().slice(-6).toUpperCase()}`,
+            subject: `New Paid Order ${order.orderNumber}${(order.tags || []).includes('stock-short') ? ' (STOCK SHORT)' : ''}`,
             html: paymentSuccessTemplate(order, true)
          }).catch((e) => console.error('[FINALIZE EMAIL FAILURE] Admin Alert:', e.message));
       });
