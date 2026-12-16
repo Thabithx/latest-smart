@@ -171,9 +171,13 @@ export default function AdminGrowth({ mode = 'marketing' }) {
                         )}
                      >
                         <div className="space-y-2 text-xs">
-                           <div className="flex items-center gap-2">
+                           <div className="flex flex-wrap items-center gap-2">
                               <ShopifyBadge tone={a.enabled ? 'success' : 'neutral'}>{a.enabled ? 'Enabled' : 'Paused'}</ShopifyBadge>
-                              {(a.conditions || []).map((cond, idx) => <span key={idx} className="font-mono bg-[#F3F4F6] px-2 py-0.5 rounded">{cond}</span>)}
+                              {(a.conditions || []).map((cond, idx) => (
+                                 <span key={idx} className="font-mono bg-[#F3F4F6] px-2 py-0.5 rounded">
+                                    {cond && typeof cond === 'object' ? [cond.field, cond.operator, cond.value].filter((v) => v !== undefined && v !== '').join(' ') : String(cond)}
+                                 </span>
+                              ))}
                            </div>
                            {(a.executions || []).slice(0, 2).map((ex, i) => (
                               <p key={i} className="text-[11px] text-[#616161] bg-[#FAFAFA] p-2 rounded border border-[#EFEFEF]">

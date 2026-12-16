@@ -7,6 +7,7 @@ import { getProductFallbackImage } from '../utils/colorSwatch';
 import { toThumbnailImageSrc, handleImageError } from '../utils/imageOptimizer';
 import api from '../services/api';
 import * as metaPixel from '../utils/metaPixel';
+import { useShippingRules, computeShipping, SHIPPING_LABEL, SHIPPING_ETA } from '../utils/shipping';
 
 export function CartDrawer() {
    const { cart, isCartOpen, closeCart, updateQuantity, removeFromCart, addToCart } = useCart();
@@ -35,10 +36,10 @@ export function CartDrawer() {
       return acc + price * item.quantity;
    }, 0);
 
-   const freeShippingThreshold = 10000;
+   const shippingRules = useShippingRules();
+   const { fee: shippingPrice, freeFrom: freeShippingThreshold } = computeShipping(shippingRules, '', subtotal);
    const remainingForFree = Math.max(0, freeShippingThreshold - subtotal);
    const shippingProgress = Math.min(100, (subtotal / freeShippingThreshold) * 100);
-   const shippingPrice = subtotal === 0 ? 0 : subtotal >= freeShippingThreshold ? 0 : 390;
 
    useEffect(() => {
       const dialog = dialogRef.current;
@@ -305,8 +306,11 @@ export function CartDrawer() {
                      <span>Subtotal</span>
                      <span className="text-white font-semibold">LKR {subtotal.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between text-white/60">
-                     <span>Delivery</span>
+                  <div className="flex justify-between items-start text-white/60">
+                     <span className="flex flex-col">
+                        <span>{SHIPPING_LABEL}</span>
+                        <span className="text-[10px] text-white/40">{SHIPPING_ETA}</span>
+                     </span>
                      <span className={shippingPrice === 0 ? 'text-emerald-400 font-bold' : 'text-white font-semibold'}>
                         {shippingPrice === 0 ? 'FREE' : `LKR ${shippingPrice.toLocaleString()}`}
                      </span>

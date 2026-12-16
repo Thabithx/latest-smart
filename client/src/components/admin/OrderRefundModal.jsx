@@ -65,6 +65,16 @@ export const OrderRefundModal = ({ isOpen, onClose, order, onRefunded }) => {
             </div>
 
             <form onSubmit={handleRefund} className="p-6 space-y-4 text-xs">
+               {order.paymentMethod === 'PayHere' && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3.5 text-amber-900 leading-relaxed">
+                     <p className="font-semibold">This records the refund here. It does not send money back.</p>
+                     <p className="mt-1">
+                        Send the money from your PayHere account: Payments, find
+                        {order.paymentResult?.id ? <> transaction <span className="font-mono font-semibold">{order.paymentResult.id}</span></> : ' this order'}, then Refund.
+                        If the parcel is already booked, cancel it with Fadar too.
+                     </p>
+                  </div>
+               )}
                <div className="bg-[#FAFAFA] border border-[#E3E3E3] rounded-lg p-3.5 space-y-2">
                   {(order.orderItems || []).map((item, idx) => (
                      <div key={idx} className="flex items-center justify-between gap-2">
@@ -125,7 +135,7 @@ export const OrderRefundModal = ({ isOpen, onClose, order, onRefunded }) => {
                      onChange={(e) => setRestock(e.target.checked)}
                      className="accent-[#008060]"
                   />
-                  <span>Restock items in inventory at Anuradhapura Flagship Showroom</span>
+                  <span>Put all items from this order back in stock</span>
                </label>
 
                <div className="flex justify-end gap-2 pt-3 border-t border-[#EFEFEF]">

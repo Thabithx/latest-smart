@@ -317,7 +317,7 @@ const OrderInvoiceSheet = ({ order, store }) => {
                   </div>
                )}
                <div className="flex justify-between text-[#616161]">
-                  <span>Shipping ({order.carrier || 'Courier'})</span>
+                  <span>Express Fast Shipping (1-2 business days)</span>
                   <span className="tabular-nums">
                      {Number(order.shippingPrice || 0) > 0 ? `LKR ${Number(order.shippingPrice).toLocaleString()}` : 'Free'}
                   </span>

@@ -1132,7 +1132,7 @@ export const OrderDetailDrawer = ({ order, onClose, onOrderUpdated, onUpdated, o
                               </div>
                            )}
                            <div className="flex justify-between">
-                              <span>Shipping ({order.carrier || 'Standard Courier'})</span>
+                              <span>Express Fast Shipping{order.carrier ? ` (${order.carrier})` : ''}</span>
                               <span className="tabular-nums">{order.shippingPrice > 0 ? `LKR ${Number(order.shippingPrice).toLocaleString()}` : 'Free'}</span>
                            </div>
                            {order.refundedAmount > 0 && (
@@ -1229,7 +1229,7 @@ export const OrderDetailDrawer = ({ order, onClose, onOrderUpdated, onUpdated, o
                      <div className="bg-white border border-[#E3E3E3] rounded-xl p-4 space-y-2.5 text-xs">
                         <div className="flex items-center justify-between">
                            <h3 className="text-sm font-semibold text-[#1A1A1A]">Staff & Packing</h3>
-                           <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium capitalize">{order.packingStatus || 'not_started'}</span>
+                           <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">{({ not_started: 'Not started', packing: 'Packing', packed: 'Packed' })[order.packingStatus || 'not_started'] || String(order.packingStatus).replace(/_/g, ' ')}</span>
                         </div>
                         <div className="flex gap-1.5">
                            <input

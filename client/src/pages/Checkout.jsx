@@ -14,6 +14,7 @@ import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import { toOptimizedImageSrc } from '../utils/imageOptimizer';
 import * as metaPixel from '../utils/metaPixel';
+import { useShippingRules, computeShipping, SHIPPING_LABEL, SHIPPING_ETA } from '../utils/shipping';
 
 function launchPayHereSdk(params, { onCompleted, onDismissed, onError }) {
    const ph = window.payhere;
@@ -60,7 +61,7 @@ export function Checkout() {
    const [errorMsg, setErrorMsg] = useState('');
    const [paymentMethod, setPaymentMethod] = useState('PayHere');
    const [showMobileSummary, setShowMobileSummary] = useState(false);
-   const [shippingRules, setShippingRules] = useState([]);
+   const shippingRules = useShippingRules();
    const [promoInput, setPromoInput] = useState('');
    const [appliedPromo, setAppliedPromo] = useState(null);
    const [promoMsg, setPromoMsg] = useState('');
@@ -106,14 +107,6 @@ export function Checkout() {
       });
    };
 
-   useEffect(() => {
-      api.get('/enterprise/public/cms')
-         .then((res) => {
-            const rules = res.data?.data?.shippingRules || [];
-            setShippingRules(rules);
-         })
-         .catch(() => {});
-   }, []);
 
    const validCart = useMemo(() => cart.filter((item) => item && item.product), [cart]);
 
@@ -128,13 +121,7 @@ export function Checkout() {
       }
    }, [validCart, subtotal]);
 
-   const matchedRule = shippingRules.find((r) =>
-      formData.city && String(r.zone || '').toLowerCase().includes(String(formData.city).toLowerCase())
-   ) || shippingRules[0];
-
-   const freeLimit = matchedRule?.freeThreshold > 0 ? Number(matchedRule.freeThreshold) : 10000;
-   const baseRate = matchedRule?.rate > 0 ? Number(matchedRule.rate) : 390;
-   const rawShipping = subtotal >= freeLimit ? 0 : baseRate;
+   const rawShipping = computeShipping(shippingRules, formData.city, subtotal).fee;
    const shippingPrice = appliedPromo?.freeShipping ? 0 : rawShipping;
    const discountAmount = Number(appliedPromo?.discountAmount || 0);
    const totalPrice = Math.max(0, subtotal - discountAmount + shippingPrice);
@@ -689,8 +676,11 @@ export function Checkout() {
                               <span className="font-semibold">- LKR {discountAmount.toLocaleString()}</span>
                            </div>
                         )}
-                        <div className="flex justify-between text-white/65">
-                           <span>Delivery</span>
+                        <div className="flex justify-between items-start text-white/65">
+                           <span className="flex flex-col">
+                              <span>{SHIPPING_LABEL}</span>
+                              <span className="text-[11px] text-white/45">{SHIPPING_ETA}</span>
+                           </span>
                            <span className={shippingPrice === 0 ? 'text-emerald-400 font-bold' : 'font-semibold text-white'}>
                               {shippingPrice === 0 ? 'FREE' : `LKR ${shippingPrice.toLocaleString()}`}
                            </span>

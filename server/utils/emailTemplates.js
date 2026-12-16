@@ -124,8 +124,12 @@ exports.orderConfirmationTemplate = (order, user, isAdmin = false) => {
                <td style="padding: 5px 0; color: #666666;">Subtotal</td>
                <td class="text-right" style="padding: 5px 0;">Rs ${order.itemsPrice.toLocaleString()}.00</td>
             </tr>
+            ${Number(order.discountAmount || 0) > 0 ? `<tr>
+               <td style="padding: 5px 0; color: #666666;">Discount${order.discountCode ? ` (${order.discountCode})` : ''}</td>
+               <td class="text-right" style="padding: 5px 0;">- Rs ${Number(order.discountAmount).toLocaleString()}.00</td>
+            </tr>` : ''}
             <tr>
-               <td style="padding: 5px 0; color: #666666;">Shipping</td>
+               <td style="padding: 5px 0; color: #666666;">Express Fast Shipping (1-2 business days)</td>
                <td class="text-right" style="padding: 5px 0;">Rs ${order.shippingPrice.toLocaleString()}.00</td>
             </tr>
             <tr class="total-row">

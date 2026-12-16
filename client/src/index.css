@@ -721,3 +721,9 @@ img {
     scroll-behavior: auto !important;
   }
 }
+
+/* Full-screen overlays (order panel, modals) must cover the whole window even when they sit inside a
+   space-y-* stack, whose sibling margin would otherwise push them down and leave a gap at the top. */
+.fixed.inset-0 {
+  margin: 0 !important;
+}

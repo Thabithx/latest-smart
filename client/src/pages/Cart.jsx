@@ -5,6 +5,7 @@ import Meta from '../components/ui/Meta';
 import { KokoWidget } from '../components/ui/KokoWidget';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import * as metaPixel from '../utils/metaPixel';
+import { useShippingRules, computeShipping, SHIPPING_LABEL, SHIPPING_ETA } from '../utils/shipping';
 
 export function Cart() {
    const { cart, removeFromCart, updateQuantity, loading } = useCart();
@@ -16,8 +17,8 @@ export function Cart() {
       return acc + price * item.quantity;
    }, 0);
 
-   const freeThreshold = 10000;
-   const shippingPrice = subtotal >= freeThreshold ? 0 : 390;
+   const shippingRules = useShippingRules();
+   const { fee: shippingPrice, freeFrom: freeThreshold } = computeShipping(shippingRules, '', subtotal);
    const totalPrice = subtotal + shippingPrice;
    const remaining = Math.max(0, freeThreshold - subtotal);
 
@@ -170,8 +171,11 @@ export function Cart() {
                            <span>Subtotal</span>
                            <span className="font-semibold text-white">LKR {subtotal.toLocaleString()}</span>
                         </div>
-                        <div className="flex justify-between text-white/65">
-                           <span>Delivery (Standard)</span>
+                        <div className="flex justify-between items-start text-white/65">
+                           <span className="flex flex-col">
+                              <span>{SHIPPING_LABEL}</span>
+                              <span className="text-[11px] text-white/45">{SHIPPING_ETA}</span>
+                           </span>
                            <span className={shippingPrice === 0 ? 'text-emerald-400 font-bold' : 'font-semibold text-white'}>
                               {shippingPrice === 0 ? 'FREE' : `LKR ${shippingPrice.toLocaleString()}`}
                            </span>
