@@ -382,6 +382,7 @@ export function ProductDetail() {
                         {product.name}
                      </h1>
 
+                     {!inStoreOnly && (
                      <div className="space-y-2.5 pt-1">
                         <div className="flex items-baseline gap-3 flex-wrap">
                            <span className="text-2xl sm:text-3xl font-black text-white tabular-nums">
@@ -400,6 +401,7 @@ export function ProductDetail() {
                         </div>
                         <KokoWidget price={effectivePrice} />
                      </div>
+                     )}
                   </div>
 
                   {product.colors?.length > 0 && (
@@ -631,7 +633,7 @@ export function ProductDetail() {
          <div className="lg:hidden fixed bottom-0 inset-x-0 z-[85] bg-[#161616]/95 backdrop-blur-md border-t border-white/15 px-4 py-3 flex items-center justify-between gap-2.5">
             <div className="min-w-0">
                <p className="text-xs font-bold text-white truncate">{product.name}</p>
-               <p className="text-sm font-extrabold text-white">LKR {effectivePrice.toLocaleString()}</p>
+               <p className="text-sm font-extrabold text-white">{inStoreOnly ? 'Available in our shop' : `LKR ${effectivePrice.toLocaleString()}`}</p>
             </div>
             {inStoreOnly ? (
                <a

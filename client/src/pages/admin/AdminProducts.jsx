@@ -700,9 +700,9 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
       const sale = Number(formData.salePrice || 0);
       const problems = [];
       if (!String(formData.productType || '').trim()) problems.push('Choose a category.');
-      if (!(price > 0)) problems.push('Price must be more than 0.');
+      if (!formData.inStoreOnly && !(price > 0)) problems.push('Price must be more than 0.');
       if (sale < 0 || Number(formData.costPerItem || 0) < 0) problems.push('Prices cannot be negative.');
-      if (sale > 0 && sale >= price) problems.push('Sale price must be lower than the regular price (leave it empty for no sale).');
+      if (sale > 0 && price > 0 && sale >= price) problems.push('Sale price must be lower than the regular price (leave it empty for no sale).');
       if ((formData.variants || []).some((v) => (parseInt(v.stock, 10) || 0) < 0)) problems.push('Stock cannot be negative.');
       if (formData.status === 'active' && (formData.images || []).length === 0) {
          problems.push('Add at least one photo before making the product active (or save it as Draft).');
@@ -869,10 +869,12 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
                         <h3 className="text-sm font-semibold text-[#1A1A1A]">Pricing</h3>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                            <div>
-                              <label className="block text-[#616161] mb-1">Price (LKR)</label>
+                              <label className="block text-[#616161] mb-1">
+                                 Price (LKR){formData.inStoreOnly && <span className="text-[#8C9196]"> · optional, not shown for shop-only</span>}
+                              </label>
                               <input
                                  type="number"
-                                 required
+                                 required={!formData.inStoreOnly}
                                  value={formData.price}
                                  onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                                  className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC]"

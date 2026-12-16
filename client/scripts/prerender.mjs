@@ -149,7 +149,7 @@ function productPage(template, p) {
           <div style="flex:1;min-width:260px">
             <p style="margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.6">${esc(category)}</p>
             <h1 style="margin:6px 0 10px;font-size:26px">${esc(p.name)}</h1>
-            <p style="margin:0 0 12px;font-size:18px;font-weight:700">LKR ${price.toLocaleString('en-US')}</p>
+            ${p.inStoreOnly ? '' : `<p style="margin:0 0 12px;font-size:18px;font-weight:700">LKR ${price.toLocaleString('en-US')}</p>`}
             <p style="line-height:1.6">${esc(p.description || '')}</p>
             ${Array.isArray(p.sizes) && p.sizes.length ? `<p>Sizes: ${p.sizes.map(esc).join(', ')}</p>` : ''}
             <p>${p.inStoreOnly ? 'Available in our Anuradhapura shop only (New Bus Stand, near BOC Bank)' : `${inStock ? 'In stock' : 'Sold out'} · Island-wide delivery across Sri Lanka · Showroom at New Bus Stand, Anuradhapura`}</p>
@@ -169,7 +169,7 @@ function collectionPage(template, products) {
          (p) => `<li style="list-style:none"><a href="/products/${esc(p._id)}" style="color:inherit;text-decoration:none">
             ${p.images?.[0] ? `<img src="${esc(p.images[0])}" alt="${esc(p.name)}" width="240" height="300" loading="lazy" style="width:100%;height:auto;object-fit:cover" />` : ''}
             <span style="display:block;font-size:13px;margin-top:6px">${esc(p.name)}</span>
-            <span style="display:block;font-size:12px;font-weight:700">LKR ${Number(productPrice(p) || 0).toLocaleString('en-US')}</span>
+            <span style="display:block;font-size:12px;font-weight:700">${p.inStoreOnly ? 'Available in shop' : `LKR ${Number(productPrice(p) || 0).toLocaleString('en-US')}`}</span>
           </a></li>`
       )
       .join('');

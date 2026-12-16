@@ -141,16 +141,18 @@ export function ProductCard({ product, priority = false }) {
                   </h3>
                </Link>
 
-               <div className="text-right shrink-0 pt-0.5">
-                  <span className="block text-[11px] sm:text-xs font-bold text-white tabular-nums">
-                     LKR {Number(displayPrice || 0).toLocaleString()}
-                  </span>
-                  {hasSale && (
-                     <span className="block text-[10px] text-white/40 line-through tabular-nums">
-                        {Number(product.price).toLocaleString()}
+               {!inStoreOnly && (
+                  <div className="text-right shrink-0 pt-0.5">
+                     <span className="block text-[11px] sm:text-xs font-bold text-white tabular-nums">
+                        LKR {Number(displayPrice || 0).toLocaleString()}
                      </span>
-                  )}
-               </div>
+                     {hasSale && (
+                        <span className="block text-[10px] text-white/40 line-through tabular-nums">
+                           {Number(product.price).toLocaleString()}
+                        </span>
+                     )}
+                  </div>
+               )}
             </div>
 
             <div className="hidden lg:flex items-center pt-1.5 border-t border-white/5">

@@ -16,7 +16,8 @@ const productSchema = new mongoose.Schema({
    },
    price: {
       type: Number,
-      required: [true, 'Please add a price']
+      // Shop-only products are never sold online, so they don't need a website price
+      required: [function () { return !this.inStoreOnly; }, 'Please add a price']
    },
    salePrice: {
       type: Number,

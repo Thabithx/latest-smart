@@ -57,18 +57,8 @@ export function validGtin(code) {
 
 export function productOffer({ url, price, inStock, inStoreOnly = false, sellerName = 'Latest Smart Clothing' }) {
    const year = new Date().getFullYear();
-   if (inStoreOnly) {
-      return {
-         '@type': 'Offer',
-         url,
-         priceCurrency: 'LKR',
-         price: Number(price || 0).toFixed(2),
-         priceValidUntil: `${year + 1}-12-31`,
-         availability: 'https://schema.org/InStoreOnly',
-         itemCondition: 'https://schema.org/NewCondition',
-         seller: { '@type': 'Organization', name: sellerName }
-      };
-   }
+   // Shop-only pieces are not sold on the website and show no price, so they carry no online offer
+   if (inStoreOnly) return undefined;
    return {
       '@type': 'Offer',
       url,

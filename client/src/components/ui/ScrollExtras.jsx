@@ -46,8 +46,8 @@ export function ScrollExtras() {
                   whileTap={{ scale: 0.9 }}
                   transition={{ type: 'spring', stiffness: 320, damping: 24 }}
                   data-on-photo="true"
-                  style={{ backgroundColor: '#D71920', color: '#FFFFFF' }}
-                  className="ls-keep-dark ls-keep-white fixed right-4 bottom-24 md:bottom-6 z-[90] w-9 h-9 inline-flex items-center justify-center rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.25)] hover:brightness-110"
+                  style={{ backgroundColor: '#FFFFFF', color: '#D71920', borderColor: 'rgba(0,0,0,0.08)' }}
+                  className="ls-keep-dark ls-keep-white fixed right-4 bottom-24 md:bottom-6 z-[90] w-9 h-9 inline-flex items-center justify-center rounded-full border shadow-[0_4px_14px_rgba(0,0,0,0.12)]"
                >
                   <ArrowUp size={15} strokeWidth={2.5} />
                </Motion.button>
