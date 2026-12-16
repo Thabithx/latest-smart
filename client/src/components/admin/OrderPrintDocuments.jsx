@@ -348,7 +348,7 @@ export const OrderPrintModal = ({ isOpen, onClose, orders = [], initialType = 'p
    const [store, setStore] = useState({
       storeName: 'Latest Smart',
       storeEmail: 'thabith2222@gmail.com',
-      storePhone: '072 090 2629',
+      storePhone: '077 698 4018',
       storeAddress: 'New Bus Stand, Near BOC Bank, Anuradhapura, 50000',
       fadarPickupName: 'Latest Smart Flagship',
       invoiceFooterNote: 'Thank you for choosing Latest Smart. Exchanges accepted within 7 days with tags intact.'

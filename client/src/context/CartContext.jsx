@@ -26,15 +26,16 @@ const writeGuestCart = (items) => {
    }
 };
 
-/** Most a shopper can hold of one product/size: the shelf stock, unless the product sells past zero. */
+/** Most a shopper can hold of one product/size: the shelf stock, unless the product keeps selling when sold out. */
 // eslint-disable-next-line react-refresh/only-export-components
 export const maxQtyFor = (product, size) => {
    const CAP = 99;
-   if (!product || product.trackQuantity === false || product.continueSellingOutOfStock) return CAP;
+   if (!product) return 0;
+   if (product.continueSellingOutOfStock) return CAP;
    const variants = Array.isArray(product.variants) ? product.variants : [];
    if (variants.length) {
       const v = variants.find((x) => x.size === size);
-      return v ? Math.max(0, Math.min(CAP, Number(v.stock) || 0)) : CAP;
+      return v ? Math.max(0, Math.min(CAP, Number(v.stock) || 0)) : 0;
    }
    if (product.stock === undefined || product.stock === null) return CAP;
    return Math.max(0, Math.min(CAP, Number(product.stock) || 0));
@@ -53,7 +54,13 @@ async function refreshGuestLines(items) {
       const live = new Map((res.data?.data || []).map((p) => [String(p._id), p]));
       if (live.size === 0) return items;
       return items
-         .map((item) => ({ ...item, product: live.get(String(item?.product?._id)) || null }))
+         .map((item) => {
+            const product = live.get(String(item?.product?._id)) || null;
+            // Never hold more than is left on the shelf; sold-out lines stay so the shopper sees why
+            const left = product ? maxQtyFor(product, item.size) : 0;
+            const quantity = left > 0 ? Math.min(item.quantity, left) : item.quantity;
+            return { ...item, product, quantity };
+         })
          .filter((item) => item.product && !item.product.inStoreOnly);
    } catch {
       return items;

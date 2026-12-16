@@ -731,7 +731,7 @@ const devCustomers = [
 let devStoreSettings = {
    storeName: 'Latest Smart',
    storeEmail: 'thabith2222@gmail.com',
-   storePhone: '072 090 2629',
+   storePhone: '077 698 4018',
    storeAddress: 'New Bus Stand, Near BOC Bank, Anuradhapura, 50000',
    currency: 'LKR',
    shippingRate: 450,

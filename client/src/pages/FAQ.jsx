@@ -102,7 +102,7 @@ export function FAQ() {
                            </button>
 
                            {isOpen && (
-                              <div className="px-5 pb-5 pt-3 border-t border-white/15 text-sm text-white/75 leading-relaxed">
+                              <div className="px-5 pb-5 pt-3 border-t border-white/15 text-sm text-white/75 leading-relaxed whitespace-pre-line">
                                  {faq.answer}
                               </div>
                            )}

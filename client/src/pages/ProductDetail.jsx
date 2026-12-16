@@ -18,12 +18,25 @@ import { getSizeChartDiagramType } from '../utils/sizeChartHelper';
 import { productOffer, validGtin } from '../utils/productSchema';
 import { displayCategoryName } from '../utils/categories';
 
-const DEFAULT_SIZE_CHART = [
-   { size: 'S', chest: '104 cm', shoulder: '47 cm', length: '69 cm' },
-   { size: 'M', chest: '110 cm', shoulder: '49 cm', length: '71 cm' },
-   { size: 'L', chest: '116 cm', shoulder: '51 cm', length: '73 cm' },
-   { size: 'XL', chest: '122 cm', shoulder: '53 cm', length: '75 cm' }
-];
+const DEFAULT_SIZE_CHART = {
+   columns: ['Chest', 'Shoulder', 'Length'],
+   rows: [
+      { size: 'S', values: ['104 cm', '47 cm', '69 cm'] },
+      { size: 'M', values: ['110 cm', '49 cm', '71 cm'] },
+      { size: 'L', values: ['116 cm', '51 cm', '73 cm'] },
+      { size: 'XL', values: ['122 cm', '53 cm', '75 cm'] }
+   ]
+};
+
+const DEFAULT_PANTS_CHART = {
+   columns: ['Waist', 'Length', 'Opening'],
+   rows: [
+      { size: 'S', values: ['76 cm', '100 cm', '36 cm'] },
+      { size: 'M', values: ['81 cm', '102 cm', '38 cm'] },
+      { size: 'L', values: ['86 cm', '104 cm', '40 cm'] },
+      { size: 'XL', values: ['91 cm', '106 cm', '42 cm'] }
+   ]
+};
 
 export function ProductDetail() {
    const { id } = useParams();
@@ -168,7 +181,7 @@ export function ProductDetail() {
    }
 
    const activeVariant = product.variants?.find((v) => v.size === selectedSize);
-   const variantStock = activeVariant ? activeVariant.stock : (product.stock ?? 10);
+   const variantStock = activeVariant ? activeVariant.stock : (product.stock ?? 0);
    const hasAvailableSize = product.sizes?.length > 0
       ? product.sizes.some((size) => {
          const v = product.variants?.find((item) => item.size === size);
@@ -176,7 +189,7 @@ export function ProductDetail() {
       })
       : variantStock > 0;
 
-   const sellsPastZero = product.trackQuantity === false || Boolean(product.continueSellingOutOfStock);
+   const sellsPastZero = Boolean(product.continueSellingOutOfStock);
    const isOutOfStock = !sellsPastZero && (!hasAvailableSize || variantStock <= 0);
    const maxSelectableQty = sellsPastZero ? 99 : Math.max(1, Number(variantStock) || 1);
    const hasSale = product.salePrice > 0 && product.salePrice < product.price;
@@ -186,6 +199,7 @@ export function ProductDetail() {
    const rawImages = product.images?.length > 0 ? product.images : [fallbackImg];
    const productImages = rawImages.map((src) => toOptimizedImageSrc(src));
    const inStoreOnly = Boolean(product.inStoreOnly);
+   const fallbackChart = getSizeChartDiagramType(product) === 'pants' ? DEFAULT_PANTS_CHART : DEFAULT_SIZE_CHART;
    const canPurchase = !inStoreOnly && !isOutOfStock && (!product.sizes?.length || Boolean(selectedSize));
 
    const handleAddToCart = async () => {
@@ -758,18 +772,18 @@ export function ProductDetail() {
                            <thead>
                               <tr className="border-b border-white/15 bg-[#1C1C1C] text-white/60 uppercase">
                                  <th scope="col" className="py-3 px-3 border-r border-white/10">Size</th>
-                                 <th scope="col" className="py-3 px-3 border-r border-white/10">Chest</th>
-                                 <th scope="col" className="py-3 px-3 border-r border-white/10">Shoulder</th>
-                                 <th scope="col" className="py-3 px-3">Length</th>
+                                 {fallbackChart.columns.map((col, i) => (
+                                    <th key={col} scope="col" className={cn('py-3 px-3', i < fallbackChart.columns.length - 1 && 'border-r border-white/10')}>{col}</th>
+                                 ))}
                               </tr>
                            </thead>
                            <tbody className="divide-y divide-white/10">
-                              {DEFAULT_SIZE_CHART.map((row) => (
+                              {fallbackChart.rows.map((row) => (
                                  <tr key={row.size}>
                                     <th scope="row" className="py-3 px-3 font-bold text-white border-r border-white/10">{row.size}</th>
-                                    <td className="py-3 px-3 text-white/75 border-r border-white/10">{row.chest}</td>
-                                    <td className="py-3 px-3 text-white/75 border-r border-white/10">{row.shoulder}</td>
-                                    <td className="py-3 px-3 text-white/75">{row.length}</td>
+                                    {row.values.map((v, i) => (
+                                       <td key={i} className={cn('py-3 px-3 text-white/75', i < row.values.length - 1 && 'border-r border-white/10')}>{v}</td>
+                                    ))}
                                  </tr>
                               ))}
                            </tbody>

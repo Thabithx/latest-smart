@@ -163,8 +163,8 @@ export function Footer() {
                   <div className="space-y-4 text-xs">
                      <div className="space-y-1">
                         <p className="text-white/45 uppercase text-[10px] font-bold tracking-wider">Store Phone</p>
-                        <a href="tel:0720902629" className="text-white font-semibold hover:text-[#D71920] transition-colors">
-                           072 090 2629
+                        <a href="tel:0776984018" className="text-white font-semibold hover:text-[#D71920] transition-colors">
+                           077 698 4018
                         </a>
                      </div>
                      <div className="space-y-1">
@@ -214,9 +214,9 @@ export function Footer() {
                </div>
 
                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                  <a href="tel:0720902629" className="inline-flex items-center gap-1.5 font-medium text-white hover:text-[#D71920] transition-colors">
+                  <a href="tel:0776984018" className="inline-flex items-center gap-1.5 font-medium text-white hover:text-[#D71920] transition-colors">
                      <Phone size={12} className="text-[#D71920]" />
-                     <span>Store: 072 090 2629</span>
+                     <span>Store: 077 698 4018</span>
                   </a>
                   <a
                      href="https://wa.me/94720902629"

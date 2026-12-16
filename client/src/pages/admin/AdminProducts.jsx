@@ -537,7 +537,7 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
                   }))
                   : []
             },
-            trackQuantity: product.trackQuantity !== false,
+            trackQuantity: true,
             continueSellingOutOfStock: Boolean(product.continueSellingOutOfStock),
             seoTitle: product.seoTitle || '',
             seoDescription: product.seoDescription || ''
@@ -976,14 +976,17 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
                            </div>
                         </div>
 
-                        <label className="flex items-center gap-2 cursor-pointer">
+                        <label className="flex items-start gap-2 cursor-pointer">
                            <input
                               type="checkbox"
-                              checked={formData.trackQuantity}
-                              onChange={(e) => setFormData({ ...formData, trackQuantity: e.target.checked })}
-                              className="accent-[#008060]"
+                              checked={Boolean(formData.continueSellingOutOfStock)}
+                              onChange={(e) => setFormData({ ...formData, trackQuantity: true, continueSellingOutOfStock: e.target.checked })}
+                              className="accent-[#008060] mt-0.5"
                            />
-                           <span>Track quantity</span>
+                           <span>
+                              Keep selling when sold out (pre-orders)
+                              <span className="block text-[11px] text-[#8C9196]">Leave this off so customers can only buy the stock you have.</span>
+                           </span>
                         </label>
 
                         {/* Variant Size Quantities */}

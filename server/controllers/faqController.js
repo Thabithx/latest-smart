@@ -1,40 +1,22 @@
 const FAQ = require('../models/FAQ');
 const { isDevStore } = require('../config/database');
 
-const devFAQs = [
-   {
-      _id: 'faq-1',
-      category: 'Shipping',
-      question: 'How long does islandwide delivery take?',
-      answer: 'Orders placed before 2:00 PM are dispatched the same business day and typically arrive within 1–3 business days across Sri Lanka. Orders over LKR 10,000 qualify for complimentary delivery.',
-      order: 1,
-      isPublished: true
-   },
-   {
-      _id: 'faq-2',
-      category: 'Products',
-      question: 'How do I choose the right size?',
-      answer: 'Each product page features an interactive Size Guide with exact chest, shoulder, and length measurements in centimeters. Our silhouettes follow a contemporary tailored fit; if you prefer a relaxed drape, size up.',
-      order: 2,
-      isPublished: true
-   },
-   {
-      _id: 'faq-3',
-      category: 'Returns',
-      question: 'What is your exchange and return policy?',
-      answer: 'Unworn pieces with original tags attached can be exchanged or returned within 14 days of delivery. Contact our client concierge for an instant pickup.',
-      order: 3,
-      isPublished: true
-   },
-   {
-      _id: 'faq-4',
-      category: 'Payment',
-      question: 'Which payment methods are accepted?',
-      answer: 'We accept Visa, Mastercard, American Express, Sri Lankan bank accounts and LankaQR, processed securely through PayHere.',
-      order: 4,
-      isPublished: true
+const DEFAULT_FAQS = require('../utils/defaultFaqs');
+
+const devFAQs = DEFAULT_FAQS.map((faq, i) => ({ _id: `faq-${i + 1}`, ...faq }));
+
+/** A store with no FAQs yet gets Latest Smart's starting set, once. */
+let seedChecked = false;
+async function seedFaqsIfEmpty() {
+   if (seedChecked) return;
+   seedChecked = true;
+   try {
+      if ((await FAQ.estimatedDocumentCount()) === 0) await FAQ.insertMany(DEFAULT_FAQS);
+   } catch (err) {
+      seedChecked = false;
+      console.error('FAQ seed failed:', err.message);
    }
-];
+}
 
 exports.getFAQs = async (req, res) => {
    try {
@@ -43,6 +25,7 @@ exports.getFAQs = async (req, res) => {
          const filtered = devFAQs.filter((f) => f.isPublished && (!category || f.category === category));
          return res.status(200).json({ success: true, count: filtered.length, data: filtered });
       }
+      await seedFaqsIfEmpty();
       const filter = { isPublished: true };
       if (category) filter.category = category;
       const faqs = await FAQ.find(filter).sort({ order: 1, createdAt: -1 });
@@ -57,6 +40,7 @@ exports.getAllFAQs = async (req, res) => {
       if (isDevStore()) {
          return res.status(200).json({ success: true, count: devFAQs.length, data: [...devFAQs].sort((a, b) => a.order - b.order) });
       }
+      await seedFaqsIfEmpty();
       const faqs = await FAQ.find().populate('createdBy', 'name').sort({ order: 1, createdAt: -1 });
       res.status(200).json({ success: true, count: faqs.length, data: faqs });
    } catch (error) {

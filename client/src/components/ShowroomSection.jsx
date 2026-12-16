@@ -531,10 +531,10 @@ export function ShowroomSection({ products = [] }) {
                               <Phone size={15} className="text-white/55 shrink-0 mt-0.5" />
                               <div className="text-xs space-y-0.5">
                                  <a
-                                    href="tel:0720902629"
+                                    href="tel:0776984018"
                                     className="block font-medium text-white hover:text-[#D71920] transition-colors"
                                  >
-                                    Phone: 072 090 2629
+                                    Phone: 077 698 4018
                                  </a>
                                  <a
                                     href="https://wa.me/94720902629"

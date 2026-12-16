@@ -1,4 +1,5 @@
 const Cart = require('../models/Cart');
+const Product = require('../models/Product');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
 
@@ -11,6 +12,22 @@ function cleanQty(value) {
    const n = Math.floor(Number(value));
    if (!Number.isFinite(n) || n < 1) return null;
    return Math.min(n, MAX_LINE_QTY);
+}
+
+/** Most of one product/size a bag may hold: the shelf stock, unless the product keeps selling when sold out. */
+function stockLimit(product, size) {
+   if (!product) return 0;
+   if (product.continueSellingOutOfStock) return MAX_LINE_QTY;
+   const variants = Array.isArray(product.variants) ? product.variants : [];
+   if (variants.length) {
+      const v = variants.find((x) => x.size === size);
+      return v ? Math.max(0, Math.min(MAX_LINE_QTY, Number(v.stock) || 0)) : 0;
+   }
+   return Math.max(0, Math.min(MAX_LINE_QTY, Number(product.stock) || 0));
+}
+
+function soldOutMessage(product, size) {
+   return `${product?.name || 'This item'}${size ? ` (size ${size})` : ''} is sold out.`;
 }
 
 function hydrateDevCart(userId) {
@@ -50,13 +67,22 @@ exports.addItemToCart = async (req, res) => {
       if (!productId || !qty) return res.status(400).json({ success: false, message: 'Invalid cart item' });
 
       if (isDevStore()) {
+         const devProduct = devStore.getProducts({ status: 'all' }).find((p) => p._id === productId);
+         const devLimit = stockLimit(devProduct, size);
+         if (devLimit <= 0) return res.status(400).json({ success: false, message: soldOutMessage(devProduct, size) });
          const cur = devCarts.get(req.user.id) || { _id: `dev-cart-${req.user.id}`, user: req.user.id, items: [] };
          const idx = cur.items.findIndex((i) => i.productId === productId && i.size === size && i.color === colorToSave);
-         if (idx > -1) cur.items[idx].quantity = Math.min(MAX_LINE_QTY, cur.items[idx].quantity + qty);
-         else cur.items.push({ productId, quantity: qty, size, color: colorToSave });
+         if (idx > -1) cur.items[idx].quantity = Math.min(devLimit, cur.items[idx].quantity + qty);
+         else cur.items.push({ productId, quantity: Math.min(devLimit, qty), size, color: colorToSave });
          devCarts.set(req.user.id, cur);
          return res.status(200).json({ success: true, data: hydrateDevCart(req.user.id) });
       }
+
+      const product = await Product.findById(productId).lean();
+      if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
+      if (product.inStoreOnly) return res.status(400).json({ success: false, message: 'This piece is available in our shop only.' });
+      const limit = stockLimit(product, size);
+      if (limit <= 0) return res.status(400).json({ success: false, message: soldOutMessage(product, size) });
 
       let cart = await Cart.findOne({ user: req.user.id });
       if (!cart) cart = new Cart({ user: req.user.id, items: [] });
@@ -66,9 +92,9 @@ exports.addItemToCart = async (req, res) => {
       );
 
       if (itemIndex > -1) {
-         cart.items[itemIndex].quantity = Math.min(MAX_LINE_QTY, cart.items[itemIndex].quantity + qty);
+         cart.items[itemIndex].quantity = Math.min(limit, cart.items[itemIndex].quantity + qty);
       } else {
-         cart.items.push({ product: productId, quantity: qty, size, color: colorToSave });
+         cart.items.push({ product: productId, quantity: Math.min(limit, qty), size, color: colorToSave });
       }
 
       cart.updatedAt = Date.now();
@@ -92,7 +118,10 @@ exports.updateCartItem = async (req, res) => {
          if (!cur) return res.status(404).json({ success: false, message: 'Cart not found' });
          const idx = cur.items.findIndex((i) => i.productId === productId && i.size === size && i.color === colorToMatch);
          if (idx === -1) return res.status(404).json({ success: false, message: 'Item not found in cart' });
-         cur.items[idx].quantity = qty;
+         const devProduct = devStore.getProducts({ status: 'all' }).find((p) => p._id === productId);
+         const devLimit = stockLimit(devProduct, size);
+         if (devLimit <= 0) return res.status(400).json({ success: false, message: soldOutMessage(devProduct, size) });
+         cur.items[idx].quantity = Math.min(devLimit, qty);
          return res.status(200).json({ success: true, data: hydrateDevCart(req.user.id) });
       }
 
@@ -104,7 +133,10 @@ exports.updateCartItem = async (req, res) => {
       );
       if (itemIndex === -1) return res.status(404).json({ success: false, message: 'Item not found in cart' });
 
-      cart.items[itemIndex].quantity = qty;
+      const product = await Product.findById(productId).lean();
+      const limit = stockLimit(product, size);
+      if (limit <= 0) return res.status(400).json({ success: false, message: soldOutMessage(product, size) });
+      cart.items[itemIndex].quantity = Math.min(limit, qty);
       cart.updatedAt = Date.now();
       await cart.save();
       const updatedCart = await Cart.findById(cart._id).populate('items.product');

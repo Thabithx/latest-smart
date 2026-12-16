@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Trash2, Minus, Plus, ArrowRight, Truck, ShoppingBag } from 'lucide-react';
-import { useCart } from '../context/CartContext';
+import { useCart, maxQtyFor } from '../context/CartContext';
+import StockNote from '../components/ui/StockNote';
 import Meta from '../components/ui/Meta';
 import { KokoWidget } from '../components/ui/KokoWidget';
 import { getProductFallbackImage } from '../utils/colorSwatch';
@@ -121,12 +122,14 @@ export function Cart() {
                                     <button
                                        type="button"
                                        aria-label="Increase quantity"
+                                       disabled={item.quantity >= maxQtyFor(item.product, item.size)}
                                        onClick={() => updateQuantity(item.product?._id, item.size, item.color, item.quantity + 1)}
-                                       className="w-10 h-10 flex items-center justify-center text-white/75 hover:text-white border-l border-white/15"
+                                       className="w-10 h-10 flex items-center justify-center text-white/75 hover:text-white border-l border-white/15 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:text-white/75"
                                     >
                                        <Plus size={13} />
                                     </button>
                                  </div>
+                                 <StockNote item={item} />
 
                                  <div className="text-right">
                                     <p className="text-sm sm:text-base font-extrabold text-white tabular-nums">

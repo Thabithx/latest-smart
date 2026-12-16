@@ -1,43 +1,77 @@
 import React from 'react';
-import { PolicyLayout } from '../components/layout/PolicyLayout';
+import { Link } from 'react-router-dom';
+import { PolicyLayout, PolicySection, PolicyCard, Bullets, PolicyContact } from '../components/layout/PolicyLayout';
 
 export function ShippingPolicy() {
    return (
-      <PolicyLayout title="Shipping Policy">
-         <p className="text-base text-white/85">
-            At <span className="text-[#D71920] font-bold">L</span>atest Smart, we deliver your orders as quickly and transparently as possible across Sri Lanka.
-         </p>
-
-         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <section className="bg-[#161616] p-6 border border-white/15 space-y-5">
-               <div>
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-white/50">Shipping Origin</h2>
-                  <p className="text-base font-bold text-white mt-1">Anuradhapura, Sri Lanka</p>
-                  <p className="text-xs text-white/55 mt-1">Dispatched directly from our showroom & fulfillment hub.</p>
-               </div>
-               <div className="pt-4 border-t border-white/15">
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-white/50">Estimated Delivery</h2>
-                  <p className="text-base font-bold text-white mt-1">1-3 Business Days</p>
-                  <p className="text-xs text-white/55 mt-1">Free delivery on orders above LKR 10,000.</p>
-               </div>
-            </section>
-
-            <section className="bg-[#161616] p-6 border border-white/15 space-y-4">
-               <h2 className="text-sm font-extrabold uppercase tracking-wider text-white border-b border-white/15 pb-3">Order Processing</h2>
-               <p>Orders placed <span className="font-bold text-white">before 2:00 PM</span> are processed the same business day.</p>
-               <p>Orders placed <span className="font-bold text-white">after 2:00 PM</span> or on public holidays are processed the next business day.</p>
-            </section>
+      <PolicyLayout
+         title="Shipping Policy"
+         intro="At Latest Smart, we aim to get your order to you as quickly as possible, anywhere in Sri Lanka."
+      >
+         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <PolicyCard title="Ships from">
+               <p className="text-base font-bold text-white">Anuradhapura</p>
+               <p className="text-xs text-white/55">Packed and dispatched from our own showroom.</p>
+            </PolicyCard>
+            <PolicyCard title="Express Fast Shipping">
+               <p className="text-base font-bold text-white">1-2 business days</p>
+               <p className="text-xs text-white/55">After dispatch, for most areas. All orders arrive within 1-5 business days.</p>
+            </PolicyCard>
+            <PolicyCard title="Free delivery">
+               <p className="text-base font-bold text-white">Over LKR 10,000</p>
+               <p className="text-xs text-white/55">The delivery fee is shown at checkout before you pay.</p>
+            </PolicyCard>
          </div>
 
-         <section className="bg-[#161616] p-6 border border-white/15 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-               <h2 className="text-base font-bold text-white">Islandwide Coverage</h2>
-               <p className="text-xs text-white/60 mt-1">Once dispatched, you'll receive tracking details via email and SMS.</p>
-            </div>
-            <span className="px-4 py-2 bg-[#D71920] text-white text-xs font-bold uppercase tracking-wider shrink-0">
-               Islandwide Delivery
-            </span>
-         </section>
+         <PolicySection n={1} title="Order Processing">
+            <Bullets items={[
+               'Orders placed before 2:00 PM are usually processed and dispatched the same business day.',
+               'Orders placed after 2:00 PM, or on Sundays and public holidays, are processed the next business day.',
+               'We only dispatch orders once payment has been confirmed.'
+            ]} />
+         </PolicySection>
+
+         <PolicySection n={2} title="Delivery Times">
+            <p>
+               We deliver island-wide with our courier partner, Fadar Express. Most areas receive their parcel within 1-2 business days
+               after dispatch, and all orders are normally delivered within 1-5 business days. Remote areas can take a little longer.
+            </p>
+            <p>
+               Delivery times are estimates, not guarantees. Delays can happen because of weather, public holidays, courier volumes,
+               or an incomplete address or phone number.
+            </p>
+         </PolicySection>
+
+         <PolicySection n={3} title="Delivery Charges">
+            <p>
+               Express Fast Shipping is charged at the rate shown in your bag and at checkout, and is free on orders over LKR 10,000.
+               You will always see the delivery fee before you pay.
+            </p>
+         </PolicySection>
+
+         <PolicySection n={4} title="Tracking Your Order">
+            <p>
+               As soon as your parcel is handed to the courier, we email you a tracking number and a link to follow it. Logged-in
+               customers can also check the order status under <Link to="/profile" className="text-white underline">My Account</Link>.
+            </p>
+         </PolicySection>
+
+         <PolicySection n={5} title="Your Delivery Details">
+            <Bullets items={[
+               'Please give your full address, nearest town and a phone number the courier can reach.',
+               'The courier will call before delivery. If they cannot reach you after several attempts, the parcel may be returned to us, and re-delivery may be charged.',
+               'If you notice a mistake in your address, message us on WhatsApp straight away. We will do our best to update it before dispatch.'
+            ]} />
+         </PolicySection>
+
+         <PolicySection n={6} title="Damaged or Missing Parcels">
+            <p>
+               If your parcel arrives damaged or something is missing, contact us within 48 hours of delivery with photos of the parcel
+               and the items. See our <Link to="/return-policy" className="text-white underline">Return Policy</Link> for how we help.
+            </p>
+         </PolicySection>
+
+         <PolicyContact title="Questions about your delivery?" />
       </PolicyLayout>
    );
 }

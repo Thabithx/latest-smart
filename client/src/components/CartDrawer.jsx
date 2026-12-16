@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, Truck } from 'lucide-react';
-import { useCart } from '../context/CartContext';
+import { useCart, maxQtyFor } from '../context/CartContext';
+import StockNote from './ui/StockNote';
 import { useTheme } from '../context/ThemeContext';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import { toThumbnailImageSrc, handleImageError } from '../utils/imageOptimizer';
@@ -236,12 +237,14 @@ export function CartDrawer() {
                                     <button
                                        type="button"
                                        aria-label="Increase quantity"
+                                       disabled={item.quantity >= maxQtyFor(item.product, item.size)}
                                        onClick={() => updateQuantity(item.product?._id, item.size, item.color, item.quantity + 1)}
-                                       className="w-8 h-8 flex items-center justify-center text-white/75 hover:text-white border-l border-white/15"
+                                       className="w-8 h-8 flex items-center justify-center text-white/75 hover:text-white border-l border-white/15 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:text-white/75"
                                     >
                                        <Plus size={12} />
                                     </button>
                                  </div>
+                                 <StockNote item={item} />
                                  <p className="text-sm font-bold text-white tabular-nums">
                                     LKR {(unitPrice * item.quantity).toLocaleString()}
                                  </p>

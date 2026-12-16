@@ -66,7 +66,7 @@ async function priceOnlineOrder({ orderItems = [], discountCode = '', city = '' 
    }
    for (const l of lines) {
       const product = await Product.findById(l.product).lean();
-      if (!product || product.trackQuantity === false || product.continueSellingOutOfStock) continue;
+      if (!product || product.continueSellingOutOfStock) continue;
       const hasVariants = Array.isArray(product.variants) && product.variants.length > 0;
       let available;
       if (hasVariants) {

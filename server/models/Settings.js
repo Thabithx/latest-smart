@@ -11,7 +11,7 @@ const settingsSchema = new mongoose.Schema({
    },
    storePhone: {
       type: String,
-      default: '072 090 2629'
+      default: '077 698 4018'
    },
    storeAddress: {
       type: String,

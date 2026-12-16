@@ -121,7 +121,7 @@ export function Contact() {
                      </div>
                      <div>
                         <p className="font-bold text-white uppercase tracking-wider mb-1">Phone & WhatsApp</p>
-                        <a href="tel:0720902629" className="hover:text-white underline block">072 090 2629</a>
+                        <a href="tel:0776984018" className="hover:text-white underline block">077 698 4018</a>
                         <a href="https://wa.me/94720902629" target="_blank" rel="noopener noreferrer" className="hover:text-white underline block mt-1">Chat on WhatsApp</a>
                      </div>
                      <div className="sm:col-span-2">

@@ -5,9 +5,71 @@ import { getSizeChartDiagramType } from '../../utils/sizeChartHelper';
  * Editorial measurement diagram rendered strictly for T-Shirts and Shirts,
  * illustrating flat Chest width and shoulder-to-hem Length in crimson indicator arrows.
  */
+function PantsDiagram() {
+   const arrow = { stroke: '#E5232A', strokeWidth: 3, markerStart: 'url(#ls-arrow-red-end-p)', markerEnd: 'url(#ls-arrow-red-end-p)' };
+   const label = { fill: '#FFFFFF', fontSize: 12, fontWeight: 800, letterSpacing: '0.14em', textAnchor: 'middle' };
+   return (
+      <svg
+         viewBox="0 0 260 324"
+         className="w-full max-w-[205px] h-auto"
+         role="img"
+         aria-label="Pants measurement diagram showing Waist across the waistband, Length from waist to hem, and leg Opening at the hem"
+         fill="none"
+      >
+         <defs>
+            <marker id="ls-arrow-red-end-p" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+               <path d="M 1 1 L 9 5 L 1 9 z" fill="#E5232A" />
+            </marker>
+         </defs>
+
+         {/* Trouser silhouette */}
+         <path
+            d="M70 40 L190 40 L190 56 L204 290 L144 290 L130 126 L116 290 L56 290 L70 56 Z"
+            fill="#121212"
+            stroke="#FFFFFF"
+            strokeOpacity="0.92"
+            strokeWidth="2"
+            strokeLinejoin="round"
+         />
+         {/* Waistband, belt loops, fly and pockets */}
+         <line x1="70" y1="56" x2="190" y2="56" stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="1.4" />
+         {[86, 112, 148, 174].map((x) => (
+            <line key={x} x1={x} y1="40" x2={x} y2="58" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="1.2" />
+         ))}
+         <path d="M130 56 L130 104 Q130 114 138 116" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="1.2" />
+         <path d="M76 58 Q92 66 96 92" stroke="#FFFFFF" strokeOpacity="0.4" strokeWidth="1.1" />
+         <path d="M184 58 Q168 66 164 92" stroke="#FFFFFF" strokeOpacity="0.4" strokeWidth="1.1" />
+         <path d="M58 280 L116 280 M144 280 L202 280" stroke="#FFFFFF" strokeOpacity="0.4" strokeWidth="1" strokeDasharray="3 2" />
+
+         {/* WAIST */}
+         <line x1="72" y1="28" x2="188" y2="28" {...arrow} />
+         <text x="130" y="20" {...label}>WAIST</text>
+
+         {/* LENGTH (waist to hem, outside leg) */}
+         <line x1="226" y1="42" x2="226" y2="288" {...arrow} />
+         <text x="244" y="166" {...label} transform="rotate(-90 244 166)">LENGTH</text>
+
+         {/* OPENING (hem width) */}
+         <line x1="146" y1="304" x2="202" y2="304" {...arrow} />
+         <text x="174" y="321" {...label} fontSize="11">OPENING</text>
+      </svg>
+   );
+}
+
 export function SizeChartDiagram({ product }) {
    const type = getSizeChartDiagramType(product);
    if (!type) return null;
+
+   if (type === 'pants') {
+      return (
+         <div className="ls-keep-dark ls-keep-white bg-[#0B0B0B] text-white border border-white/15 p-4 flex flex-col items-center justify-center shrink-0">
+            <PantsDiagram />
+            <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60 text-center">
+               Flat Garment Measurement Guide
+            </p>
+         </div>
+      );
+   }
 
    return (
       <div className="ls-keep-dark ls-keep-white bg-[#0B0B0B] text-white border border-white/15 p-4 flex flex-col items-center justify-center shrink-0">
