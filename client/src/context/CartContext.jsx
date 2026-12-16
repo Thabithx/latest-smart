@@ -40,6 +40,26 @@ export const maxQtyFor = (product, size) => {
    return Math.max(0, Math.min(CAP, Number(product.stock) || 0));
 };
 
+/**
+ * A guest bag keeps a copy of each product in the browser. Swap those copies for the live
+ * products so prices, stock and availability match what the server will charge; lines whose
+ * product was removed or is now sold in the shop only drop out.
+ */
+async function refreshGuestLines(items) {
+   if (!items.length) return items;
+   try {
+      // status=active makes the server read the database directly (no cached copy)
+      const res = await api.get('/products?limit=1000&status=active', { skipCache: true });
+      const live = new Map((res.data?.data || []).map((p) => [String(p._id), p]));
+      if (live.size === 0) return items;
+      return items
+         .map((item) => ({ ...item, product: live.get(String(item?.product?._id)) || null }))
+         .filter((item) => item.product && !item.product.inStoreOnly);
+   } catch {
+      return items;
+   }
+}
+
 const sameLine = (item, productId, size, color) =>
    item?.product?._id === productId && item.size === size && (item.color || '') === (color || '');
 
@@ -89,6 +109,12 @@ export const CartProvider = ({ children }) => {
          const localCart = readGuestCart();
          setCart(localCart);
          setLoading(false);
+         const fresh = await refreshGuestLines(localCart);
+         if (fresh !== localCart) {
+            // Keep anything added while the refresh was in flight
+            setCart((current) => (current === localCart ? fresh : current));
+            if (readGuestCart().length === localCart.length) writeGuestCart(fresh);
+         }
       }
    };
 
@@ -223,6 +249,7 @@ export const CartProvider = ({ children }) => {
          removeFromCart,
          updateQuantity,
          clearCart,
+         refreshCart: fetchCart,
          isCartOpen,
          openCart,
          closeCart,

@@ -31,7 +31,7 @@ const NON_INVALIDATING_PREFIXES = ['/analytics', '/newsletter', '/contact', '/ca
 const isAdminView = () => typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
 
 function isCacheablePublicRead(url = '', config = {}) {
-   if (config.headers?.['x-no-cache']) return false;
+   if (config.headers?.['x-no-cache'] || config.skipCache) return false;
    // Admin screens always read live data (stock, orders, drafts) — never a cached copy
    if (isAdminView()) return false;
    if (url.includes('/recommendations')) return false;

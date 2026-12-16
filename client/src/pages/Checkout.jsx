@@ -26,7 +26,7 @@ function launchPayHereSdk(params, { onCompleted, onDismissed, onError }) {
 }
 
 export function Checkout() {
-   const { cart, clearCart } = useCart();
+   const { cart, clearCart, refreshCart } = useCart();
    const { token, user, setGuestProfile, updateUser } = useAuth();
    const navigate = useNavigate();
 
@@ -338,7 +338,15 @@ export function Checkout() {
             setLoading(false);
          }
       } catch (err) {
-         setErrorMsg(err.response?.data?.message || err.message || 'Transaction failed');
+         if (err.response?.status === 409 || err.response?.status === 400) {
+            // Prices, stock or availability changed since the item was added: load the live bag
+            refreshCart?.();
+         }
+         if (err.response?.status === 409) {
+            setErrorMsg('Prices in your bag were updated. Please check the new total and press Pay Now again.');
+         } else {
+            setErrorMsg(err.response?.data?.message || err.message || 'Transaction failed');
+         }
          setLoading(false);
       }
    };
