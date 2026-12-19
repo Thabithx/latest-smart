@@ -5,6 +5,8 @@ export const LEGACY_PIXEL_ID = '1388521279443283';
 let activePixelId = PIXEL_ID;
 let scriptInjected = false;
 const initializedPixelIds = new Set();
+// Who the pixel was last started for, so it is started again only when a shopper signs in
+const initializedFor = new Map();
 
 const VISITOR_KEY = 'ls_vid_v1';
 const AFFINITY_KEY = 'ls_affinity_v1';
@@ -352,11 +354,16 @@ export const init = (userData = null, overridePixelId = null) => {
       }
    }
 
-   if (window.fbq && !initializedPixelIds.has(pid)) {
+   if (!window.fbq) return;
+   const who = userData?._id ? String(userData._id) : '';
+   if (!initializedPixelIds.has(pid)) {
       window.fbq('init', pid, advancedMatching);
       initializedPixelIds.add(pid);
-   } else if (window.fbq && userData) {
+      initializedFor.set(pid, who);
+   } else if (who && initializedFor.get(pid) !== who) {
+      // A shopper signed in after the pixel started: pass their details once
       window.fbq('init', pid, advancedMatching);
+      initializedFor.set(pid, who);
    }
 };
 

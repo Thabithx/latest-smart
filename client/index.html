@@ -161,8 +161,9 @@
     t.src=v;s=b.getElementsByTagName(e)[0];
     s.parentNode.insertBefore(t,s)}(window, document,'script',
     'https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', '1680860170381593');
-    // PageView is sent by the app on every page (with an event ID shared with the server), so it is not repeated here
+    // Pixel 1680860170381593 is started once by the app right after this loads (with the
+    // visitor's matching details), and it sends PageView on every page with an event ID
+    // shared with the server, so neither init nor PageView is repeated here.
     </script>
     <!-- End Meta Pixel Code -->
   </head>
