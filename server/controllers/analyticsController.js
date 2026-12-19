@@ -70,7 +70,9 @@ function cleanSourceLabel(utmSource, referrer) {
 }
 
 async function resolvePixelConfig() {
-   let pixelId = process.env.META_PIXEL_ID || '1388521279443283';
+   const NEW_PIXEL_ID = '1680860170381593';
+   const LEGACY_PIXEL_ID = '1388521279443283'; // earlier pixel: a saved setting or env value still holding it is ignored
+   let pixelId = process.env.META_PIXEL_ID || NEW_PIXEL_ID;
    let testCode = process.env.META_CAPI_TEST_CODE || '';
    let capiEnabled = true;
 
@@ -90,6 +92,7 @@ async function resolvePixelConfig() {
       // Fallback to env defaults silently
    }
 
+   if (String(pixelId).trim() === LEGACY_PIXEL_ID) pixelId = NEW_PIXEL_ID;
    return { pixelId, testCode, capiEnabled };
 }
 

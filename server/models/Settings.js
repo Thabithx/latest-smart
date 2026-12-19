@@ -134,7 +134,7 @@ const settingsSchema = new mongoose.Schema({
    },
    metaPixelId: {
       type: String,
-      default: '1388521279443283'
+      default: '1680860170381593'
    },
    ga4MeasurementId: {
       type: String,

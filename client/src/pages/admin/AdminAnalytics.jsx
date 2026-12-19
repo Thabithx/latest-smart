@@ -268,7 +268,7 @@ const AdminAnalytics = () => {
                   <div className="space-y-1">
                      <div className="flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
-                           <CheckCircle2 size={12} /> Meta Pixel Active: {pixelInsights?.pixelId || '1388521279443283'}
+                           <CheckCircle2 size={12} /> Meta Pixel Active: {pixelInsights?.pixelId || '1680860170381593'}
                         </span>
                         <span className={cn(
                            'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium',

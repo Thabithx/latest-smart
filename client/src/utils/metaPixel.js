@@ -1,4 +1,6 @@
-export const PIXEL_ID = import.meta.env.VITE_PIXEL_ID || '1388521279443283';
+export const PIXEL_ID = import.meta.env.VITE_PIXEL_ID || '1680860170381593';
+// The store's earlier pixel. A saved setting still holding it is ignored so the new pixel is used.
+export const LEGACY_PIXEL_ID = '1388521279443283';
 
 let activePixelId = PIXEL_ID;
 let scriptInjected = false;

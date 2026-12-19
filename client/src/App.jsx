@@ -134,7 +134,7 @@ function PixelTracker() {
     api.get('/settings')
       .then((res) => {
         const cfgPixel = res.data?.data?.metaPixelId;
-        if (cfgPixel) {
+        if (cfgPixel && String(cfgPixel).trim() !== metaPixel.LEGACY_PIXEL_ID) {
           metaPixel.configurePixelId(cfgPixel);
           metaPixel.init(user, cfgPixel);
         }
