@@ -99,8 +99,9 @@ async function resolvePixelConfig() {
 async function relayToMetaCapi({ payload, req, config }) {
    const token = process.env.META_CAPI_ACCESS_TOKEN;
    if (!token || !config.capiEnabled || !config.pixelId) return false;
-   // Standard Meta events only (or custom mapped cleanly)
-   const metaEventName = payload.eventName === 'ViewCategory' ? 'ViewContent' : payload.eventName;
+   // Same event name the browser pixel uses (ViewCategory is a custom event there too), so Meta
+   // can pair the browser and server copies by event ID instead of counting extra product views
+   const metaEventName = payload.eventName;
 
    const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || '';
    const ua = req.headers['user-agent'] || '';
