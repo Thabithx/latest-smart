@@ -5,6 +5,7 @@ import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { BrandMark } from '../ui/BrandMark';
+import { SaleCountdown } from '../ui/SaleCountdown';
 import { getProductFallbackImage } from '../../utils/colorSwatch';
 import api from '../../services/api';
 import { canonicalCategoryKey, displayCategoryName } from '../../utils/categories';
@@ -159,6 +160,7 @@ export function Navbar() {
 
    return (
       <>
+         <SaleCountdown />
          {/* Top Announcement Bar: Free Shipping Above LKR 10,000 */}
          <div
             className={`w-full py-1.5 px-3 text-center border-b transition-colors duration-300 ${

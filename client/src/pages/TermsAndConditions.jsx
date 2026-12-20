@@ -64,7 +64,7 @@ export function TermsAndConditions() {
             <Bullets items={[
                <>Eligible items can be exchanged within 7 days of delivery, for a Rs. 900 courier fee. See our <Link to="/exchange-policy" className={link}>Exchange Policy</Link>.</>,
                <>Damaged, defective or incorrect items must be reported within 48 hours of delivery. See our <Link to="/return-policy" className={link}>Return Policy</Link>.</>,
-               <>We do not refund change-of-mind purchases. See our <Link to="/refund-policy" className={link}>Refund Policy</Link>.</>
+               <>Not happy? Return unworn items within 7 days of delivery for a refund, no reason needed. See our <Link to="/refund-policy" className={link}>Refund Policy</Link>.</>
             ]} />
          </PolicySection>
 

@@ -6,26 +6,25 @@ export function RefundPolicy() {
    return (
       <PolicyLayout
          title="Refund Policy"
-         intro="We want you to love what you buy from Latest Smart. If something isn't right, we offer exchanges, and refunds in the cases below."
+         intro="Not happy with your order? Send it back within 7 days of delivery and get a refund. No reason needed."
       >
-         <PolicySection n={1} title="Change of Mind">
-            <p>
-               We do not offer refunds for change of mind. If the size, colour or style isn't right, you can exchange eligible items within
-               7 days of delivery under our <Link to="/exchange-policy" className="text-white underline">Exchange Policy</Link>.
-               Please check your size, colour and delivery details carefully before you pay. Every product page has a size guide.
-            </p>
+         <PolicySection n={1} title="7-Day Refunds, No Reason Needed">
+            <Bullets items={[
+               'If you are not happy with an item for any reason, you can return it for a refund within 7 days of delivery.',
+               'You do not need to tell us why.',
+               'The item must be unworn and unwashed, with its tags and packaging, so we can check it and sell it again.',
+               <>Prefer a different size or colour instead? See our <Link to="/exchange-policy" className="text-white underline">Exchange Policy</Link>.</>
+            ]} />
          </PolicySection>
 
-         <PolicySection n={2} title="When You Can Get a Refund">
+         <PolicySection n={2} title="How to Ask for a Refund">
             <Bullets items={[
-               'You received a defective or damaged item and prefer a refund instead of a replacement.',
-               'You received the wrong item and we cannot send the correct one.',
-               'We cancel your paid order, for example because an item went out of stock.',
-               'You exchanged a defective item for one that costs less. We refund the difference.'
+               'Contact us by WhatsApp, phone or email within 7 days of delivery with your order number.',
+               'We arrange a courier to collect the item from your address.',
+               'For damaged, defective or wrong items, please also send clear photos within 48 hours of delivery so we can sort it out quickly.'
             ]} />
             <p>
-               Damaged, defective or incorrect items must be reported within 48 hours of delivery, with clear photos.
-               See our <Link to="/return-policy" className="text-white underline">Return Policy</Link>.
+               We also refund you in full if we cancel your paid order, for example because an item went out of stock.
             </p>
          </PolicySection>
 
@@ -34,15 +33,16 @@ export function RefundPolicy() {
                'Refunds are made to the card or account you paid with, through our payment provider, PayHere.',
                'We start the refund within 7 business days of approving it. Approval happens after we receive and inspect the returned item, where a return is needed.',
                'Your bank may take a further 5-10 business days to show the money in your account.',
-               'If we are at fault (wrong or defective item), you will not pay any return delivery cost, and the original delivery fee is refunded with a full refund.'
+               'If we are at fault (wrong, damaged or defective item), you pay nothing: the original delivery fee is refunded too, and the return pickup is free.',
+               'For any other refund, we refund the item price. The original delivery fee is not refunded, and a Rs. 900 return courier fee is taken from the refund.'
             ]} />
          </PolicySection>
 
          <PolicySection n={4} title="Items That Cannot Be Refunded">
             <Bullets items={[
                'Items that have been worn, washed, altered or damaged after delivery.',
-               'Innerwear, accessories, and customised or personalised items, unless they are defective.',
-               'Sale or promotional items, unless they are defective.'
+               'Innerwear, and customised or personalised items, unless they are defective (for hygiene reasons).',
+               'Items returned more than 7 days after delivery.'
             ]} />
          </PolicySection>
 

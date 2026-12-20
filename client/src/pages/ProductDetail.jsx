@@ -16,6 +16,7 @@ import { toOptimizedImageSrc, toThumbnailImageSrc, handleImageError } from '../u
 import { SizeChartDiagram } from '../components/ui/SizeChartDiagram';
 import { getSizeChartDiagramType } from '../utils/sizeChartHelper';
 import { productOffer, validGtin } from '../utils/productSchema';
+import { RefundBanner } from '../components/ui/RefundBanner';
 import { displayCategoryName } from '../utils/categories';
 
 const DEFAULT_SIZE_CHART = {
@@ -262,6 +263,7 @@ export function ProductDetail() {
          />
 
          <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 pt-4 space-y-6">
+            {!inStoreOnly && <RefundBanner />}
             <div>
                <Link to="/products" className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/60 hover:text-white transition-colors">
                   <ArrowLeft size={14} /> Back to Shop

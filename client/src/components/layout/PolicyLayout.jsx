@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Meta from '../ui/Meta';
 
-export const POLICY_UPDATED = 'December 17, 2026';
+export const POLICY_UPDATED = 'December 20, 2026';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const STORE_CONTACT = {

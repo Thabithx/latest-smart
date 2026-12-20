@@ -32,6 +32,11 @@ module.exports = [
    },
    {
       category: 'Returns',
+      question: 'Can I get a refund?',
+      answer: 'Yes. If you are not happy with an item, return it within 7 days of delivery for a refund. No reason needed.\n\n• The item must be unworn and unwashed, with its tags.\n• Contact us with your order number and we will arrange a pickup.\n• Refunds go back to the card or account you paid with.\n• A Rs. 900 return courier fee applies, unless the item was damaged, defective or wrong.'
+   },
+   {
+      category: 'Returns',
       question: 'What if I receive a damaged item?',
       answer: 'Please contact us within 48 hours of receiving your order with clear photos of the damaged item. We will review the issue and assist you accordingly.'
    },
