@@ -265,16 +265,24 @@ const relayBackendEvent = (payload) => {
       });
 
       const endpoint = `${getApiBaseUrl()}/analytics/event`;
-      if (navigator.sendBeacon) {
-         const blob = new Blob([body], { type: 'application/json' });
-         if (navigator.sendBeacon(endpoint, blob)) return;
-      }
-      fetch(endpoint, {
-         method: 'POST',
-         headers: { 'Content-Type': 'application/json' },
-         body,
-         keepalive: true
-      }).catch(() => {});
+      // Retry if the server doesn't answer (it can take ~20 s to wake up). Meta pairs the
+      // browser and server copies by event ID, so a repeated send is never counted twice.
+      const RETRY_DELAYS = [5000, 15000];
+      const send = (attempt) => {
+         fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body,
+            keepalive: true
+         })
+            .then((res) => {
+               if (res.status >= 500) throw new Error(`server ${res.status}`);
+            })
+            .catch(() => {
+               if (attempt < RETRY_DELAYS.length) setTimeout(() => send(attempt + 1), RETRY_DELAYS[attempt]);
+            });
+      };
+      send(0);
    } catch {
       // Never impact UX on telemetry failure
    }
