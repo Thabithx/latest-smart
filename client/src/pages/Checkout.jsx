@@ -10,6 +10,7 @@ import { Lock, ChevronLeft, ChevronDown, ShieldCheck } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { KokoWidget } from '../components/ui/KokoWidget';
 import { KOKO_ENABLED } from '../config/payments';
+import { PaymentMethodOption, CardLogos } from '../components/ui/PaymentMethodOption';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import { toOptimizedImageSrc } from '../utils/imageOptimizer';
@@ -560,46 +561,35 @@ export function Checkout() {
                         </div>
                      </div>
 
-                     <div className="space-y-3">
-                        {[
-                           {
-                              id: 'PayHere',
-                              title: 'Card / Bank Account / LankaQR (PayHere)',
-                              desc: 'Visa, Mastercard, American Express, Frimi & Sri Lankan bank accounts.'
-                           },
-                           KOKO_ENABLED && {
-                              id: 'Koko',
-                              title: 'Koko: 3 Interest-Free Installments',
-                              desc: `Pay LKR ${Math.round(totalPrice / 3).toLocaleString()} today and split the rest over 2 months.`
-                           }
-                        ].filter(Boolean).map((method) => {
-                           const selected = paymentMethod === method.id;
-                           return (
-                              <button
-                                 type="button"
+                     <div role="radiogroup" aria-label="Payment method">
+                        {(() => {
+                           const methods = [
+                              {
+                                 id: 'PayHere',
+                                 title: 'Bank Card / Bank Account - PayHere',
+                                 logos: <CardLogos />,
+                                 note: "You'll be redirected to Bank Card / Bank Account - PayHere to complete your purchase"
+                              },
+                              KOKO_ENABLED && {
+                                 id: 'Koko',
+                                 title: 'Koko: 3 Interest-Free Installments',
+                                 logos: null,
+                                 note: `Pay LKR ${Math.round(totalPrice / 3).toLocaleString()} today and split the rest over 2 months. You'll be redirected to Koko to complete your purchase.`
+                              }
+                           ].filter(Boolean);
+                           return methods.map((method, i) => (
+                              <PaymentMethodOption
                                  key={method.id}
-                                 onClick={() => setPaymentMethod(method.id)}
-                                 aria-pressed={selected}
-                                 className={cn(
-                                    "w-full text-left p-4 border transition-colors flex items-start gap-3.5",
-                                    selected
-                                       ? "border-[#D71920] bg-[#1C1C1C]"
-                                       : "border-white/15 bg-[#121212] hover:border-white/35"
-                                 )}
-                              >
-                                 <span className={cn(
-                                    "w-4 h-4 border mt-0.5 flex items-center justify-center shrink-0",
-                                    selected ? "border-[#D71920]" : "border-white/30"
-                                 )}>
-                                    {selected && <span className="w-2 h-2 bg-[#D71920]" />}
-                                 </span>
-                                 <span className="space-y-1">
-                                    <span className="block text-sm font-bold text-white">{method.title}</span>
-                                    <span className="block text-xs text-white/55">{method.desc}</span>
-                                 </span>
-                              </button>
-                           );
-                        })}
+                                 title={method.title}
+                                 logos={method.logos}
+                                 note={method.note}
+                                 selected={paymentMethod === method.id}
+                                 onSelect={() => setPaymentMethod(method.id)}
+                                 first={i === 0}
+                                 last={i === methods.length - 1}
+                              />
+                           ));
+                        })()}
                      </div>
                   </section>
 

@@ -261,6 +261,17 @@ html[data-theme="crimson"] .ls-hero-glass {
   border-radius: 0px !important;
 }
 
+/* Checkout payment choices keep their rounded corners and round radio buttons */
+.ls-storefront .ls-pay-option {
+  border-radius: var(--ls-pay-radius, 0px) !important;
+}
+.ls-storefront .ls-pay-option .ls-pay-radio {
+  border-radius: 9999px !important;
+}
+.ls-storefront .ls-pay-option .ls-pay-plus {
+  border-radius: 4px !important;
+}
+
 /* Editorial Interactive Hero Canvas — Theme-Aware (White & Crimson Modes) */
 :root .ls-storefront .ls-editorial-hero,
 html[data-theme="white"] .ls-storefront .ls-editorial-hero {
