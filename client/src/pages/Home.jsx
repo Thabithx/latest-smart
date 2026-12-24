@@ -65,7 +65,7 @@ export function Home() {
 
          <CampaignHero />
 
-         <Categories products={allProducts} />
+         <Categories />
 
          <section className="lx-collection" aria-labelledby="lx-collection-title">
             <h2 id="lx-collection-title" className="lx-serif">The collection</h2>

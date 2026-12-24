@@ -6,11 +6,11 @@ import { SilkFilm } from '../ui/SilkFilm';
 export function CampaignHero() {
    return (
       <section className="lx-hero" aria-labelledby="lx-hero-title">
-         <SilkFilm film="campaign" tall />
+         <SilkFilm film="campaign-50" tall first />
          <div className="lx-hero-copy">
             <h1 id="lx-hero-title" className="lx-serif">
                <span className="visually-hidden">Latest Smart Clothing. </span>
-               Reserved for the few
+               Reserved for the Elite
             </h1>
             <Link to="/products" className="lx-link">Enter the collection</Link>
          </div>

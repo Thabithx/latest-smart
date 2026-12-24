@@ -14,7 +14,7 @@ export function PrivateClient() {
          <div className="lx-private-inner">
             <ClientCard name={user?.name} number={clientNumber(user)} />
             <div>
-               <h2 id="lx-private-title" className="lx-serif">{user ? 'Your place is kept' : 'A card in your name'}</h2>
+               <h2 id="lx-private-title" className="lx-serif">{user ? 'Your place is kept' : 'The Private Client Circle'}</h2>
                <p>
                   {user
                      ? 'Your orders, your addresses and your advisor, always at hand.'

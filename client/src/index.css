@@ -1254,3 +1254,15 @@ html[data-theme] #root .ls-storefront main dialog[class~="border"][class][class]
 
 /* The admin is always a light screen, whichever shop theme is on: keeps its form fields readable */
 .ls-admin-shell { color-scheme: light; }
+
+/* Film grain over the hero: one small tile nudged about, so it costs nothing to download or play */
+.lx-grain { position: absolute; inset: -100px; background: url('/images/hero/grain.png') 0 0 / 200px; opacity: 0.12; pointer-events: none; animation: lx-grain 700ms steps(1) infinite; will-change: transform; }
+@keyframes lx-grain {
+  0% { transform: translate(0, 0); }
+  17% { transform: translate(-61px, 38px); }
+  33% { transform: translate(47px, -72px); }
+  50% { transform: translate(-29px, -44px); }
+  67% { transform: translate(78px, 57px); }
+  83% { transform: translate(-83px, 13px); }
+}
+@media (prefers-reduced-motion: reduce) { .lx-grain { animation: none; } }

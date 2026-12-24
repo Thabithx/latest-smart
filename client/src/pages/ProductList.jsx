@@ -201,6 +201,9 @@ export function ProductList() {
       return () => clearTimeout(timer);
    }, [searchQuery, sortedProducts.length]);
 
+   // A category with nothing in it yet, as opposed to filters that hide everything
+   const emptyCategory = activeCategory !== 'all' && !searchQuery && !products.some((p) => productMatchesCategory(p, activeCategory));
+
    const resetFilters = () => {
       setColorFilter('all');
       setSizeFilter('all');
@@ -289,6 +292,17 @@ export function ProductList() {
                   </AnimatePresence>
                </Motion.div>
             ) : (
+               emptyCategory ? (
+               <div className="p-12 text-center space-y-4">
+                  <p className="text-base font-medium text-white">{displayCategoryName(activeCategory)} are arriving soon</p>
+                  <p className="text-xs text-white/50 max-w-md mx-auto">
+                     The first pieces are being chosen. Until then, the rest of the collection is open to you.
+                  </p>
+                  <button type="button" onClick={resetFilters} className="btn-brand-outline">
+                     View all pieces
+                  </button>
+               </div>
+               ) : (
                <div className="p-12 text-center space-y-4">
                   <p className="text-base font-medium text-white">No matching pieces found</p>
                   <p className="text-xs text-white/50 max-w-md mx-auto">
@@ -298,6 +312,7 @@ export function ProductList() {
                      Clear Filters
                   </button>
                </div>
+               )
             )}
          </div>
       </div>

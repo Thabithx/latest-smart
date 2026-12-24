@@ -2,15 +2,27 @@ import React, { useEffect, useRef, useState } from 'react';
 
 const TALL = '(max-aspect-ratio: 4/5)';
 
+/** The AV1 file is smaller, but only worth it where the device has a chip that plays it without dropping frames. */
+async function playsAv1(tall) {
+   try {
+      const video = { contentType: 'video/mp4; codecs="av01.0.09M.08"', width: tall ? 864 : 1920, height: tall ? 1440 : 1080, bitrate: 1500000, framerate: 50 };
+      const info = await navigator.mediaCapabilities.decodingInfo({ type: 'file', video });
+      return info.supported && info.smooth && info.powerEfficient;
+   } catch {
+      return false;
+   }
+}
+
 /**
  * A silent film behind a section. `tall` means it also has an upright cut for phones. The still shows first;
  * the film loads once the page has settled and the section is near, and is skipped for visitors who prefer
- * less motion or are saving data.
+ * less motion or are saving data. `first` is for the film at the top of the page: it starts loading at once,
+ * comes in a lighter AV1 version too, and has film grain over it.
  *
  * The file is fetched whole and played from memory because Safari refuses to stream a video from a host
  * that does not answer byte-range requests, and ours does not.
  */
-export function SilkFilm({ film = 'silk', tall = false, className = '' }) {
+export function SilkFilm({ film = 'silk', tall = false, first = false, className = '' }) {
    const boxRef = useRef(null);
    const videoRef = useRef(null);
    const [src, setSrc] = useState('');
@@ -21,11 +33,12 @@ export function SilkFilm({ film = 'silk', tall = false, className = '' }) {
       const abort = new AbortController();
       let timer;
       let objectUrl;
-      const near = new IntersectionObserver(([entry]) => {
-         if (!entry.isIntersecting) return;
-         near.disconnect();
-         const cut = tall && window.matchMedia(TALL).matches ? `${film}-tall` : film;
-         fetch(`/videos/${cut}.mp4`, { signal: abort.signal })
+      const load = async () => {
+         const upright = tall && window.matchMedia(TALL).matches;
+         const cut = upright ? `${film}-tall` : film;
+         const light = first && (await playsAv1(upright)) ? '-av1' : '';
+         if (abort.signal.aborted) return;
+         fetch(`/videos/${cut}${light}.mp4`, { signal: abort.signal })
             .then((res) => (res.ok ? res.blob() : Promise.reject(new Error('film unavailable'))))
             .then((blob) => {
                if (abort.signal.aborted) return;
@@ -33,9 +46,15 @@ export function SilkFilm({ film = 'silk', tall = false, className = '' }) {
                setSrc(objectUrl);
             })
             .catch(() => {}); // the still stays
+      };
+      const near = new IntersectionObserver(([entry]) => {
+         if (!entry.isIntersecting) return;
+         near.disconnect();
+         load();
       }, { rootMargin: '400px 0px' });
       const start = () => { timer = setTimeout(() => boxRef.current && near.observe(boxRef.current), 600); };
-      if (document.readyState === 'complete') start();
+      if (first) load();
+      else if (document.readyState === 'complete') start();
       else window.addEventListener('load', start, { once: true });
       return () => {
          abort.abort();
@@ -44,7 +63,7 @@ export function SilkFilm({ film = 'silk', tall = false, className = '' }) {
          window.removeEventListener('load', start);
          if (objectUrl) URL.revokeObjectURL(objectUrl);
       };
-   }, [film, tall]);
+   }, [film, tall, first]);
 
    // Only play while it can be seen
    useEffect(() => {
@@ -67,6 +86,7 @@ export function SilkFilm({ film = 'silk', tall = false, className = '' }) {
          {src && (
             <video ref={videoRef} src={src} muted loop playsInline preload="auto" tabIndex={-1} onPlaying={() => setPlaying(true)} className={playing ? 'is-playing' : ''} />
          )}
+         {first && <span className="lx-grain" />}
       </div>
    );
 }
