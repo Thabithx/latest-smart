@@ -10,6 +10,10 @@ export default defineConfig({
     target: ['es2020', 'safari14'],
     rollupOptions: {
       output: {
+        // The "ls-" prefix gives every file a fresh address, past any wrong copies browsers kept
+        entryFileNames: 'assets/ls-[name]-[hash].js',
+        chunkFileNames: 'assets/ls-[name]-[hash].js',
+        assetFileNames: 'assets/ls-[name]-[hash][extname]',
         manualChunks: {
           'react-vendor': ['react', 'react-dom', 'react-dom/client'],
           'router-vendor': ['react-router-dom'],

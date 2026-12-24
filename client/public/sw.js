@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ls-store-static-v4';
+const CACHE_NAME = 'ls-store-static-v5';
 const CDN_IMAGE_CACHE = 'ls-store-cdn-images-v1';
 
 // Static first-party assets eligible for Cache-First / SWR caching
@@ -70,7 +70,8 @@ self.addEventListener('fetch', (event) => {
         cache.match(request).then((cached) => {
           if (cached) return cached;
           return fetch(request).then((networkRes) => {
-            if (networkRes && networkRes.ok && networkRes.status === 200) {
+            const isPage = (networkRes?.headers.get('content-type') || '').includes('text/html');
+            if (networkRes && networkRes.ok && networkRes.status === 200 && !isPage) {
               cache.put(request, networkRes.clone()).catch(() => {});
             }
             return networkRes;
@@ -87,7 +88,8 @@ self.addEventListener('fetch', (event) => {
       cache.match(request).then((cached) => {
         const networkFetch = fetch(request)
           .then((networkRes) => {
-            if (networkRes && networkRes.ok && networkRes.status === 200) {
+            const isPage = (networkRes?.headers.get('content-type') || '').includes('text/html');
+            if (networkRes && networkRes.ok && networkRes.status === 200 && !isPage) {
               cache.put(request, networkRes.clone()).catch(() => {});
             }
             return networkRes;

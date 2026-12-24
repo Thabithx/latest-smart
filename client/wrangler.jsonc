@@ -6,7 +6,8 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application"
+    // worker/index.js answers paths that are not files, so a missing script is a real 404
+    "not_found_handling": "none"
   },
   // Calls the store server every 10 minutes so it never falls asleep (see worker/index.js)
   "triggers": {

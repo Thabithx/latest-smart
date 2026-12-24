@@ -25,6 +25,18 @@ export class ErrorBoundary extends React.Component {
 
    componentDidCatch(error, info) {
       console.error('UI ErrorBoundary caught:', error, info);
+      // The store was updated while this tab was open: refresh once, quietly. The button stays if that does not help.
+      if (isChunkLoadError(error)) {
+         try {
+            const last = Number(sessionStorage.getItem('ls_chunk_reload') || 0);
+            if (Date.now() - last > 60000) {
+               sessionStorage.setItem('ls_chunk_reload', String(Date.now()));
+               window.location.reload();
+            }
+         } catch {
+            // Storage is blocked: leave the button
+         }
+      }
    }
 
    render() {
