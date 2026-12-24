@@ -27,34 +27,34 @@ export function MobileBottomNav() {
             <Link
                to="/"
                className={cn(
-                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-medium tracking-wider min-h-[48px]",
+                  "flex flex-col items-center justify-center py-1.5 text-[11px] min-h-[48px]",
                   isHome ? "text-white" : "text-white/50 hover:text-white"
                )}
             >
-               <Home size={17} className={isHome ? "text-[#D71920]" : ""} />
+               <Home size={19} strokeWidth={1.3} />
                <span className="mt-1">Home</span>
             </Link>
 
             <Link
                to="/products"
                className={cn(
-                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-medium tracking-wider min-h-[48px]",
+                  "flex flex-col items-center justify-center py-1.5 text-[11px] min-h-[48px]",
                   isCollection ? "text-white" : "text-white/50 hover:text-white"
                )}
             >
-               <LayoutGrid size={17} className={isCollection ? "text-[#D71920]" : ""} />
+               <LayoutGrid size={19} strokeWidth={1.3} />
                <span className="mt-1">Shop</span>
             </Link>
 
             <button
                type="button"
                onClick={openCart}
-               className="flex flex-col items-center justify-center py-1.5 text-[10px] font-medium tracking-wider min-h-[48px] text-white/50 hover:text-white relative"
+               className="flex flex-col items-center justify-center py-1.5 text-[11px] min-h-[48px] text-white/50 hover:text-white relative"
             >
                <span className="relative inline-flex items-center justify-center">
-                  <ShoppingBag size={17} className={cartCount > 0 ? "text-white" : ""} />
+                  <ShoppingBag size={19} strokeWidth={1.3} className={cartCount > 0 ? "text-white" : ""} />
                   {cartCount > 0 && (
-                     <span className="ls-keep-white absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#E53935] text-white text-[9px] font-bold flex items-center justify-center tabular-nums leading-none">
+                     <span className="lx-count">
                         {cartCount > 99 ? '99+' : cartCount}
                      </span>
                   )}
@@ -65,11 +65,11 @@ export function MobileBottomNav() {
             <Link
                to="/#showroom"
                className={cn(
-                  "flex flex-col items-center justify-center py-1.5 text-[10px] font-medium tracking-wider min-h-[48px]",
+                  "flex flex-col items-center justify-center py-1.5 text-[11px] min-h-[48px]",
                   isShowroom ? "text-white" : "text-white/50 hover:text-white"
                )}
             >
-               <MapPin size={17} className={isShowroom ? "text-[#D71920]" : ""} />
+               <MapPin size={19} strokeWidth={1.3} />
                <span className="mt-1">Store</span>
             </Link>
          </div>

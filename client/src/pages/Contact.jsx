@@ -60,7 +60,6 @@ export function Contact() {
 
          <div className="max-w-6xl mx-auto space-y-10">
             <div className="border-b border-white/15 pb-6">
-               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">Customer Support</p>
                <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Contact Us</h1>
             </div>
 

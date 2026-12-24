@@ -3,19 +3,15 @@ import { ArrowUp } from 'lucide-react';
 import {
    motion as Motion,
    AnimatePresence,
-   useScroll,
    useSpring,
    useReducedMotion
 } from 'framer-motion';
 
 /**
- * Storefront-wide scroll touches: a thin progress bar along the top edge and a
- * back-to-top button that eases in once the shopper has scrolled a screen down.
+ * A back-to-top button that eases in once the shopper has scrolled a screen down.
  */
 export function ScrollExtras() {
    const reducedMotion = useReducedMotion();
-   const { scrollYProgress } = useScroll();
-   const progress = useSpring(scrollYProgress, { stiffness: 220, damping: 34, mass: 0.4 });
    const [showTop, setShowTop] = useState(false);
 
    useEffect(() => {
@@ -27,12 +23,6 @@ export function ScrollExtras() {
 
    return (
       <>
-         <Motion.div
-            aria-hidden="true"
-            style={{ scaleX: reducedMotion ? scrollYProgress : progress }}
-            className="fixed top-0 left-0 right-0 h-[2px] origin-left bg-[#E53935] z-[120] pointer-events-none"
-         />
-
          <AnimatePresence>
             {showTop && (
                <Motion.button
@@ -46,10 +36,10 @@ export function ScrollExtras() {
                   whileTap={{ scale: 0.9 }}
                   transition={{ type: 'spring', stiffness: 320, damping: 24 }}
                   data-on-photo="true"
-                  style={{ backgroundColor: '#FFFFFF', color: '#D71920', borderColor: 'rgba(0,0,0,0.08)' }}
-                  className="ls-keep-dark ls-keep-white fixed right-4 bottom-24 md:bottom-6 z-[90] w-9 h-9 inline-flex items-center justify-center rounded-full border shadow-[0_4px_14px_rgba(0,0,0,0.12)]"
+                  style={{ backgroundColor: '#FFFFFF', color: '#2B0B0F', borderColor: 'rgba(0,0,0,0.08)' }}
+                  className="ls-keep-dark ls-keep-white fixed right-4 bottom-24 md:bottom-6 z-[90] w-9 h-9 inline-flex items-center justify-center rounded-full border "
                >
-                  <ArrowUp size={15} strokeWidth={2.5} />
+                  <ArrowUp size={15} strokeWidth={1.4} />
                </Motion.button>
             )}
          </AnimatePresence>

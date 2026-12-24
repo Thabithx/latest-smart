@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../context/AuthContext';
+import { AccountStage } from '../components/ui/AccountStage';
 import Meta from '../components/ui/Meta';
 import { ArrowRight } from 'lucide-react';
 
@@ -46,16 +47,13 @@ export function Register() {
    };
 
    return (
-      <div className="min-h-[calc(100vh-8rem)] bg-[#1C1C1C] text-white flex items-center justify-center px-4 py-14 sm:py-20">
+      <AccountStage name={`${formData.firstName} ${formData.lastName}`}>
          <Meta title="Create Account" noindex />
 
-         <div className="w-full max-w-md bg-[#161616] border border-white/15 p-6 sm:p-10 space-y-8">
+         <div className="w-full max-w-md space-y-8">
             <div className="space-y-2">
-               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920]">
-                  Join <span className="text-[#D71920]">L</span>atest Smart
-               </p>
-               <h1 className="text-3xl font-black tracking-tight text-white">Create Account</h1>
-               <p className="text-xs text-white/55">Fast checkout, order tracking, and saved shipping addresses.</p>
+               <h1 className="text-3xl font-black tracking-tight text-white">Your card awaits</h1>
+               <p className="text-xs text-white/55">Enter your name to have it engraved.</p>
             </div>
 
             {error && (
@@ -126,7 +124,7 @@ export function Register() {
                </p>
 
                <button className="btn-brand w-full min-h-[50px]" type="submit" disabled={loading}>
-                  {loading ? 'Creating Account...' : <>Create Account <ArrowRight size={15} /></>}
+                  {loading ? 'Creating Account...' : <>Create my account <ArrowRight size={15} /></>}
                </button>
             </form>
 
@@ -137,6 +135,6 @@ export function Register() {
                </Link>
             </div>
          </div>
-      </div>
+      </AccountStage>
    );
 }

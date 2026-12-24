@@ -204,7 +204,7 @@ export function ProductList() {
    };
 
    return (
-      <div className="min-h-screen bg-[#1C1C1C] text-white pb-20">
+      <div className="lx-page pb-24">
          <Meta
             title={activeCategory === 'all' ? 'Collection' : displayCategoryName(activeCategory)}
             description="Browse the Latest Smart showroom collection."
@@ -212,11 +212,11 @@ export function ProductList() {
 
          <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 pt-4 space-y-5">
             {/* Header, Search & Category Filter Glass Card */}
-            <div className="ls-glass-section rounded-none px-4 sm:px-6 pt-5 pb-4 space-y-3">
+            <div className="pt-10 sm:pt-16 pb-2 space-y-8">
                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div className="flex items-baseline gap-3">
-                     <h1 className="text-xl sm:text-2xl font-semibold tracking-tight capitalize text-white">
-                        {activeCategory === 'all' ? 'All Pieces' : displayCategoryName(activeCategory)}
+                     <h1 className="lx-serif text-[40px] sm:text-6xl leading-none text-white">
+                        {activeCategory === 'all' ? 'The collection' : displayCategoryName(activeCategory)}
                      </h1>
                      <span className="text-xs text-white/45">
                         {loading ? 'Loading...' : `${sortedProducts.length} ${sortedProducts.length === 1 ? 'piece' : 'pieces'}`}
@@ -247,22 +247,21 @@ export function ProductList() {
                </div>
 
                {/* Category Filter Buttons */}
-               <div role="group" aria-label="Filter collection by category" className="flex flex-wrap items-center gap-2 pt-1">
+               <div role="group" aria-label="Filter collection by category" className="flex flex-wrap items-center gap-x-7 gap-y-2">
                   <button
                      type="button"
                      onClick={() => setActiveCategory('all')}
                      aria-pressed={activeCategory === 'all'}
                      className={cn(
-                        'px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] border whitespace-nowrap transition-colors inline-flex items-center gap-1.5',
+                        'lx-tab transition-colors inline-flex items-center gap-1.5',
                         activeCategory === 'all'
-                           ? 'bg-[#D71920] border-[#D71920] text-white'
-                           : 'bg-[#181818] border-white/15 text-white/75 hover:border-white/40 hover:text-white'
+                           ? 'lx-tab-on'
+                           : ''
                      )}
                   >
                      <span>All</span>
-                     <span className="text-[10px] opacity-75 tabular-nums">({products.length})</span>
                   </button>
-                  {categoryFilterButtons.map((cat) => {
+                  {categoryFilterButtons.filter((cat) => products.some((p) => productMatchesCategory(p, cat.value))).map((cat) => {
                      const isActive = canonicalCategoryKey(activeCategory) === cat.key && activeCategory !== 'all';
                      return (
                         <button
@@ -271,16 +270,13 @@ export function ProductList() {
                            onClick={() => setActiveCategory(cat.value)}
                            aria-pressed={isActive}
                            className={cn(
-                              'px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] border whitespace-nowrap transition-colors inline-flex items-center gap-1.5',
+                              'lx-tab transition-colors inline-flex items-center gap-1.5',
                               isActive
-                                 ? 'bg-[#D71920] border-[#D71920] text-white'
-                                 : 'bg-[#181818] border-white/15 text-white/75 hover:border-white/40 hover:text-white'
+                                 ? 'lx-tab-on'
+                                 : ''
                            )}
                         >
                            <span>{cat.label}</span>
-                           {cat.count > 0 && (
-                              <span className="text-[10px] opacity-75 tabular-nums">({cat.count})</span>
-                           )}
                         </button>
                      );
                   })}
@@ -288,8 +284,8 @@ export function ProductList() {
             </div>
 
             {/* Inline Filter & Sort Glass Toolbar */}
-            <div className="ls-glass-section rounded-none overflow-hidden">
-            <div className="w-full px-3 sm:px-5 h-11 flex items-center justify-between gap-4">
+            <div className="overflow-hidden">
+            <div className="w-full h-11 flex items-center justify-between gap-4">
                <button
                   type="button"
                   onClick={() => setIsFilterOpen(!isFilterOpen)}
@@ -407,9 +403,9 @@ export function ProductList() {
          </div>
 
          {/* Glass Product Grid */}
-         <div className="ls-glass-section rounded-none overflow-hidden w-full">
+         <div className="w-full pt-6">
             {loading ? (
-               <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
+               <div className="lx-grid">
                   {Array(8).fill(0).map((_, i) => (
                      <div key={i} className="aspect-[4/5] bg-[#181818] animate-pulse" />
                   ))}
@@ -424,7 +420,7 @@ export function ProductList() {
             ) : sortedProducts.length > 0 ? (
                <Motion.div
                   layout
-                  className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0"
+                  className="lx-grid"
                >
                   <AnimatePresence mode="popLayout">
                      {sortedProducts.map((product, idx) => (

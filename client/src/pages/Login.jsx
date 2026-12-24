@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../context/AuthContext';
+import { AccountStage } from '../components/ui/AccountStage';
 import Meta from '../components/ui/Meta';
 import { ArrowRight } from 'lucide-react';
 
@@ -42,13 +43,12 @@ export function Login() {
    };
 
    return (
-      <div className="min-h-[calc(100vh-8rem)] bg-[#1C1C1C] text-white flex items-center justify-center px-4 py-14 sm:py-20">
+      <AccountStage>
          <Meta title="Sign In" noindex />
 
-         <div className="w-full max-w-md bg-[#161616] border border-white/15 p-6 sm:p-10 space-y-8">
+         <div className="w-full max-w-md space-y-8">
             <div className="space-y-2">
-               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920]">Account Access</p>
-               <h1 className="text-3xl font-black tracking-tight text-white">Welcome Back</h1>
+               <h1 className="text-3xl font-black tracking-tight text-white">Welcome back</h1>
                <p className="text-xs text-white/55">Sign in to view orders, saved details, and faster checkout.</p>
             </div>
 
@@ -98,12 +98,12 @@ export function Login() {
             </form>
 
             <div className="pt-6 border-t border-white/15 text-center space-y-3">
-               <p className="text-xs text-white/55">New to <span className="text-[#D71920] font-bold">L</span>atest Smart?</p>
+               <p className="text-xs text-white/55">Not yet a private client?</p>
                <Link to="/register" className="btn-brand-outline w-full">
-                  Create Account
+                  Claim your card
                </Link>
             </div>
          </div>
-      </div>
+      </AccountStage>
    );
 }

@@ -41,8 +41,7 @@ export function FAQ() {
 
          <div className="max-w-4xl mx-auto space-y-8">
             <div className="border-b border-white/15 pb-6">
-               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">Client Help</p>
-               <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Frequently Asked Questions</h1>
+               <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Questions, answered</h1>
             </div>
 
             <div className="relative">
@@ -93,9 +92,6 @@ export function FAQ() {
                               className="w-full flex justify-between items-center p-5 text-left hover:bg-white/5 transition-colors gap-4"
                            >
                               <div>
-                                 <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-[#1C1C1C] border border-white/15 text-[#D71920] mb-1.5">
-                                    {faq.category}
-                                 </span>
                                  <h2 className="text-sm font-bold text-white">{faq.question}</h2>
                               </div>
                               <ChevronDown size={17} className={`shrink-0 text-white/55 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />

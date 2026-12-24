@@ -7,20 +7,22 @@ export default function ScrollToTop() {
    useEffect(() => {
       if (hash) {
          const id = hash.replace('#', '');
-         const scrollToTarget = () => {
-            const el = document.getElementById(id);
-            if (el) {
-               el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-               return true;
-            }
-            return false;
-         };
+         const align = () => document.getElementById(id)?.scrollIntoView({ behavior: 'auto', block: 'start' });
+         align();
 
-         if (!scrollToTarget()) {
-            const timer = setTimeout(scrollToTarget, 220);
-            return () => clearTimeout(timer);
-         }
-         return undefined;
+         // Products load after the page opens and push sections down, so stay on the target
+         // for a few seconds, or until the visitor moves the page themselves
+         const observer = new ResizeObserver(align);
+         observer.observe(document.body);
+         const release = () => observer.disconnect();
+         const timer = setTimeout(release, 4000);
+         const inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+         inputs.forEach((name) => window.addEventListener(name, release, { passive: true }));
+         return () => {
+            clearTimeout(timer);
+            release();
+            inputs.forEach((name) => window.removeEventListener(name, release));
+         };
       }
 
       window.scrollTo({ top: 0, behavior: 'auto' });

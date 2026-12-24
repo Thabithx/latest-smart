@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { Package, User as UserIcon, ChevronRight, LogOut, X } from 'lucide-react';
+import { ClientCard } from '../components/ui/ClientCard';
+import { clientNumber } from '../utils/clientService';
 import Meta from '../components/ui/Meta';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -34,7 +36,6 @@ const OrderDetailsModal = ({ isOpen, onClose, order, user }) => {
       >
          <div className="sticky top-0 bg-[#1C1C1C] border-b border-white/15 p-5 sm:p-6 flex justify-between items-center z-10">
             <div>
-               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920]">Order Details</p>
                <h1 id="order-modal-title" className="text-xl font-black tracking-tight">
                   LS-{order._id.slice(-8).toUpperCase()}
                </h1>
@@ -237,14 +238,10 @@ export function Profile() {
          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
             <aside className="lg:col-span-4 space-y-6">
                <div className="bg-[#161616] border border-white/15 p-6 space-y-6">
-                  <div className="flex items-center gap-4">
-                     <div className="w-14 h-14 bg-[#D71920] text-white flex items-center justify-center text-xl font-black shrink-0">
-                        {profileUser.name ? profileUser.name[0].toUpperCase() : 'U'}
-                     </div>
-                     <div className="min-w-0">
-                        <h1 className="text-lg font-extrabold text-white truncate">{profileUser.name}</h1>
-                        <p className="text-xs text-white/55 truncate">{profileUser.email || 'Not signed in'}</p>
-                     </div>
+                  <ClientCard name={user?.name} number={clientNumber(user)} />
+                  <div className="min-w-0">
+                     <h1 className="text-3xl font-black text-white truncate">{user ? profileUser.name : 'Your account'}</h1>
+                     <p className="text-xs text-white/55 truncate">{profileUser.email || 'Sign in, or find an order below'}</p>
                   </div>
 
                   <div className="space-y-2 pt-4 border-t border-white/15">

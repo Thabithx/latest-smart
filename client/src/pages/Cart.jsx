@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
-import { Trash2, Minus, Plus, ArrowRight, Truck, ShoppingBag } from 'lucide-react';
+import { Trash2, Minus, Plus } from 'lucide-react';
 import { useCart, maxQtyFor } from '../context/CartContext';
 import StockNote from '../components/ui/StockNote';
 import Meta from '../components/ui/Meta';
 import { KokoWidget } from '../components/ui/KokoWidget';
 import { getProductFallbackImage } from '../utils/colorSwatch';
+import { productStage } from '../utils/productStage';
 import * as metaPixel from '../utils/metaPixel';
 import { useShippingRules, computeShipping, SHIPPING_LABEL, SHIPPING_ETA } from '../utils/shipping';
 
@@ -35,15 +36,12 @@ export function Cart() {
       return (
          <div className="min-h-screen bg-[#1C1C1C] text-white flex flex-col items-center justify-center px-6 py-24 text-center space-y-6">
             <Meta title="Shopping Bag" noindex />
-            <div className="w-16 h-16 bg-[#161616] border border-white/15 flex items-center justify-center text-white/35">
-               <ShoppingBag size={28} />
-            </div>
             <div className="space-y-2">
-               <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Your bag is empty</h1>
-               <p className="text-sm text-white/55 max-w-sm">Explore our collection to find your next essential piece.</p>
+               <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Nothing chosen yet</h1>
+               <p className="text-sm text-white/55 max-w-sm">The collection is small, and each piece is held only until it is claimed.</p>
             </div>
             <Link to="/products" className="btn-brand">
-               Explore Collection <ArrowRight size={15} />
+               View the collection
             </Link>
          </div>
       );
@@ -56,8 +54,7 @@ export function Cart() {
          <div className="max-w-7xl mx-auto">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-6 mb-8 border-b border-white/15">
                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920] mb-1">Review Selection</p>
-                  <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Shopping Bag</h1>
+                  <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Your selection</h1>
                </div>
                <p className="text-xs font-semibold text-white/55">
                   {validItems.reduce((a, i) => a + i.quantity, 0)} {validItems.length === 1 ? 'item' : 'items'}
@@ -76,7 +73,7 @@ export function Cart() {
                         >
                            <Link
                               to={`/products/${item.product?._id}`}
-                              className="w-24 sm:w-28 aspect-[3/4] bg-[#1C1C1C] border border-white/15 shrink-0 overflow-hidden"
+                              className="lx-lit w-28 sm:w-40 aspect-[4/5] shrink-0" style={productStage(item.product)}
                            >
                               <img
                                  src={imgSrc}
@@ -152,22 +149,9 @@ export function Cart() {
                   <div className="bg-[#161616] border border-white/15 p-6 space-y-6 lg:sticky lg:top-24">
                      <h2 className="text-sm font-extrabold uppercase tracking-[0.16em] text-white">Order Summary</h2>
 
-                     <div className="p-3.5 bg-[#1C1C1C] border border-white/15 space-y-2">
-                        <div className="flex items-center gap-2 text-xs text-white/80">
-                           <Truck size={15} className="text-[#D71920] shrink-0" />
-                           <span>
-                              {remaining === 0
-                                 ? 'You unlocked complimentary islandwide delivery!'
-                                 : `Add LKR ${remaining.toLocaleString()} more for free delivery`}
-                           </span>
-                        </div>
-                        <div className="h-1.5 w-full bg-white/10 overflow-hidden">
-                           <div
-                              className="h-full bg-[#D71920] transition-all duration-300"
-                              style={{ width: `${Math.min(100, (subtotal / freeThreshold) * 100)}%` }}
-                           />
-                        </div>
-                     </div>
+                     <p className="text-[13px] text-white/70">
+                        {remaining === 0 ? 'Your delivery is complimentary.' : `Complimentary delivery with LKR ${remaining.toLocaleString()} more.`}
+                     </p>
 
                      <div className="space-y-3 text-sm">
                         <div className="flex justify-between text-white/65">
@@ -179,8 +163,8 @@ export function Cart() {
                               <span>{SHIPPING_LABEL}</span>
                               <span className="text-[11px] text-white/45">{SHIPPING_ETA}</span>
                            </span>
-                           <span className={shippingPrice === 0 ? 'text-emerald-400 font-bold' : 'font-semibold text-white'}>
-                              {shippingPrice === 0 ? 'FREE' : `LKR ${shippingPrice.toLocaleString()}`}
+                           <span className={shippingPrice === 0 ? 'text-white' : 'font-semibold text-white'}>
+                              {shippingPrice === 0 ? 'Complimentary' : `LKR ${shippingPrice.toLocaleString()}`}
                            </span>
                         </div>
                         <div className="border-t border-white/15 pt-4 flex justify-between items-baseline">
@@ -196,7 +180,7 @@ export function Cart() {
                            onClick={() => metaPixel.initiateCheckout(validItems, subtotal)}
                            className="btn-brand w-full min-h-[52px]"
                         >
-                           Proceed to Checkout <ArrowRight size={15} />
+                           Continue to checkout
                         </Link>
                         <Link to="/products" className="btn-brand-outline w-full min-h-[46px]">
                            Continue Shopping

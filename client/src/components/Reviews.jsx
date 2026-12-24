@@ -111,10 +111,10 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
       <div className="space-y-6 max-w-3xl mx-auto text-white">
          <div className="flex flex-wrap justify-between items-center gap-4 border-b border-white/15 pb-4">
             <div className="flex items-center gap-4">
-               <h2 className="text-xl font-extrabold tracking-tight text-white">
-                  Client Reviews ({reviews.length})
+               <h2 className="lx-serif text-3xl text-white">
+                  From our clients{reviews.length > 0 ? ` (${reviews.length})` : ''}
                </h2>
-               <div className="relative inline-flex items-center">
+               {reviews.length > 1 && <div className="relative inline-flex items-center">
                   <select
                      aria-label="Sort reviews"
                      value={sortBy}
@@ -126,15 +126,15 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
                      <option value="lowest">Lowest Rating</option>
                   </select>
                   <ChevronDown size={13} className="absolute right-2.5 text-white/50 pointer-events-none" />
-               </div>
+               </div>}
             </div>
 
             <button
                type="button"
                onClick={() => setIsWritingReview(!isWritingReview)}
-               className="px-4 py-2 border border-white/25 text-xs font-bold uppercase tracking-wider hover:bg-white hover:text-[#1C1C1C] transition-colors"
+               className="lx-link ls-keep-dark ls-keep-white"
             >
-               {isWritingReview ? 'Cancel' : 'Write a Review'}
+               {isWritingReview ? 'Cancel' : 'Write a review'}
             </button>
          </div>
 

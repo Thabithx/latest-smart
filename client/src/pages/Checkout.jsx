@@ -671,8 +671,8 @@ export function Checkout() {
                               <span>{SHIPPING_LABEL}</span>
                               <span className="text-[11px] text-white/45">{SHIPPING_ETA}</span>
                            </span>
-                           <span className={shippingPrice === 0 ? 'text-emerald-400 font-bold' : 'font-semibold text-white'}>
-                              {shippingPrice === 0 ? 'FREE' : `LKR ${shippingPrice.toLocaleString()}`}
+                           <span className={shippingPrice === 0 ? 'text-white font-semibold' : 'font-semibold text-white'}>
+                              {shippingPrice === 0 ? 'Complimentary' : `LKR ${shippingPrice.toLocaleString()}`}
                            </span>
                         </div>
                         <div className="border-t border-white/15 pt-4 flex justify-between items-baseline">

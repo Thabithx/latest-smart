@@ -12,12 +12,15 @@ import { KokoWidget } from '../components/ui/KokoWidget';
 import { InStoreOnlyPanel, SHOP_MAP_URL } from '../components/ui/InStoreOnlyPanel';
 import CountdownTimer from '../components/ui/CountdownTimer';
 import { getColorHex, getProductFallbackImage } from '../utils/colorSwatch';
-import { toOptimizedImageSrc, toThumbnailImageSrc, handleImageError } from '../utils/imageOptimizer';
+import { toOptimizedImageSrc, handleImageError } from '../utils/imageOptimizer';
 import { SizeChartDiagram } from '../components/ui/SizeChartDiagram';
 import { getSizeChartDiagramType } from '../utils/sizeChartHelper';
 import { productOffer, validGtin } from '../utils/productSchema';
 import { RefundBanner } from '../components/ui/RefundBanner';
-import { displayCategoryName } from '../utils/categories';
+import { productStage } from '../utils/productStage';
+import { StagePhoto } from '../components/ui/StagePhoto';
+import { advisorLink } from '../utils/clientService';
+import { hasPrivateOffer, sizeRarityLabel } from '../utils/privateOffer';
 
 const DEFAULT_SIZE_CHART = {
    columns: ['Chest', 'Shoulder', 'Length'],
@@ -191,11 +194,11 @@ export function ProductDetail() {
       : variantStock > 0;
 
    const sellsPastZero = Boolean(product.continueSellingOutOfStock);
+   const rarity = sellsPastZero ? '' : sizeRarityLabel(variantStock, activeVariant ? selectedSize : '');
    const isOutOfStock = !sellsPastZero && (!hasAvailableSize || variantStock <= 0);
    const maxSelectableQty = sellsPastZero ? 99 : Math.max(1, Number(variantStock) || 1);
-   const hasSale = product.salePrice > 0 && product.salePrice < product.price;
+   const hasSale = hasPrivateOffer(product);
    const effectivePrice = hasSale ? product.salePrice : product.price;
-   const discountPct = hasSale ? Math.round(((product.price - product.salePrice) / product.price) * 100) : 0;
    const fallbackImg = getProductFallbackImage(product);
    const rawImages = product.images?.length > 0 ? product.images : [fallbackImg];
    const productImages = rawImages.map((src) => toOptimizedImageSrc(src));
@@ -237,7 +240,7 @@ export function ProductDetail() {
    };
 
    return (
-      <div className="min-h-screen bg-[#1C1C1C] text-white pb-28 lg:pb-12">
+      <div className="lx-page text-white pb-28 lg:pb-12">
          <Meta
             title={product.name}
             description={product.description || `Buy ${product.name} at Latest Smart. Make it yours.`}
@@ -262,25 +265,19 @@ export function ProductDetail() {
             }}
          />
 
-         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 pt-4 space-y-6">
-            {!inStoreOnly && <RefundBanner />}
-            <div>
-               <Link to="/products" className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/60 hover:text-white transition-colors">
-                  <ArrowLeft size={14} /> Back to Shop
-               </Link>
-            </div>
-
-            <div className="ls-glass-section rounded-none p-3 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
+         {!inStoreOnly && <RefundBanner />}
+         <div style={productStage(product)}>
+            <div className="lx-showcase">
             {/* LEFT: GALLERY */}
-            <div className="lg:col-span-7 space-y-3">
-               <div className="relative bg-[#161616] border border-white/12 overflow-hidden rounded-none">
+            <div className="min-w-0">
+               <div className="lx-lit relative overflow-hidden lg:hidden">
                   <div
                      ref={scrollContainerRef}
                      onScroll={handleScroll}
                      className="flex lg:hidden overflow-x-auto snap-x snap-mandatory no-scrollbar"
                   >
                      {productImages.map((img, index) => (
-                        <div key={index} className="w-full min-w-full snap-center aspect-[4/5] shrink-0 overflow-hidden bg-[#161616]">
+                        <div key={index} className="lx-lit lx-photo w-full min-w-full snap-center aspect-[4/5] shrink-0">
                            <img
                               src={img}
                               alt={`${product.name} view ${index + 1}`}
@@ -289,7 +286,7 @@ export function ProductDetail() {
                               decoding="async"
                               sizes="(max-width: 1024px) 100vw, 58vw"
                               onError={(e) => handleImageError(e, fallbackImg)}
-                              className="block w-full h-full object-cover object-center"
+                              className="block"
                            />
                         </div>
                      ))}
@@ -317,96 +314,57 @@ export function ProductDetail() {
                      </div>
                   )}
 
-                  <div className="hidden lg:block aspect-[4/5]">
-                     <img
-                        src={productImages[activeImageIndex] || productImages[0]}
-                        alt={product.name}
-                        fetchPriority="high"
-                        decoding="async"
-                        onError={(e) => handleImageError(e, fallbackImg)}
-                        className="w-full h-full object-cover object-center"
-                     />
-                  </div>
                </div>
 
-               {productImages.length > 1 && (
-                  <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar">
-                     {productImages.map((img, idx) => (
-                        <button
-                           type="button"
-                           key={idx}
-                           onClick={() => scrollToImage(idx)}
-                           aria-label={`View image ${idx + 1}`}
-                           className={cn(
-                              "w-16 aspect-[3/4] overflow-hidden border transition-all shrink-0",
-                              activeImageIndex === idx ? "border-[#D71920]" : "border-white/12 opacity-60 hover:opacity-100"
-                           )}
-                        >
-                           <img
-                              src={toThumbnailImageSrc(img)}
-                              alt=""
-                              loading="lazy"
-                              decoding="async"
-                              onError={(e) => handleImageError(e, fallbackImg)}
-                              className="w-full h-full object-cover object-center"
-                           />
-                        </button>
-                     ))}
-                  </div>
-               )}
+               <div className="hidden lg:block">
+                  {productImages.map((img, idx) => (
+                     <div key={`${idx}-${img}`} id={`product-photo-${idx}`}>
+                        <StagePhoto src={img} alt={`${product.name}, view ${idx + 1}`} fallback={fallbackImg} eager={idx === 0} className="lx-photo-tall" />
+                     </div>
+                  ))}
+               </div>
             </div>
 
             {/* RIGHT: PURCHASE WORKBENCH */}
-            <div className="lg:col-span-5">
-               <div className="lg:sticky lg:top-24 space-y-6">
+            <div className="lx-panel">
+               <div className="lg:sticky lg:top-28 space-y-7">
+                  <Link to="/products" className="inline-flex items-center gap-2 py-1 text-[13px] text-white/60 hover:text-white transition-colors">
+                     <ArrowLeft size={14} /> The collection
+                  </Link>
                   <div className="space-y-3">
                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D71920]">
-                           {displayCategoryName(product.categories?.[0]?.name || product.category?.name, 'Latest Smart')}
-                        </span>
-                        <div className="flex items-center gap-2">
-                           <span
-                              className={cn(
-                                 "text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 border",
-                                 isOutOfStock
-                                    ? "bg-[#161616] text-white/45 border-white/15"
-                                    : variantStock <= 4
-                                       ? "bg-[#D71920]/15 text-[#D71920] border-[#D71920]"
-                                       : "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                              )}
-                           >
-                              {inStoreOnly ? 'In Shop' : isOutOfStock ? 'Out of Stock' : variantStock <= 4 ? `Only ${variantStock} Left` : 'In Stock'}
-                           </span>
-                        </div>
+                        <span className="text-xs text-white/60">{product.sku ? `Ref. ${product.sku}` : 'Latest Smart'}</span>
+                        {(inStoreOnly || isOutOfStock) && (
+                           <span className="text-[11px] text-white/60">{inStoreOnly ? 'In shop only' : 'Sold out'}</span>
+                        )}
                      </div>
 
-                     <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight">
+                     <h1 className="lx-serif text-[42px] sm:text-[58px] text-white leading-[0.98] tracking-[-0.015em]">
                         {product.name}
                      </h1>
 
                      {!inStoreOnly && (
                      <div className="space-y-2.5 pt-1">
-                        <div className="flex items-baseline gap-3 flex-wrap">
-                           <span className="text-2xl sm:text-3xl font-black text-white tabular-nums">
-                              LKR {effectivePrice.toLocaleString()}
-                           </span>
-                           {hasSale && (
-                              <>
-                                 <span className="text-base text-white/40 line-through tabular-nums">
+                        <div className={hasSale ? 'pt-1' : ''}>
+                           {hasSale && <p className="lx-serif italic lx-accent text-xl leading-none mb-3">The Private Offer</p>}
+                           <div className="flex items-baseline gap-3 flex-wrap">
+                              <span className="text-2xl sm:text-[28px] font-semibold text-white tabular-nums">
+                                 LKR {effectivePrice.toLocaleString()}
+                              </span>
+                              {hasSale && (
+                                 <span className="text-sm text-white/55 line-through tabular-nums">
                                     LKR {product.price.toLocaleString()}
                                  </span>
-                                 <span className="px-2 py-0.5 bg-[#D71920] text-white text-[10px] font-bold uppercase tracking-wider">
-                                    Save {discountPct}%
-                                 </span>
-                              </>
-                           )}
+                              )}
+                           </div>
+                           {rarity && <p className="mt-2.5 text-[13px] text-white/75">{rarity}</p>}
                         </div>
                         <KokoWidget price={effectivePrice} />
                      </div>
                      )}
                   </div>
 
-                  {product.colors?.length > 0 && (
+                  {product.colors?.length > 1 && (
                      <div className="space-y-3 pt-5 border-t border-white/15">
                         <div className="flex justify-between items-center text-xs">
                            <span className="font-bold uppercase tracking-wider text-white">Color</span>
@@ -448,43 +406,39 @@ export function ProductDetail() {
 
                   <div className="space-y-3 pt-5 border-t border-white/15">
                      <div className="flex justify-between items-center gap-3">
-                        <span className="text-xs font-bold uppercase tracking-wider text-white">Select Size</span>
+                        <span className="text-[13px] text-white">Your size</span>
                         <button
                            type="button"
                            onClick={() => setShowSizeGuide(true)}
-                           className="group inline-flex items-center gap-2 px-3.5 py-1.5 border border-[#D71920]/45 bg-[#D71920]/10 hover:bg-[#D71920] hover:border-[#D71920] text-white text-[11px] font-bold uppercase tracking-[0.14em] shadow-sm transition-all duration-200 cursor-pointer"
+                           className="lx-inline ls-keep-dark ls-keep-white py-1.5 text-[13px]"
                         >
-                           <Ruler size={13} className="text-[#D71920] group-hover:text-white transition-colors" />
-                           <span>Size Guide</span>
-                           <span className="text-[9px] font-semibold opacity-75 border-l border-current/25 pl-1.5">
-                              {product.sizeChartData?.unit || 'Fit'}
-                           </span>
+                           Size guide
                         </button>
                      </div>
 
-                     <div className="grid grid-cols-4 gap-2">
+                     <div className="lx-sizes" role="radiogroup" aria-label="Size">
                         {(product.sizes?.length > 0 ? product.sizes : ['One Size']).map((size) => {
                            const variant = product.variants?.find((v) => v.size === size);
                            const sizeOOS = variant && variant.stock <= 0;
+                           const left = Number(variant?.stock);
+                           const note = sizeOOS
+                              ? 'Claimed'
+                              : sellsPastZero || !variant || left > 4 ? '' : left === 1 ? 'One piece' : `${left} pieces`;
                            return (
                               <button
                                  type="button"
                                  key={size}
+                                 role="radio"
+                                 aria-checked={selectedSize === size}
                                  disabled={sizeOOS}
                                  onClick={() => {
                                     setSelectedSize(size);
                                     setQuantity(1);
                                  }}
-                                 className={cn(
-                                    "min-h-[46px] text-xs font-bold uppercase tracking-wider border transition-colors",
-                                    selectedSize === size
-                                       ? "bg-[#D71920] text-white border-[#D71920]"
-                                       : sizeOOS
-                                          ? "bg-white/5 text-white/25 border-white/10 line-through cursor-not-allowed"
-                                          : "bg-[#161616] text-white border-white/20 hover:border-white/50"
-                                 )}
+                                 className="lx-size ls-keep-dark ls-keep-white"
                               >
-                                 {size}
+                                 <span className="lx-serif">{size}</span>
+                                 {note && <span>{note}</span>}
                               </button>
                            );
                         })}
@@ -497,6 +451,7 @@ export function ProductDetail() {
                      </div>
                   ) : (
                   <div className="space-y-4 pt-5 border-t border-white/15">
+                     {maxSelectableQty > 1 && (
                      <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-white">Quantity</span>
                         <div className="inline-flex items-center border border-white/20 bg-[#161616]">
@@ -521,6 +476,7 @@ export function ProductDetail() {
                            </button>
                         </div>
                      </div>
+                     )}
 
                      {cartNotice && (
                         <p role="alert" className="text-xs font-medium text-[#FF6B6B]">{cartNotice}</p>
@@ -548,15 +504,22 @@ export function ProductDetail() {
                            disabled={!canPurchase}
                            onClick={handleBuyNow}
                            className={cn(
-                              "min-h-[52px] text-xs font-bold uppercase tracking-[0.16em] flex items-center justify-center transition-colors border",
+                              "lx-quiet ls-keep-dark ls-keep-white min-h-[52px] text-xs font-bold uppercase tracking-[0.16em] flex items-center justify-center transition-colors border",
                               !canPurchase
                                  ? "bg-white/5 text-white/30 border-white/10 cursor-not-allowed"
-                                 : "bg-white text-[#1C1C1C] hover:bg-white/90 border-white"
+                                 : "hover:opacity-70"
                            )}
                         >
                            Buy Now
                         </button>
                      </div>
+
+                     <p className="text-[13px] text-white/75">
+                        Unsure of the fit?{' '}
+                        <a href={advisorLink(`Hello Latest Smart, I would like advice on the ${product.name}.`)} target="_blank" rel="noopener noreferrer" className="lx-inline">
+                           Ask your personal advisor
+                        </a>
+                     </p>
 
                      {globalSettings?.timerEnabled && (
                         <CountdownTimer
@@ -567,33 +530,32 @@ export function ProductDetail() {
                   </div>
                   )}
 
-                  <div className="bg-[#161616] border border-white/15 p-5 space-y-4">
-                     <h2 className="text-xs font-bold uppercase tracking-wider text-white">Details & Craft</h2>
-                     <p className="text-sm text-white/75 leading-relaxed whitespace-pre-wrap">
-                        {product.description}
-                     </p>
-                     {product.material && (
-                        <p className="text-xs text-white/60 pt-2 border-t border-white/10">
-                           <span className="font-bold text-white">Material:</span> {product.material}
-                        </p>
-                     )}
-                     <div className="pt-3 border-t border-white/10 grid grid-cols-2 gap-3 text-xs text-white/65">
-                        <div className="flex items-center gap-2">
-                           <Truck size={15} className="text-[#D71920] shrink-0" />
-                           <span>1-3 day delivery</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                           <ShieldCheck size={15} className="text-[#D71920] shrink-0" />
-                           <span>7-day size exchange</span>
-                        </div>
-                     </div>
-                  </div>
+                  <p className="pt-6 border-t border-white/15 text-[13px] leading-relaxed text-white/75">
+                     Delivered in one to three business days. Need another size? Exchange it within seven days.
+                  </p>
                </div>
             </div>
+            </div>
+
+            <section className="lx-cloth" aria-labelledby="lx-cloth-title">
+               <div
+                  className="lx-lit lx-macro"
+                  role="img"
+                  aria-label={`Close view of the fabric of ${product.name}`}
+               >
+                  <span style={{ backgroundImage: `url("${productImages[0]}")` }} />
+               </div>
+               <div className="lx-cloth-copy">
+                  <h2 id="lx-cloth-title" className="lx-serif">Look closer</h2>
+                  <p className="whitespace-pre-wrap">{product.description}</p>
+                  {product.material && <p className="lx-cloth-material"><span>Material</span>{product.material}</p>}
+               </div>
+            </section>
          </div>
 
+         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-20 space-y-20">
          {/* Reviews */}
-         <section className="ls-glass-section rounded-none p-5 sm:p-8 lg:p-10">
+         <section className="py-10 border-t border-white/15">
             <Reviews
                productId={product._id}
                reviews={product.reviews || []}
@@ -618,11 +580,11 @@ export function ProductDetail() {
 
          {/* Related Showroom Pieces */}
          {recommendedProducts.length > 0 && (
-            <section className="ls-glass-section rounded-none overflow-hidden">
-               <div className="px-4 sm:px-6 py-3.5 border-b border-white/12">
-                  <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">Complete the Look</h2>
+            <section className="pt-10 border-t border-white/15">
+               <div className="pb-8">
+                  <h2 className="lx-serif text-4xl sm:text-5xl text-white">Worn well with</h2>
                </div>
-               <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 [&>*]:border-r [&>*]:border-b [&>*]:border-white/12 max-lg:[&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(4n)]:border-r-0">
+               <div className="lx-grid">
                   {recommendedProducts.map((p) => (
                      <ProductCard key={p._id} product={p} />
                   ))}
