@@ -59,8 +59,9 @@
     <link rel="dns-prefetch" href="https://latest-smart.onrender.com" />
     <link rel="dns-prefetch" href="https://connect.facebook.net" />
 
-    <!-- Hero garments: all five are above the fold, fetch them first -->
-    <link rel="preload" as="image" href="/images/hero/cloth-poster.webp" type="image/webp" fetchpriority="high" />
+    <!-- First frame of the hero film -->
+    <link rel="preload" as="image" href="/images/hero/campaign-poster.webp" type="image/webp" media="(min-aspect-ratio: 4/5)" fetchpriority="high" />
+    <link rel="preload" as="image" href="/images/hero/campaign-tall-poster.webp" type="image/webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high" />
 
     <!-- Fonts are self-hosted and bundled (no Google Fonts round-trips) -->
 

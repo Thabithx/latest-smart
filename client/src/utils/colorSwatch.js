@@ -1,4 +1,9 @@
 const COLOR_MAP = {
+  // More specific shades first: "Midnight Blue" must not match "blue"
+  midnight: '#1A2238',
+  sage: '#A3A58D',
+  oakwood: '#C4B294',
+  biege: '#C7B8A1',
   black: '#111111',
   noir: '#111111',
   obsidian: '#121215',

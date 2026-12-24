@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import Meta from '../components/ui/Meta';
-import { Plus, Minus, X, ArrowLeft, Ruler, Check, ShoppingBag, ShieldCheck, Truck } from 'lucide-react';
+import { Plus, Minus, X, Ruler, Check, ShoppingBag } from 'lucide-react';
 import { ProductCard } from '../components/ui/ProductCard';
 import api from '../services/api';
 import { useCart } from '../context/CartContext';
@@ -17,8 +17,6 @@ import { SizeChartDiagram } from '../components/ui/SizeChartDiagram';
 import { getSizeChartDiagramType } from '../utils/sizeChartHelper';
 import { productOffer, validGtin } from '../utils/productSchema';
 import { RefundBanner } from '../components/ui/RefundBanner';
-import { productStage } from '../utils/productStage';
-import { StagePhoto } from '../components/ui/StagePhoto';
 import { advisorLink } from '../utils/clientService';
 import { hasPrivateOffer, sizeRarityLabel } from '../utils/privateOffer';
 
@@ -63,23 +61,37 @@ export function ProductDetail() {
    const sizeDialogRef = useRef(null);
    const [recommendedProducts, setRecommendedProducts] = useState([]);
 
-   const handleScroll = () => {
-      if (scrollContainerRef.current) {
-         const { scrollLeft, offsetWidth } = scrollContainerRef.current;
-         if (offsetWidth > 0) {
-            setActiveImageIndex(Math.round(scrollLeft / offsetWidth));
-         }
+   // Phones swipe sideways through the photos; larger screens scroll down through them
+   const handleSwipe = () => {
+      const strip = scrollContainerRef.current;
+      if (strip && strip.scrollWidth > strip.clientWidth + 1) {
+         setActiveImageIndex(Math.round(strip.scrollLeft / strip.clientWidth));
       }
    };
 
    const scrollToImage = (idx) => {
-      setActiveImageIndex(idx);
-      const container = scrollContainerRef.current;
-      if (!container) return;
-      if (window.innerWidth < 1024) {
-         container.scrollTo({ left: idx * container.offsetWidth, behavior: 'smooth' });
+      const strip = scrollContainerRef.current;
+      if (!strip) return;
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      if (strip.scrollWidth > strip.clientWidth + 1) {
+         strip.scrollTo({ left: idx * strip.clientWidth, behavior });
+      } else {
+         strip.children[idx]?.scrollIntoView({ behavior, block: 'start' });
       }
    };
+
+   useEffect(() => {
+      const strip = scrollContainerRef.current;
+      if (!strip || typeof IntersectionObserver === 'undefined') return undefined;
+      // The photo crossing the middle of the screen is the current one
+      const observer = new IntersectionObserver((entries) => {
+         if (strip.scrollWidth > strip.clientWidth + 1) return;
+         const current = entries.find((entry) => entry.isIntersecting);
+         if (current) setActiveImageIndex([...strip.children].indexOf(current.target));
+      }, { rootMargin: '-50% 0px -50% 0px' });
+      [...strip.children].forEach((photo) => observer.observe(photo));
+      return () => observer.disconnect();
+   }, [product?._id, loading]);
 
    useEffect(() => {
       const dialog = sizeDialogRef.current;
@@ -164,12 +176,16 @@ export function ProductDetail() {
 
    if (loading) {
       return (
-         <div className="min-h-screen bg-[#1C1C1C] text-white max-w-7xl mx-auto px-4 sm:px-8 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-7 aspect-[3/4] bg-[#161616] border border-white/10 animate-pulse" />
-            <div className="lg:col-span-5 space-y-4">
-               <div className="h-8 w-3/4 bg-[#161616] animate-pulse" />
-               <div className="h-6 w-1/3 bg-[#161616] animate-pulse" />
-               <div className="h-32 w-full bg-[#161616] animate-pulse" />
+         <div className="lx-page" aria-busy="true">
+            <div className="lx-piece">
+               <div className="lx-piece-photo animate-pulse" />
+               <div className="lx-piece-panel">
+                  <div className="lx-piece-info">
+                     <div className="lx-blank h-7 w-3/4 animate-pulse" />
+                     <div className="lx-blank h-4 w-1/3 animate-pulse" />
+                     <div className="lx-blank h-28 w-full animate-pulse" />
+                  </div>
+               </div>
             </div>
          </div>
       );
@@ -266,147 +282,91 @@ export function ProductDetail() {
          />
 
          {!inStoreOnly && <RefundBanner />}
-         <div style={productStage(product)}>
-            <div className="lx-showcase">
-            {/* LEFT: GALLERY */}
-            <div className="min-w-0">
-               <div className="lx-lit relative overflow-hidden lg:hidden">
-                  <div
-                     ref={scrollContainerRef}
-                     onScroll={handleScroll}
-                     className="flex lg:hidden overflow-x-auto snap-x snap-mandatory no-scrollbar"
-                  >
-                     {productImages.map((img, index) => (
-                        <div key={index} className="lx-lit lx-photo w-full min-w-full snap-center aspect-[4/5] shrink-0">
-                           <img
-                              src={img}
-                              alt={`${product.name} view ${index + 1}`}
-                              loading={index === 0 ? 'eager' : 'lazy'}
-                              fetchPriority={index === 0 ? 'high' : 'low'}
-                              decoding="async"
-                              sizes="(max-width: 1024px) 100vw, 58vw"
-                              onError={(e) => handleImageError(e, fallbackImg)}
-                              className="block"
-                           />
-                        </div>
-                     ))}
-                  </div>
-
-                  {productImages.length > 1 && (
-                     <div data-on-photo="true" className="lg:hidden ls-keep-dark ls-keep-white absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 px-3 py-1.5 bg-[#141414]/80 border border-white/15 backdrop-blur-sm">
-                        <div className="flex items-center gap-1.5">
-                           {productImages.map((_, dotIdx) => (
-                              <button
-                                 key={dotIdx}
-                                 type="button"
-                                 aria-label={`Show image ${dotIdx + 1}`}
-                                 onClick={() => scrollToImage(dotIdx)}
-                                 className={cn(
-                                    "h-1.5 rounded-full transition-all",
-                                    activeImageIndex === dotIdx ? "w-5 bg-[#E53935]" : "w-1.5 bg-white/45"
-                                 )}
-                              />
-                           ))}
-                        </div>
-                        <span className="text-[10px] font-semibold text-white/85 tabular-nums pl-1 border-l border-white/15">
-                           {activeImageIndex + 1}/{productImages.length}
-                        </span>
-                     </div>
-                  )}
-
-               </div>
-
-               <div className="hidden lg:block">
-                  {productImages.map((img, idx) => (
-                     <div key={`${idx}-${img}`} id={`product-photo-${idx}`}>
-                        <StagePhoto src={img} alt={`${product.name}, view ${idx + 1}`} fallback={fallbackImg} eager={idx === 0} className="lx-photo-tall" />
+         <div className="lx-piece">
+            {/* LEFT: PHOTOS */}
+            <div className="lx-piece-gallery">
+               <div ref={scrollContainerRef} onScroll={handleSwipe} className="lx-piece-photos no-scrollbar">
+                  {productImages.map((img, index) => (
+                     <div key={`${index}-${img}`} className="lx-piece-photo">
+                        <img
+                           src={img}
+                           alt={`${product.name}, view ${index + 1}`}
+                           loading={index === 0 ? 'eager' : 'lazy'}
+                           fetchPriority={index === 0 ? 'high' : 'low'}
+                           decoding="async"
+                           onError={(e) => handleImageError(e, fallbackImg)}
+                        />
                      </div>
                   ))}
                </div>
+
+               {productImages.length > 1 && (
+                  <div className="lx-marks">
+                     <nav aria-label="Product photos" style={{ '--marks': `${productImages.length * 26}px` }}>
+                        {productImages.map((img, index) => (
+                           <button
+                              key={`${index}-${img}`}
+                              type="button"
+                              aria-label={`Photo ${index + 1} of ${productImages.length}`}
+                              aria-current={activeImageIndex === index ? 'true' : undefined}
+                              onClick={() => scrollToImage(index)}
+                           >
+                              <span />
+                           </button>
+                        ))}
+                     </nav>
+                  </div>
+               )}
             </div>
 
-            {/* RIGHT: PURCHASE WORKBENCH */}
-            <div className="lx-panel">
-               <div className="lg:sticky lg:top-28 space-y-7">
-                  <Link to="/products" className="inline-flex items-center gap-2 py-1 text-[13px] text-white/60 hover:text-white transition-colors">
-                     <ArrowLeft size={14} /> The collection
-                  </Link>
-                  <div className="space-y-3">
-                     <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs text-white/60">{product.sku ? `Ref. ${product.sku}` : 'Latest Smart'}</span>
-                        {(inStoreOnly || isOutOfStock) && (
-                           <span className="text-[11px] text-white/60">{inStoreOnly ? 'In shop only' : 'Sold out'}</span>
-                        )}
-                     </div>
-
-                     <h1 className="lx-serif text-[42px] sm:text-[58px] text-white leading-[0.98] tracking-[-0.015em]">
-                        {product.name}
-                     </h1>
-
+            {/* RIGHT: DETAILS */}
+            <div className="lx-piece-panel">
+               <div className="lx-piece-info">
+                  <div>
+                     <h1>{product.name}</h1>
+                     {(inStoreOnly || isOutOfStock) && (
+                        <p className="mt-1.5 text-[13px] text-white/65">{inStoreOnly ? 'In shop only' : 'Sold out'}</p>
+                     )}
                      {!inStoreOnly && (
-                     <div className="space-y-2.5 pt-1">
-                        <div className={hasSale ? 'pt-1' : ''}>
-                           {hasSale && <p className="lx-serif italic lx-accent text-xl leading-none mb-3">The Private Offer</p>}
-                           <div className="flex items-baseline gap-3 flex-wrap">
-                              <span className="text-2xl sm:text-[28px] font-semibold text-white tabular-nums">
-                                 LKR {effectivePrice.toLocaleString()}
-                              </span>
-                              {hasSale && (
-                                 <span className="text-sm text-white/55 line-through tabular-nums">
-                                    LKR {product.price.toLocaleString()}
-                                 </span>
-                              )}
-                           </div>
-                           {rarity && <p className="mt-2.5 text-[13px] text-white/75">{rarity}</p>}
-                        </div>
-                        <KokoWidget price={effectivePrice} />
-                     </div>
+                        <>
+                           <p className="lx-piece-price">
+                              <span>LKR {effectivePrice.toLocaleString()}</span>
+                              {hasSale && <s>LKR {product.price.toLocaleString()}</s>}
+                              {hasSale && <em className="lx-accent">The Private Offer</em>}
+                           </p>
+                           {rarity && <p className="mt-1.5 text-[13px] text-white/75">{rarity}</p>}
+                           <KokoWidget price={effectivePrice} className="mt-2" />
+                        </>
                      )}
                   </div>
 
-                  {product.colors?.length > 1 && (
-                     <div className="space-y-3 pt-5 border-t border-white/15">
-                        <div className="flex justify-between items-center text-xs">
-                           <span className="font-bold uppercase tracking-wider text-white">Color</span>
-                           <span className="font-medium text-white/65">{selectedColor}</span>
-                        </div>
-                        <div className="flex flex-wrap gap-2.5">
-                           {product.colors.map((color, colorIdx) => {
-                              const active = selectedColor === color;
-                              return (
-                                 <button
-                                    type="button"
-                                    key={color}
-                                    onClick={() => {
-                                       setSelectedColor(color);
-                                       const targetIdx = colorIdx * 3;
-                                       if (targetIdx < productImages.length) {
-                                          scrollToImage(targetIdx);
-                                       }
-                                    }}
-                                    aria-pressed={active}
-                                    className={cn(
-                                       "flex items-center gap-2.5 px-4 min-h-[48px] border text-xs font-semibold transition-all rounded-none",
-                                       active
-                                          ? "border-[#E53935] bg-[#161616] text-white ring-1 ring-[#E53935]"
-                                          : "border-white/15 bg-[#161616] text-white/75 hover:border-white/40"
-                                    )}
-                                 >
-                                    <span
-                                       className="w-4 h-4 rounded-none border border-black/25 shrink-0"
-                                       style={{ backgroundColor: getColorHex(color) }}
-                                    />
-                                    <span>{color}</span>
-                                 </button>
-                              );
-                           })}
+                  {product.colors?.length > 0 && (
+                     <div>
+                        <p className="lx-piece-label"><b>Color</b> <span className="capitalize">{selectedColor}</span></p>
+                        <div className="lx-swatches">
+                           {product.colors.map((color, colorIdx) => (
+                              <button
+                                 type="button"
+                                 key={color}
+                                 aria-label={color}
+                                 title={color}
+                                 aria-pressed={selectedColor === color}
+                                 onClick={() => {
+                                    setSelectedColor(color);
+                                    const targetIdx = colorIdx * 3;
+                                    if (product.colors.length > 1 && targetIdx < productImages.length) scrollToImage(targetIdx);
+                                 }}
+                              >
+                                 <span style={{ backgroundColor: getColorHex(color) }} />
+                              </button>
+                           ))}
                         </div>
                      </div>
                   )}
 
-                  <div className="space-y-3 pt-5 border-t border-white/15">
-                     <div className="flex justify-between items-center gap-3">
-                        <span className="text-[13px] text-white">Your size</span>
+                  <div>
+                     <div className="flex justify-between items-center gap-3 mb-2">
+                        <p className="lx-piece-label"><b>Size</b> <span>{selectedSize}</span></p>
                         <button
                            type="button"
                            onClick={() => setShowSizeGuide(true)}
@@ -420,10 +380,6 @@ export function ProductDetail() {
                         {(product.sizes?.length > 0 ? product.sizes : ['One Size']).map((size) => {
                            const variant = product.variants?.find((v) => v.size === size);
                            const sizeOOS = variant && variant.stock <= 0;
-                           const left = Number(variant?.stock);
-                           const note = sizeOOS
-                              ? 'Claimed'
-                              : sellsPastZero || !variant || left > 4 ? '' : left === 1 ? 'One piece' : `${left} pieces`;
                            return (
                               <button
                                  type="button"
@@ -437,8 +393,8 @@ export function ProductDetail() {
                                  }}
                                  className="lx-size ls-keep-dark ls-keep-white"
                               >
-                                 <span className="lx-serif">{size}</span>
-                                 {note && <span>{note}</span>}
+                                 {size}
+                                 {sizeOOS && <span className="visually-hidden">, sold out</span>}
                               </button>
                            );
                         })}
@@ -446,14 +402,14 @@ export function ProductDetail() {
                   </div>
 
                   {inStoreOnly ? (
-                     <div className="pt-5 border-t border-white/15">
+                     <div>
                         <InStoreOnlyPanel productName={product.name} size={selectedSize} color={selectedColor} />
                      </div>
                   ) : (
-                  <div className="space-y-4 pt-5 border-t border-white/15">
+                  <div className="space-y-4">
                      {maxSelectableQty > 1 && (
                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-white">Quantity</span>
+                        <span className="lx-piece-label"><b>Quantity</b></span>
                         <div className="inline-flex items-center border border-white/20 bg-[#161616]">
                            <button
                               type="button"
@@ -530,32 +486,29 @@ export function ProductDetail() {
                   </div>
                   )}
 
-                  <p className="pt-6 border-t border-white/15 text-[13px] leading-relaxed text-white/75">
-                     Delivered in one to three business days. Need another size? Exchange it within seven days.
-                  </p>
+                  <div className="lx-folds">
+                     <details>
+                        <summary>Product details</summary>
+                        <div>
+                           <p className="whitespace-pre-wrap">{product.description}</p>
+                           {product.material && !/material\s*:/i.test(product.description || '') && <p>Material: {product.material}</p>}
+                           {product.sku && <p>Ref. {product.sku}</p>}
+                        </div>
+                     </details>
+                     <details>
+                        <summary>Delivery and returns</summary>
+                        <div>
+                           <p>Delivered in one to three business days. Need another size? Exchange it within seven days.</p>
+                        </div>
+                     </details>
+                  </div>
                </div>
             </div>
-            </div>
-
-            <section className="lx-cloth" aria-labelledby="lx-cloth-title">
-               <div
-                  className="lx-lit lx-macro"
-                  role="img"
-                  aria-label={`Close view of the fabric of ${product.name}`}
-               >
-                  <span style={{ backgroundImage: `url("${productImages[0]}")` }} />
-               </div>
-               <div className="lx-cloth-copy">
-                  <h2 id="lx-cloth-title" className="lx-serif">Look closer</h2>
-                  <p className="whitespace-pre-wrap">{product.description}</p>
-                  {product.material && <p className="lx-cloth-material"><span>Material</span>{product.material}</p>}
-               </div>
-            </section>
          </div>
 
-         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-20 space-y-20">
+         <div className="pt-20 space-y-20">
          {/* Reviews */}
-         <section className="py-10 border-t border-white/15">
+         <section className="lx-edge py-10 border-t border-white/15">
             <Reviews
                productId={product._id}
                reviews={product.reviews || []}
@@ -581,7 +534,7 @@ export function ProductDetail() {
          {/* Related Showroom Pieces */}
          {recommendedProducts.length > 0 && (
             <section className="pt-10 border-t border-white/15">
-               <div className="pb-8">
+               <div className="lx-edge pb-8">
                   <h2 className="lx-serif text-4xl sm:text-5xl text-white">Worn well with</h2>
                </div>
                <div className="lx-grid">

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, LayoutGrid, ShoppingBag, MapPin } from 'lucide-react';
+import { Home, LayoutGrid, ShoppingBag } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { cn } from '../../utils/cn';
 
@@ -14,16 +14,15 @@ export function MobileBottomNav() {
       return null;
    }
 
-   const isHome = location.pathname === '/' && location.hash !== '#showroom';
+   const isHome = location.pathname === '/';
    const isCollection = location.pathname === '/products';
-   const isShowroom = location.hash === '#showroom';
 
    return (
       <nav
          aria-label="Mobile quick navigation"
          className="md:hidden fixed bottom-0 inset-x-0 z-[85] ls-wave-header border-t px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5"
       >
-         <div className="grid grid-cols-4 gap-1">
+         <div className="grid grid-cols-3 gap-1">
             <Link
                to="/"
                className={cn(
@@ -61,17 +60,6 @@ export function MobileBottomNav() {
                </span>
                <span className="mt-1">Bag</span>
             </button>
-
-            <Link
-               to="/#showroom"
-               className={cn(
-                  "flex flex-col items-center justify-center py-1.5 text-[11px] min-h-[48px]",
-                  isShowroom ? "text-white" : "text-white/50 hover:text-white"
-               )}
-            >
-               <MapPin size={19} strokeWidth={1.3} />
-               <span className="mt-1">Store</span>
-            </Link>
          </div>
       </nav>
    );

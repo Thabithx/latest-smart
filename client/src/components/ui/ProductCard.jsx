@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import { cn } from '../../utils/cn';
 import { getProductFallbackImage } from '../../utils/colorSwatch';
 import { toThumbnailImageSrc, handleImageError } from '../../utils/imageOptimizer';
-import { productStage } from '../../utils/productStage';
-import { hasPrivateOffer, rarityLabel } from '../../utils/privateOffer';
+import { hasPrivateOffer } from '../../utils/privateOffer';
 
 /** A piece shown the way a gallery would: one image, its name, its price. Sizes are chosen on its own page. */
 export function ProductCard({ product, priority = false }) {
@@ -18,11 +17,11 @@ export function ProductCard({ product, priority = false }) {
    const soldOut = !inStoreOnly && !product.continueSellingOutOfStock && variants.length > 0 && variants.every((v) => v.stock <= 0);
    const offer = hasPrivateOffer(product);
    const price = Number((offer ? product.salePrice : product.price) || 0).toLocaleString();
-   const note = inStoreOnly ? 'In our showroom only' : soldOut ? 'Sold out' : rarityLabel(product);
+   const note = inStoreOnly ? 'In our showroom only' : soldOut ? 'Sold out' : '';
 
    return (
       <Link to={`/products/${product._id}`} className="lx-card group">
-         <span className={cn('lx-card-frame lx-lit', soldOut && 'opacity-60')} style={productStage(product)}>
+         <span className={cn('lx-card-frame lx-lit', soldOut && 'opacity-60')}>
             <img
                src={toThumbnailImageSrc(primary)}
                alt={product.name}

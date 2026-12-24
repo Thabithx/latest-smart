@@ -18,7 +18,7 @@ export function PrivateClient() {
                <p>
                   {user
                      ? 'Your orders, your addresses and your advisor, always at hand.'
-                     : 'Become a private client. We remember your details, follow every order with you, and greet you by name.'}
+                     : 'Become a private client. We remember your details and follow every order with you.'}
                </p>
                <Link to={user ? '/profile' : '/register'} className="lx-link">{user ? 'View my account' : 'Claim your card'}</Link>
             </div>

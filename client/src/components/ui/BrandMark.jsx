@@ -2,9 +2,8 @@ import React from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { cn } from '../../utils/cn';
 
-// Sign-painter script wordmark, matching the storefront sign. Yellowtail is the web-safe
-// stand-in for SignPainter HouseScript so the logo looks the same on every device.
-const BRAND_FONT = "'Yellowtail', 'SignPainter-HouseScript', 'SignPainter', cursive";
+// Copperplate wordmark, as engraved on a visiting card.
+const BRAND_FONT = "'Pinyon Script', 'Snell Roundhand', cursive";
 
 export function BrandMark({ className = '', bare = false }) {
    const themeCtx = useTheme();
@@ -12,7 +11,7 @@ export function BrandMark({ className = '', bare = false }) {
 
    const letterColorClass =
       !bare && isWhiteMode
-         ? 'text-[#B91C1C]'
+         ? 'lx-brand'
          : 'ls-keep-white text-white';
 
    return (
@@ -27,10 +26,9 @@ export function BrandMark({ className = '', bare = false }) {
             style={{
                fontFamily: BRAND_FONT,
                fontWeight: 400,
-               fontSize: '1.35em',
-               letterSpacing: '0.01em',
-               lineHeight: 1,
-               paddingRight: '0.08em'
+               fontSize: '1.5em',
+                              lineHeight: 1,
+               paddingRight: '0.1em'
             }}
          >
             Latest&nbsp;Smart

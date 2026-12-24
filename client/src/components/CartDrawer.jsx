@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { X, Plus, Minus } from 'lucide-react';
 import { useCart, maxQtyFor } from '../context/CartContext';
 import StockNote from './ui/StockNote';
-import { productStage } from '../utils/productStage';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import { toThumbnailImageSrc, handleImageError } from '../utils/imageOptimizer';
 import api from '../services/api';
@@ -119,7 +118,7 @@ export function CartDrawer() {
                      const maxQty = maxQtyFor(item.product, item.size);
                      return (
                         <li key={`${item.product?._id}-${item.size}-${item.color}-${idx}`} className="lx-bag-item">
-                           <Link to={`/products/${item.product?._id}`} onClick={closeCart} className="lx-lit lx-bag-photo" style={productStage(item.product)}>
+                           <Link to={`/products/${item.product?._id}`} onClick={closeCart} className="lx-lit lx-bag-photo">
                               <img src={toThumbnailImageSrc(item.product?.images?.[0] || fallback)} alt="" onError={(e) => handleImageError(e, fallback)} />
                            </Link>
                            <div className="lx-bag-copy">
@@ -152,7 +151,7 @@ export function CartDrawer() {
                         const fallback = getProductFallbackImage(up);
                         return (
                            <Link key={up._id} to={`/products/${up._id}`} onClick={closeCart}>
-                              <span className="lx-lit lx-bag-photo" style={productStage(up)}>
+                              <span className="lx-lit lx-bag-photo">
                                  <img src={toThumbnailImageSrc(up.images?.[0] || fallback)} alt="" loading="lazy" decoding="async" onError={(e) => handleImageError(e, fallback)} />
                               </span>
                               <span>{up.name}</span>

@@ -53,7 +53,7 @@ export function displayCategoryName(val, fallback = '') {
    const raw = String(val || '').trim();
    if (!raw) return fallback;
    const key = canonicalCategoryKey(raw);
-   if (key === 't-shirt') return DISPLAY_LABELS['t-shirt'];
+   if (key === 't-shirt' || key === 'trouser') return DISPLAY_LABELS[key];
    // Bare slugs such as "jackets" or "denim" get their tidy plural label
    if (DISPLAY_LABELS[key] && raw === raw.toLowerCase()) return DISPLAY_LABELS[key];
    return raw
@@ -108,4 +108,14 @@ export const STORE_PRODUCT_TYPES = [
    'Caps',
    'Socks',
    'Perfumes'
+];
+
+/** Categories offered in the menu and on the homepage. Each one shows only while it has pieces in it. */
+export const NAV_CATEGORIES = [
+   { label: 'T-Shirts', slug: 't-shirts' },
+   { label: 'Shirts', slug: 'shirts' },
+   { label: 'Trousers', slug: 'trousers' },
+   { label: 'Denims', slug: 'denims' },
+   { label: 'Hoodies', slug: 'hoodies' },
+   { label: 'Jackets', slug: 'jackets' }
 ];

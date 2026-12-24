@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Meta, { HOME_TITLE, HOME_DESCRIPTION } from '../components/ui/Meta';
 import { ProductCard } from '../components/ui/ProductCard';
 import { CampaignHero } from '../components/home/CampaignHero';
-import { Cloths } from '../components/home/Cloths';
+import { Categories } from '../components/home/Categories';
 import { PrivateClient } from '../components/home/PrivateClient';
 import { ClientService } from '../components/home/ClientService';
 import api from '../services/api';
@@ -39,7 +39,7 @@ export function Home() {
       return () => window.removeEventListener('ls:api-updated', onSwrUpdate);
    }, []);
 
-   const showroomProducts = useMemo(() => [...allProducts].sort(compareFeatured).slice(0, 6), [allProducts]);
+   const showroomProducts = useMemo(() => [...allProducts].sort(compareFeatured).slice(0, 8), [allProducts]);
 
    const testimonials = useMemo(() => {
       const liveReviews = allProducts
@@ -65,7 +65,7 @@ export function Home() {
 
          <CampaignHero />
 
-         <Cloths products={allProducts} />
+         <Categories products={allProducts} />
 
          <section className="lx-collection" aria-labelledby="lx-collection-title">
             <h2 id="lx-collection-title" className="lx-serif">The collection</h2>
@@ -77,8 +77,8 @@ export function Home() {
             ) : (
                <div className="lx-gallery">
                   {loading
-                     ? [1, 2].map((i) => <div key={i} className="lx-card-frame" />)
-                     : showroomProducts.map((product, idx) => <ProductCard key={product._id} product={product} priority={idx < 3} />)}
+                     ? [1, 2, 3, 4].map((i) => <div key={i} className="lx-card-frame" />)
+                     : showroomProducts.map((product, idx) => <ProductCard key={product._id} product={product} priority={idx < 4} />)}
                </div>
             )}
             {allProducts.length > showroomProducts.length && (

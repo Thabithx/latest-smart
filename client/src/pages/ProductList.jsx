@@ -3,13 +3,27 @@ import { useSearchParams } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { ProductCard } from '../components/ui/ProductCard';
 import Meta from '../components/ui/Meta';
-import { SlidersHorizontal, Search, X, RefreshCw, ChevronDown } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import api from '../services/api';
 import { compareFeatured } from '../utils/productSort';
-import { getColorHex } from '../utils/colorSwatch';
 import { cn } from '../utils/cn';
 import * as metaPixel from '../utils/metaPixel';
 import { canonicalCategoryKey, displayCategoryName, productMatchesCategory } from '../utils/categories';
+
+const SORTS = [{ value: 'newest', label: 'Newest' }, { value: 'featured', label: 'Featured' }, { value: 'name-asc', label: 'Name, A to Z' }];
+const COLOURS = ['all', 'Black', 'White', 'Charcoal', 'Red', 'Brown', 'Blue', 'Green'].map((c) => ({ value: c.toLowerCase(), label: c === 'all' ? 'All' : c }));
+const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'];
+
+function FilterRow({ label, options, value, onChange }) {
+   return (
+      <div role="group" aria-label={label}>
+         <p>{label}</p>
+         {options.map((option) => (
+            <button key={option.value} type="button" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>{option.label}</button>
+         ))}
+      </div>
+   );
+}
 
 export function ProductList() {
    const [searchParams, setSearchParams] = useSearchParams();
@@ -25,31 +39,15 @@ export function ProductList() {
 
    const activeCategory = searchParams.get('category') || 'all';
    const searchQuery = searchParams.get('search') || '';
-   const [localSearch, setLocalSearch] = useState(searchQuery);
-
-   useEffect(() => {
-      setLocalSearch(searchQuery);
-   }, [searchQuery]);
-
    const setActiveCategory = (cat) => {
       const newParams = new URLSearchParams(searchParams);
       if (cat === 'all') {
          newParams.delete('category');
+         newParams.delete('search');
       } else {
          newParams.set('category', cat);
       }
       setSearchParams(newParams);
-   };
-
-   const handleSearchChange = (val) => {
-      setLocalSearch(val);
-      const newParams = new URLSearchParams(searchParams);
-      if (val.trim()) {
-         newParams.set('search', val);
-      } else {
-         newParams.delete('search');
-      }
-      setSearchParams(newParams, { replace: true });
    };
 
    const fetchData = async () => {
@@ -94,17 +92,17 @@ export function ProductList() {
          const trimmed = String(name || '').trim();
          if (!trimmed || trimmed.toLowerCase() === 'sale' || trimmed.toLowerCase() === 'apparel') return;
          const key = canonicalCategoryKey(trimmed);
-         const label = key === 't-shirt' ? 'T-Shirts' : formatLabel(trimmed);
+         const label = { 't-shirt': 'T-Shirts', trouser: 'Trousers' }[key] || formatLabel(trimmed);
          if (!seenKeys.has(key)) {
             seenKeys.set(key, {
                key,
                label,
-               value: key === 't-shirt' ? 't-shirts' : trimmed.toLowerCase(),
+               value: { 't-shirt': 't-shirts', trouser: 'trousers' }[key] || trimmed.toLowerCase(),
                count: products.filter((p) => productMatchesCategory(p, trimmed)).length
             });
          } else {
             const existing = seenKeys.get(key);
-            if (key !== 't-shirt' && /^[A-Z]/.test(trimmed) && !/^[A-Z]/.test(existing.label)) {
+            if (key !== 't-shirt' && key !== 'trouser' && /^[A-Z]/.test(trimmed) && !/^[A-Z]/.test(existing.label)) {
                existing.label = label;
             }
          }
@@ -120,11 +118,18 @@ export function ProductList() {
       return Array.from(seenKeys.values());
    }, [categories, products]);
 
+   // Only sizes the shop really carries
+   const sizeOptions = useMemo(() => {
+      const rank = (s) => (SIZE_ORDER.includes(s) ? SIZE_ORDER.indexOf(s) : 100 + (parseInt(s, 10) || 0));
+      const sizes = [...new Set(products.flatMap((p) => (p.sizes || []).map((s) => s.toUpperCase())))].sort((a, b) => rank(a) - rank(b));
+      return [{ value: 'all', label: 'All' }, ...sizes.map((s) => ({ value: s, label: s }))];
+   }, [products]);
+
    const filteredProducts = useMemo(() => {
       return products.filter((p) => {
          const matchesCategory = activeCategory === 'all' || productMatchesCategory(p, activeCategory);
 
-         const q = localSearch.trim().toLowerCase();
+         const q = searchQuery.trim().toLowerCase();
          let matchesSearch = q === '' || p.name.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q);
          if (!matchesSearch && q !== '') {
             matchesSearch = p.categories?.some((cat) => cat?.name?.toLowerCase().includes(q)) ||
@@ -161,7 +166,7 @@ export function ProductList() {
 
          return matchesCategory && matchesSearch && matchesColor && matchesSize;
       });
-   }, [products, activeCategory, localSearch, colorFilter, sizeFilter]);
+   }, [products, activeCategory, searchQuery, colorFilter, sizeFilter]);
 
    const sortedProducts = useMemo(() => {
       return [...filteredProducts].sort((a, b) => {
@@ -188,18 +193,17 @@ export function ProductList() {
    }, [activeCategory, loading, sortedProducts.length]);
 
    useEffect(() => {
-      const q = localSearch.trim();
+      const q = searchQuery.trim();
       if (q.length < 2) return;
       const timer = window.setTimeout(() => {
          metaPixel.search(q, sortedProducts.length);
       }, 600);
       return () => clearTimeout(timer);
-   }, [localSearch, sortedProducts.length]);
+   }, [searchQuery, sortedProducts.length]);
 
    const resetFilters = () => {
       setColorFilter('all');
       setSizeFilter('all');
-      handleSearchChange('');
       setActiveCategory('all');
    };
 
@@ -210,204 +214,51 @@ export function ProductList() {
             description="Browse the Latest Smart showroom collection."
          />
 
-         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-10 pt-4 space-y-5">
-            {/* Header, Search & Category Filter Glass Card */}
-            <div className="pt-10 sm:pt-16 pb-2 space-y-8">
-               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                  <div className="flex items-baseline gap-3">
-                     <h1 className="lx-serif text-[40px] sm:text-6xl leading-none text-white">
-                        {activeCategory === 'all' ? 'The collection' : displayCategoryName(activeCategory)}
-                     </h1>
-                     <span className="text-xs text-white/45">
-                        {loading ? 'Loading...' : `${sortedProducts.length} ${sortedProducts.length === 1 ? 'piece' : 'pieces'}`}
-                     </span>
-                  </div>
+         <div className="lx-shop-top">
+            <h1>{searchQuery ? `Results for “${searchQuery}”` : activeCategory === 'all' ? 'All pieces' : displayCategoryName(activeCategory)}</h1>
 
-                  <div className="relative w-full md:w-72">
-                     <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
-                     <input
-                        type="search"
-                        aria-label="Filter collection by keyword"
-                        placeholder="Search styles..."
-                        value={localSearch}
-                        onChange={(e) => handleSearchChange(e.target.value)}
-                        className="w-full h-10 md:h-9 bg-[#181818] border border-white/12 pl-9 pr-8 text-base md:text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-white/40 transition-colors"
-                     />
-                     {localSearch && (
-                        <button
-                           type="button"
-                           aria-label="Clear search"
-                           onClick={() => handleSearchChange('')}
-                           className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-white/45 hover:text-white"
-                        >
-                           <X size={14} />
-                        </button>
-                     )}
-                  </div>
-               </div>
-
-               {/* Category Filter Buttons */}
-               <div role="group" aria-label="Filter collection by category" className="flex flex-wrap items-center gap-x-7 gap-y-2">
-                  <button
-                     type="button"
-                     onClick={() => setActiveCategory('all')}
-                     aria-pressed={activeCategory === 'all'}
-                     className={cn(
-                        'lx-tab transition-colors inline-flex items-center gap-1.5',
-                        activeCategory === 'all'
-                           ? 'lx-tab-on'
-                           : ''
-                     )}
-                  >
-                     <span>All</span>
-                  </button>
-                  {categoryFilterButtons.filter((cat) => products.some((p) => productMatchesCategory(p, cat.value))).map((cat) => {
-                     const isActive = canonicalCategoryKey(activeCategory) === cat.key && activeCategory !== 'all';
-                     return (
-                        <button
-                           type="button"
-                           key={cat.key}
-                           onClick={() => setActiveCategory(cat.value)}
-                           aria-pressed={isActive}
-                           className={cn(
-                              'lx-tab transition-colors inline-flex items-center gap-1.5',
-                              isActive
-                                 ? 'lx-tab-on'
-                                 : ''
-                           )}
-                        >
-                           <span>{cat.label}</span>
-                        </button>
-                     );
-                  })}
-               </div>
+            <div role="group" aria-label="Filter collection by category" className="lx-shop-tabs">
+               {[{ key: 'all', value: 'all', label: 'View all' }, ...categoryFilterButtons.filter((cat) => products.some((p) => productMatchesCategory(p, cat.value)))].map((cat) => {
+                  const isActive = canonicalCategoryKey(activeCategory) === cat.key;
+                  return (
+                     <button
+                        type="button"
+                        key={cat.key}
+                        onClick={() => setActiveCategory(cat.value)}
+                        aria-pressed={isActive}
+                        className={cn('lx-tab', isActive && 'lx-tab-on')}
+                     >
+                        {cat.label}
+                     </button>
+                  );
+               })}
             </div>
 
-            {/* Inline Filter & Sort Glass Toolbar */}
-            <div className="overflow-hidden">
-            <div className="w-full h-11 flex items-center justify-between gap-4">
-               <button
-                  type="button"
-                  onClick={() => setIsFilterOpen(!isFilterOpen)}
-                  aria-expanded={isFilterOpen}
-                  className={cn(
-                     "inline-flex items-center gap-2 px-3 h-7 border text-[11px] font-medium tracking-wide transition-colors",
-                     isFilterOpen || activeFiltersCount > 0
-                        ? "bg-white text-[#1C1C1C] border-white"
-                        : "bg-[#181818] text-white border-white/12 hover:border-white/30"
-                  )}
-               >
-                  <SlidersHorizontal size={12} />
-                  <span>Filters</span>
-                  {activeFiltersCount > 0 && (
-                     <span className="w-4 h-4 bg-[#D71920] text-white text-[10px] font-bold flex items-center justify-center">
-                        {activeFiltersCount}
-                     </span>
-                  )}
+            <p className="lx-shop-count">
+               <span aria-live="polite">{loading ? 'Loading' : `${sortedProducts.length} ${sortedProducts.length === 1 ? 'product' : 'products'}`}</span>
+               <button type="button" onClick={() => setIsFilterOpen(!isFilterOpen)} aria-expanded={isFilterOpen} aria-controls="lx-shop-filters">
+                  Filter &amp; Sort{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
                </button>
-
-               <div className="relative">
-                  <label htmlFor="catalog-sort" className="visually-hidden">Sort products</label>
-                  <select
-                     id="catalog-sort"
-                     value={sortBy}
-                     onChange={(e) => setSortBy(e.target.value)}
-                     className="h-7 bg-[#181818] border border-white/12 hover:border-white/25 pl-2.5 pr-7 text-[11px] font-medium text-white appearance-none cursor-pointer focus:outline-none focus:border-white/40 transition-colors"
-                  >
-                     <option value="newest">Newest</option>
-                     <option value="featured">Featured</option>
-                     <option value="name-asc">Name: A to Z</option>
-                  </select>
-                  <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none" />
-               </div>
-            </div>
-
-            <AnimatePresence initial={false}>
-               {isFilterOpen && (
-                  <Motion.div
-                     initial={{ opacity: 0, height: 0 }}
-                     animate={{ opacity: 1, height: 'auto' }}
-                     exit={{ opacity: 0, height: 0 }}
-                     transition={{ duration: 0.22, ease: 'easeOut' }}
-                     className="border-t border-white/12 bg-[#181818] overflow-hidden"
-                  >
-                     <div className="w-full px-3 sm:px-5 py-4 grid grid-cols-1 sm:grid-cols-3 gap-5">
-                        <div className="space-y-2.5">
-                           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Color</p>
-                           <div className="flex flex-wrap gap-2">
-                              {['all', 'black', 'white', 'charcoal', 'red', 'brown', 'green'].map((c) => (
-                                 <button
-                                    type="button"
-                                    key={c}
-                                    onClick={() => setColorFilter(c)}
-                                    className={cn(
-                                       "px-3.5 min-h-[40px] text-xs font-medium capitalize border transition-colors inline-flex items-center gap-2 rounded-none",
-                                       colorFilter === c
-                                          ? "bg-white text-[#1C1C1C] border-white"
-                                          : "bg-[#1C1C1C] text-white/75 border-white/10 hover:border-white/30"
-                                    )}
-                                 >
-                                    {c !== 'all' && (
-                                       <span
-                                          className="w-3.5 h-3.5 rounded-none border border-black/25 shrink-0"
-                                          style={{ backgroundColor: getColorHex(c) }}
-                                       />
-                                    )}
-                                    <span>{c}</span>
-                                 </button>
-                              ))}
-                           </div>
-                        </div>
-
-                        <div className="space-y-2.5">
-                           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Size</p>
-                           <div className="flex flex-wrap gap-2">
-                              {['all', 'S', 'M', 'L', 'XL', '30', '32', '34'].map((s) => (
-                                 <button
-                                    type="button"
-                                    key={s}
-                                    onClick={() => setSizeFilter(s)}
-                                    className={cn(
-                                       "px-3.5 min-h-[40px] text-xs font-medium uppercase border transition-colors rounded-sm",
-                                       sizeFilter === s
-                                          ? "bg-white text-[#1C1C1C] border-white"
-                                          : "bg-[#1C1C1C] text-white/75 border-white/10 hover:border-white/30"
-                                    )}
-                                 >
-                                    {s}
-                                 </button>
-                              ))}
-                           </div>
-                        </div>
-
-                        <div className="flex items-end justify-start sm:justify-end gap-2">
-                           <button
-                              type="button"
-                              onClick={resetFilters}
-                              className="px-3.5 py-1.5 border border-white/15 text-xs font-medium text-white/70 hover:text-white hover:border-white/35"
-                           >
-                              Reset
-                           </button>
-                           <button
-                              type="button"
-                              onClick={() => setIsFilterOpen(false)}
-                              className="px-3.5 py-1.5 bg-white text-[#1C1C1C] text-xs font-semibold"
-                           >
-                              Apply
-                           </button>
-                        </div>
-                     </div>
-                  </Motion.div>
-               )}
-            </AnimatePresence>
+            </p>
          </div>
 
-         {/* Glass Product Grid */}
-         <div className="w-full pt-6">
+         {isFilterOpen && (
+            <div id="lx-shop-filters" className="lx-shop-filters">
+               <FilterRow label="Sort by" options={SORTS} value={sortBy} onChange={setSortBy} />
+               <FilterRow label="Colour" options={COLOURS} value={colorFilter} onChange={setColorFilter} />
+               <FilterRow label="Size" options={sizeOptions} value={sizeFilter} onChange={setSizeFilter} />
+               <div className="lx-shop-filter-end">
+                  <button type="button" onClick={resetFilters}>Clear all</button>
+                  <button type="button" onClick={() => setIsFilterOpen(false)}>Show {sortedProducts.length}</button>
+               </div>
+            </div>
+         )}
+
+         <div>
             {loading ? (
                <div className="lx-grid">
                   {Array(8).fill(0).map((_, i) => (
-                     <div key={i} className="aspect-[4/5] bg-[#181818] animate-pulse" />
+                     <div key={i} className="lx-card-frame" />
                   ))}
                </div>
             ) : error ? (
@@ -448,7 +299,6 @@ export function ProductList() {
                   </button>
                </div>
             )}
-         </div>
          </div>
       </div>
    );

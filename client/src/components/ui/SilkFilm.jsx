@@ -1,14 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+const TALL = '(max-aspect-ratio: 4/5)';
+
 /**
- * A slow film of cloth behind a section: silk by default, or the shop's own fabrics. The still shows first;
+ * A silent film behind a section. `tall` means it also has an upright cut for phones. The still shows first;
  * the film loads once the page has settled and the section is near, and is skipped for visitors who prefer
  * less motion or are saving data.
  *
  * The file is fetched whole and played from memory because Safari refuses to stream a video from a host
  * that does not answer byte-range requests, and ours does not.
  */
-export function SilkFilm({ film = 'silk', className = '' }) {
+export function SilkFilm({ film = 'silk', tall = false, className = '' }) {
    const boxRef = useRef(null);
    const videoRef = useRef(null);
    const [src, setSrc] = useState('');
@@ -22,7 +24,8 @@ export function SilkFilm({ film = 'silk', className = '' }) {
       const near = new IntersectionObserver(([entry]) => {
          if (!entry.isIntersecting) return;
          near.disconnect();
-         fetch(`/videos/${film}.mp4`, { signal: abort.signal })
+         const cut = tall && window.matchMedia(TALL).matches ? `${film}-tall` : film;
+         fetch(`/videos/${cut}.mp4`, { signal: abort.signal })
             .then((res) => (res.ok ? res.blob() : Promise.reject(new Error('film unavailable'))))
             .then((blob) => {
                if (abort.signal.aborted) return;
@@ -41,7 +44,7 @@ export function SilkFilm({ film = 'silk', className = '' }) {
          window.removeEventListener('load', start);
          if (objectUrl) URL.revokeObjectURL(objectUrl);
       };
-   }, [film]);
+   }, [film, tall]);
 
    // Only play while it can be seen
    useEffect(() => {
@@ -56,7 +59,11 @@ export function SilkFilm({ film = 'silk', className = '' }) {
    }, [src]);
 
    return (
-      <div ref={boxRef} className={`lx-silk ${className}`} style={{ backgroundImage: `url(/images/hero/${film}-poster.webp)` }} aria-hidden="true">
+      <div ref={boxRef} className={`lx-silk ${className}`} aria-hidden="true">
+         <picture>
+            {tall && <source media={TALL} srcSet={`/images/hero/${film}-tall-poster.webp`} />}
+            <img src={`/images/hero/${film}-poster.webp`} alt="" decoding="async" />
+         </picture>
          {src && (
             <video ref={videoRef} src={src} muted loop playsInline preload="auto" tabIndex={-1} onPlaying={() => setPlaying(true)} className={playing ? 'is-playing' : ''} />
          )}

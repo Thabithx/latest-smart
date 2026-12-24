@@ -5,7 +5,6 @@ import StockNote from '../components/ui/StockNote';
 import Meta from '../components/ui/Meta';
 import { KokoWidget } from '../components/ui/KokoWidget';
 import { getProductFallbackImage } from '../utils/colorSwatch';
-import { productStage } from '../utils/productStage';
 import * as metaPixel from '../utils/metaPixel';
 import { useShippingRules, computeShipping, SHIPPING_LABEL, SHIPPING_ETA } from '../utils/shipping';
 
@@ -73,7 +72,7 @@ export function Cart() {
                         >
                            <Link
                               to={`/products/${item.product?._id}`}
-                              className="lx-lit w-28 sm:w-40 aspect-[4/5] shrink-0" style={productStage(item.product)}
+                              className="lx-lit w-28 sm:w-40 aspect-[4/5] shrink-0"
                            >
                               <img
                                  src={imgSrc}
