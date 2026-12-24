@@ -1251,3 +1251,6 @@ html[data-theme] .ls-storefront .lx-size[aria-checked="true"] { background-color
 
 /* Pop-ups inside a page (size guide) are solid and column-width, not see-through */
 html[data-theme] #root .ls-storefront main dialog[class~="border"][class][class] { width: min(680px, calc(100vw - 24px)); max-width: none; background: var(--lx-paper) !important; color: var(--lx-ink); }
+
+/* The admin is always a light screen, whichever shop theme is on: keeps its form fields readable */
+.ls-admin-shell { color-scheme: light; }
