@@ -38,6 +38,7 @@ const lazyWithRetry = (factory) =>
 const Home = lazyWithRetry(() => import('./pages/Home').then(module => ({ default: module.Home })));
 const ProductList = lazyWithRetry(() => import('./pages/ProductList').then(module => ({ default: module.ProductList })));
 const ProductDetail = lazyWithRetry(() => import('./pages/ProductDetail').then(module => ({ default: module.ProductDetail })));
+const Saved = lazyWithRetry(() => import('./pages/Saved').then(module => ({ default: module.Saved })));
 const Cart = lazyWithRetry(() => import('./pages/Cart').then(module => ({ default: module.Cart })));
 const Checkout = lazyWithRetry(() => import('./pages/Checkout').then(module => ({ default: module.Checkout })));
 const Login = lazyWithRetry(() => import('./pages/Login').then(module => ({ default: module.Login })));
@@ -186,6 +187,7 @@ function App() {
               <Route path="/" element={<Home />} />
               <Route path="/products" element={<ProductList />} />
               <Route path="/products/:id" element={<ProductDetail />} />
+              <Route path="/saved" element={<Saved />} />
               <Route path="/cart" element={<Cart />} />
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/payment-success" element={<PaymentSuccess />} />

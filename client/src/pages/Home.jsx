@@ -102,12 +102,13 @@ export function Home() {
          )}
 
          <section className="lx-about">
-            <h2>Men&apos;s clothing in Anuradhapura, Sri Lanka</h2>
+            <h2 className="lx-serif">A gentleman’s wardrobe, from Anuradhapura</h2>
             <p>
-               Latest Smart is a Sri Lankan menswear store in Anuradhapura, with shirts, T-shirts, denims, trousers and jackets.
-               Visit our showroom at the New Bus Stand, or order online with delivery to Colombo,
+               Latest Smart is Sri Lankan menswear, chosen piece by piece: shirts, T-shirts, denims, trousers and jackets.
+               Be received at our showroom by the New Bus Stand, or have your selection brought to your door in Colombo,
                Kandy, Kurunegala, Jaffna, Galle and every town in Sri Lanka.
             </p>
+            <Link to="/products" className="lx-link">Enter the collection</Link>
          </section>
       </div>
    );

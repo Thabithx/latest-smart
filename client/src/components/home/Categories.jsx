@@ -14,7 +14,6 @@ export function Categories() {
       <section className="lx-categories" aria-labelledby="lx-categories-title">
          <div className="lx-categories-intro">
             <h2 id="lx-categories-title">Menswear</h2>
-            <p>Shirts, tees and trousers in linen, cotton and fine knit, chosen for the way you live here.</p>
          </div>
          <nav aria-label="Shop by category">
             {TILES.map(({ label, slug, photo }) => (

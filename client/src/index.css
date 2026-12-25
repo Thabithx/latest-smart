@@ -749,7 +749,7 @@ html[data-theme="crimson"] {
 }
 .lx-serif { font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; font-weight: 500; }
 .lx-accent { color: var(--lx-wine) !important; }
-.lx-inline, .lx-about a { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+.lx-inline { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 .ls-storefront.ls-wave-bg, .ls-storefront .ls-wave-header { background-image: none !important; background-color: var(--lx-paper) !important; }
 .ls-storefront .ls-wave-header :is(button, a) { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 .lx-page { min-height: 100vh; background-color: var(--lx-paper) !important; color: var(--lx-ink); }
@@ -1273,3 +1273,31 @@ html[data-theme] #root .ls-storefront main dialog[class~="border"][class][class]
 #root .lx-card-frame img.lx-set-back { inset: 0; margin: auto; width: 78%; height: auto; }
 .lx-piece-photo { display: grid; place-items: center; }
 .lx-piece-photo img.lx-set-back { width: 78%; height: auto; }
+
+/* ---------- Saving a piece, and names centred under the photo ---------- */
+.lx-card-cell { position: relative; }
+#root .lx-save { position: absolute; top: 6px; right: 6px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none !important; border: 0 !important; box-shadow: none !important; color: #141414 !important; }
+.lx-save svg { transition: transform 250ms ease; }
+@media (hover: hover) { .lx-save:hover svg { transform: scale(1.1); } }
+.lx-gallery .lx-card, .lx-grid .lx-card { text-align: center; }
+.lx-gallery .lx-card-text, .lx-grid .lx-card-text { padding: 20px var(--lx-edge) 36px; }
+#root .lx-card h3, .lx-gallery .lx-card h3, .lx-grid .lx-card h3 { font-size: 15px; font-weight: 400; text-wrap: balance; }
+.lx-card p { margin-top: 3px; font-size: 14px; color: var(--lx-ink); }
+.lx-saved-top { padding: 48px var(--lx-edge) 36px; text-align: center; }
+.lx-saved-top h1 { font-size: 20px; font-weight: 500; }
+.lx-saved-top p { margin-top: 6px; color: var(--lx-soft); font-size: 13px; }
+.lx-saved-empty { padding: 40px var(--lx-edge) 80px; text-align: center; font-size: 14px; }
+.lx-saved-empty > :last-child { margin-top: 18px; }
+@media (max-width: 767px) {
+  .lx-gallery .lx-card-text, .lx-grid .lx-card-text { padding: 14px var(--lx-edge) 28px; }
+  #root .lx-card h3, .lx-gallery .lx-card h3, .lx-grid .lx-card h3 { font-size: 14px; }
+  .lx-card p { font-size: 13px; }
+  #root .lx-card-cell .lx-save { top: 0; right: 0; }
+}
+
+/* ---------- The house, in its own words ---------- */
+.lx-page > .lx-about { display: grid; justify-items: center; max-width: none; margin: 0; padding: 140px var(--lx-edge); text-align: center; }
+#root .lx-about h2 { max-width: 20ch; margin: 0; font-weight: 500; letter-spacing: -0.015em; font-size: clamp(38px, 4.4vw, 64px); line-height: 1.08; text-wrap: balance; }
+.lx-about .lx-link { color: var(--lx-ink); }
+.lx-about p { max-width: 58ch; margin: 32px 0 36px; font-size: 15px; line-height: 1.9; text-wrap: pretty; }
+@media (max-width: 767px) { .lx-page > .lx-about { padding: 88px 24px; } .lx-about p { margin: 24px 0 28px; font-size: 14px; } }

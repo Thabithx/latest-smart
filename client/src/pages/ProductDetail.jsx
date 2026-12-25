@@ -16,6 +16,7 @@ import { toOptimizedImageSrc, handleImageError, setBackClass } from '../utils/im
 import { SizeChartDiagram } from '../components/ui/SizeChartDiagram';
 import { getSizeChartDiagramType } from '../utils/sizeChartHelper';
 import { productOffer, validGtin } from '../utils/productSchema';
+import { SaveButton } from '../components/ui/SaveButton';
 import { RefundBanner } from '../components/ui/RefundBanner';
 import { advisorLink } from '../utils/clientService';
 import { productMatchesCategory } from '../utils/categories';
@@ -264,7 +265,7 @@ export function ProductDetail() {
          <Meta
             title={product.name}
             description={product.description || `Buy ${product.name} at Latest Smart. Make it yours.`}
-            image={productImages[0] || '/og-logo.jpg'}
+            image={productImages[0] || '/og-logo.jpg?v=2'}
             type="product"
             jsonLd={{
                '@context': 'https://schema.org',
@@ -289,6 +290,7 @@ export function ProductDetail() {
          <div className="lx-piece">
             {/* LEFT: PHOTOS */}
             <div className="lx-piece-gallery">
+               <SaveButton product={product} />
                <div ref={scrollContainerRef} onScroll={handleSwipe} className="lx-piece-photos no-scrollbar">
                   {productImages.map((img, index) => (
                      <div key={`${index}-${img}`} className="lx-piece-photo">

@@ -16,7 +16,7 @@ const Meta = ({
    title,
    description,
    keywords,
-   image = '/og-logo.jpg',
+   image = '/og-logo.jpg?v=2',
    type = 'website',
    jsonLd = null,
    noindex = false

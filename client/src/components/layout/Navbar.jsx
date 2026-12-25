@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ShoppingBag, User, Search, X } from 'lucide-react';
+import { Bookmark, ShoppingBag, User, Search, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
@@ -10,6 +10,7 @@ import { PrivateOfferBar } from '../ui/PrivateOfferBar';
 import { getProductFallbackImage } from '../../utils/colorSwatch';
 import { toThumbnailImageSrc, handleImageError } from '../../utils/imageOptimizer';
 import { advisorLink } from '../../utils/clientService';
+import { useSavedPieces } from '../../utils/savedPieces';
 import api from '../../services/api';
 import { NAV_CATEGORIES, productMatchesCategory } from '../../utils/categories';
 
@@ -23,6 +24,7 @@ export function Navbar() {
 
    const { cart, openCart, lastAddedItem } = useCart();
    const { user } = useAuth();
+   const savedCount = useSavedPieces().length;
    const { isWhiteMode, toggleTheme } = useTheme();
    const navigate = useNavigate();
 
@@ -177,6 +179,10 @@ export function Navbar() {
                   <User size={18} strokeWidth={1.2} />
                   <span>{user ? 'Account' : 'Sign in'}</span>
                </Link>
+               <Link to="/saved" aria-label={`Saved pieces${savedCount > 0 ? `, ${savedCount}` : ''}`}>
+                  <Bookmark size={18} strokeWidth={1.2} fill={savedCount > 0 ? 'currentColor' : 'none'} />
+                  <span>Saved</span>
+               </Link>
                <button
                   type="button"
                   onClick={openCart}
@@ -260,6 +266,7 @@ export function Navbar() {
                   {shopLinks.map((item) => (
                      <Link key={item.label} to={item.to} onClick={closeDrawer}>{item.label}</Link>
                   ))}
+                  <Link to="/saved" onClick={closeDrawer}>Saved pieces</Link>
                   <Link to={user ? '/profile' : '/login'} onClick={closeDrawer}>{user ? 'My account' : 'Sign in'}</Link>
                </div>
 

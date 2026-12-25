@@ -4,9 +4,10 @@ import { cn } from '../../utils/cn';
 import { getProductFallbackImage } from '../../utils/colorSwatch';
 import { toThumbnailImageSrc, handleImageError, setBackClass } from '../../utils/imageOptimizer';
 import { productMatchesCategory } from '../../utils/categories';
+import { SaveButton } from './SaveButton';
 import { hasPrivateOffer } from '../../utils/privateOffer';
 
-/** A piece shown the way a gallery would: one image, its name, its price. Sizes are chosen on its own page. */
+/** A piece shown the way a gallery would: one image, then its name and price centred beneath. Sizes are chosen on its own page. */
 export function ProductCard({ product, priority = false }) {
    const fallbackImg = getProductFallbackImage(product);
    const images = Array.isArray(product.images) ? product.images : [];
@@ -23,28 +24,31 @@ export function ProductCard({ product, priority = false }) {
    const note = inStoreOnly ? 'In our showroom only' : soldOut ? 'Sold out' : '';
 
    return (
-      <Link to={`/products/${product._id}`} className="lx-card group">
-         <span className={cn('lx-card-frame lx-lit', soldOut && 'opacity-60')}>
-            <img
-               src={toThumbnailImageSrc(primary)}
-               alt={product.name}
-               loading={priority ? 'eager' : 'lazy'}
-               fetchPriority={priority ? 'high' : 'auto'}
-               decoding="async"
-               width="800"
-               height="1000"
-               onError={(e) => handleImageError(e, fallbackImg)}
-               className={cn(setBackClass(primary, isTrousers), secondary && 'lx-card-first')}
-            />
-            {secondary && (
-               <img src={toThumbnailImageSrc(secondary)} alt="" loading="lazy" decoding="async" width="800" height="1000" className={cn(setBackClass(secondary, isTrousers), 'lx-card-second')} />
-            )}
-         </span>
-         <span className="lx-card-text">
-            <h3 className="lx-serif">{product.name}</h3>
-            {note && <p className="lx-note">{note}</p>}
-            {!inStoreOnly && <p>{offer ? 'Private price ' : ''}LKR {price}</p>}
-         </span>
-      </Link>
+      <div className="lx-card-cell">
+         <Link to={`/products/${product._id}`} className="lx-card group">
+            <span className={cn('lx-card-frame lx-lit', soldOut && 'opacity-60')}>
+               <img
+                  src={toThumbnailImageSrc(primary)}
+                  alt={product.name}
+                  loading={priority ? 'eager' : 'lazy'}
+                  fetchPriority={priority ? 'high' : 'auto'}
+                  decoding="async"
+                  width="800"
+                  height="1000"
+                  onError={(e) => handleImageError(e, fallbackImg)}
+                  className={cn(setBackClass(primary, isTrousers), secondary && 'lx-card-first')}
+               />
+               {secondary && (
+                  <img src={toThumbnailImageSrc(secondary)} alt="" loading="lazy" decoding="async" width="800" height="1000" className={cn(setBackClass(secondary, isTrousers), 'lx-card-second')} />
+               )}
+            </span>
+            <span className="lx-card-text">
+               <h3 className="lx-serif">{product.name}</h3>
+               {note && <p className="lx-note">{note}</p>}
+               {!inStoreOnly && <p>LKR {price}</p>}
+            </span>
+         </Link>
+         <SaveButton product={product} />
+      </div>
    );
 }
