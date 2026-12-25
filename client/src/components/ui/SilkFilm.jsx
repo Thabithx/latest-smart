@@ -16,15 +16,19 @@ async function playsAv1(tall) {
 /**
  * A silent film behind a section. `tall` means it also has an upright cut for phones. The still shows first;
  * the film loads once the page has settled and the section is near, and is skipped for visitors who prefer
- * less motion or are saving data. `first` is for the film at the top of the page: it starts loading at once,
- * comes in a lighter AV1 version too, and has film grain over it.
+ * less motion or are saving data. `first` is for the film at the top of the page: it starts loading at once
+ * and comes in a lighter AV1 version too. `grain` lays fine film grain over it.
+ *
+ * `still` is for a film that begins and ends on a standstill: its last frame is held on top and melted into
+ * the restart, so neither the browser's pause nor the change of compression at the join can be seen.
  *
  * The file is fetched whole and played from memory because Safari refuses to stream a video from a host
  * that does not answer byte-range requests, and ours does not.
  */
-export function SilkFilm({ film = 'silk', tall = false, first = false, className = '' }) {
+export function SilkFilm({ film = 'silk-fine', tall = false, first = false, still = false, grain = false, className = '' }) {
    const boxRef = useRef(null);
    const videoRef = useRef(null);
+   const holdRef = useRef(null);
    const [src, setSrc] = useState('');
    const [playing, setPlaying] = useState(false);
 
@@ -65,6 +69,30 @@ export function SilkFilm({ film = 'silk', tall = false, first = false, className
       };
    }, [film, tall, first]);
 
+   // Cover the restart with the last frame
+   useEffect(() => {
+      const video = videoRef.current;
+      const hold = holdRef.current;
+      if (!still || !src || !video || !hold) return undefined;
+      const cover = () => {
+         if (hold.classList.contains('is-held') || !(video.duration - video.currentTime < 0.6)) return;
+         hold.width = video.videoWidth;
+         hold.height = video.videoHeight;
+         hold.getContext('2d').drawImage(video, 0, 0);
+         hold.classList.add('is-held');
+      };
+      const uncover = () => {
+         if (video.currentTime < video.duration / 2) hold.classList.remove('is-held');
+      };
+      const tick = () => { cover(); uncover(); };
+      video.addEventListener('timeupdate', tick);
+      video.addEventListener('seeked', uncover);
+      return () => {
+         video.removeEventListener('timeupdate', tick);
+         video.removeEventListener('seeked', uncover);
+      };
+   }, [src, still]);
+
    // Only play while it can be seen
    useEffect(() => {
       const video = videoRef.current;
@@ -86,7 +114,8 @@ export function SilkFilm({ film = 'silk', tall = false, first = false, className
          {src && (
             <video ref={videoRef} src={src} muted loop playsInline preload="auto" tabIndex={-1} onPlaying={() => setPlaying(true)} className={playing ? 'is-playing' : ''} />
          )}
-         {first && <span className="lx-grain" />}
+         {src && still && <canvas ref={holdRef} className="lx-silk-hold" />}
+         {grain && <span className="lx-grain" />}
       </div>
    );
 }

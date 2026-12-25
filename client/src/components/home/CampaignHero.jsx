@@ -6,7 +6,7 @@ import { SilkFilm } from '../ui/SilkFilm';
 export function CampaignHero() {
    return (
       <section className="lx-hero" aria-labelledby="lx-hero-title">
-         <SilkFilm film="campaign-50" tall first />
+         <SilkFilm film="campaign-glide" tall first still grain />
          <div className="lx-hero-copy">
             <h1 id="lx-hero-title" className="lx-serif">
                <span className="visually-hidden">Latest Smart Clothing. </span>

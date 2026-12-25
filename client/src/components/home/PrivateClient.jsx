@@ -10,7 +10,7 @@ export function PrivateClient() {
 
    return (
       <section className="lx-private" aria-labelledby="lx-private-title">
-         <SilkFilm />
+         <SilkFilm grain />
          <div className="lx-private-inner">
             <ClientCard name={user?.name} number={clientNumber(user)} />
             <div>

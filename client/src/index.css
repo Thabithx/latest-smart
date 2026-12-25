@@ -1021,6 +1021,8 @@ html[data-theme] .ls-storefront dialog.lx-search { background: var(--lx-paper) !
 /* ---------- Hero film ---------- */
 .lx-silk picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .lx-silk video { position: relative; }
+.lx-silk-hold { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 280ms linear; }
+.lx-silk-hold.is-held { opacity: 1; }
 .lx-hero, .lx-hero > .lx-silk { background-color: #2A231E; }
 .lx-hero::after { content: none !important; }
 .lx-hero > .lx-silk::after { background: linear-gradient(180deg, rgba(20, 13, 10, 0.62) 0, rgba(20, 13, 10, 0) 190px), linear-gradient(0deg, rgba(20, 13, 10, 0.78) 0%, rgba(20, 13, 10, 0.34) 32%, rgba(20, 13, 10, 0) 62%); }
@@ -1257,6 +1259,7 @@ html[data-theme] #root .ls-storefront main dialog[class~="border"][class][class]
 
 /* Film grain over the hero: one small tile nudged about, so it costs nothing to download or play */
 .lx-grain { position: absolute; inset: -100px; background: url('/images/hero/grain.png') 0 0 / 200px; opacity: 0.05; pointer-events: none; animation: lx-grain 700ms steps(1) infinite; will-change: transform; }
+.lx-private .lx-grain { opacity: 0.11; }
 @keyframes lx-grain {
   0% { transform: translate(0, 0); }
   17% { transform: translate(-61px, 38px); }
