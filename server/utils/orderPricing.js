@@ -78,7 +78,7 @@ async function priceOnlineOrder({ orderItems = [], discountCode = '', city = '' 
       }
       const qty = wanted.get(`${l.product}::${l.size || ''}`);
       if (available <= 0) throw priceError(`${product.name}${l.size ? ` (${l.size})` : ''} is sold out. Please remove it from your bag.`, 409);
-      if (qty > available) throw priceError(`Only ${available} left of ${product.name}${l.size ? ` (${l.size})` : ''}. Please lower the quantity in your bag.`, 409);
+      if (qty > available) throw priceError(`${product.name}${l.size ? ` (${l.size})` : ''} is not available in that quantity. Please lower the quantity in your bag.`, 409);
    }
 
    const itemsPrice = lines.reduce((s, l) => s + l.price * l.qty, 0);

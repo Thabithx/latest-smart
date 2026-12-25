@@ -1256,7 +1256,7 @@ html[data-theme] #root .ls-storefront main dialog[class~="border"][class][class]
 .ls-admin-shell { color-scheme: light; }
 
 /* Film grain over the hero: one small tile nudged about, so it costs nothing to download or play */
-.lx-grain { position: absolute; inset: -100px; background: url('/images/hero/grain.png') 0 0 / 200px; opacity: 0.12; pointer-events: none; animation: lx-grain 700ms steps(1) infinite; will-change: transform; }
+.lx-grain { position: absolute; inset: -100px; background: url('/images/hero/grain.png') 0 0 / 200px; opacity: 0.05; pointer-events: none; animation: lx-grain 700ms steps(1) infinite; will-change: transform; }
 @keyframes lx-grain {
   0% { transform: translate(0, 0); }
   17% { transform: translate(-61px, 38px); }

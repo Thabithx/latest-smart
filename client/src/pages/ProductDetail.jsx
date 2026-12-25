@@ -18,7 +18,7 @@ import { getSizeChartDiagramType } from '../utils/sizeChartHelper';
 import { productOffer, validGtin } from '../utils/productSchema';
 import { RefundBanner } from '../components/ui/RefundBanner';
 import { advisorLink } from '../utils/clientService';
-import { hasPrivateOffer, sizeRarityLabel } from '../utils/privateOffer';
+import { hasPrivateOffer } from '../utils/privateOffer';
 
 const DEFAULT_SIZE_CHART = {
    columns: ['Chest', 'Shoulder', 'Length'],
@@ -43,7 +43,7 @@ const DEFAULT_PANTS_CHART = {
 export function ProductDetail() {
    const { id } = useParams();
    const navigate = useNavigate();
-   const { addToCart } = useCart();
+   const { cart, addToCart } = useCart();
 
    const [product, setProduct] = useState(null);
    const [loading, setLoading] = useState(true);
@@ -210,9 +210,10 @@ export function ProductDetail() {
       : variantStock > 0;
 
    const sellsPastZero = Boolean(product.continueSellingOutOfStock);
-   const rarity = sellsPastZero ? '' : sizeRarityLabel(variantStock, activeVariant ? selectedSize : '');
    const isOutOfStock = !sellsPastZero && (!hasAvailableSize || variantStock <= 0);
-   const maxSelectableQty = sellsPastZero ? 99 : Math.max(1, Number(variantStock) || 1);
+   // What is on the shelf, less what the shopper already has in the bag
+   const inBag = cart.filter((i) => i.product?._id === product._id && (i.size || '') === (selectedSize || '')).reduce((sum, i) => sum + i.quantity, 0);
+   const maxSelectableQty = sellsPastZero ? 99 : Math.max(1, (Number(variantStock) || 1) - inBag);
    const hasSale = hasPrivateOffer(product);
    const effectivePrice = hasSale ? product.salePrice : product.price;
    const fallbackImg = getProductFallbackImage(product);
@@ -232,6 +233,7 @@ export function ProductDetail() {
             return;
          }
          setCartNotice('');
+         setQuantity(1);
          setAdded(true);
          setTimeout(() => setAdded(false), 2400);
       } finally {
@@ -334,7 +336,6 @@ export function ProductDetail() {
                               {hasSale && <s>LKR {product.price.toLocaleString()}</s>}
                               {hasSale && <em className="lx-accent">The Private Offer</em>}
                            </p>
-                           {rarity && <p className="mt-1.5 text-[13px] text-white/75">{rarity}</p>}
                            <KokoWidget price={effectivePrice} className="mt-2" />
                         </>
                      )}
@@ -407,7 +408,7 @@ export function ProductDetail() {
                      </div>
                   ) : (
                   <div className="space-y-4">
-                     {maxSelectableQty > 1 && (
+                     {!isOutOfStock && (
                      <div className="flex items-center justify-between">
                         <span className="lx-piece-label"><b>Quantity</b></span>
                         <div className="inline-flex items-center border border-white/20 bg-[#161616]">

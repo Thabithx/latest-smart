@@ -127,7 +127,7 @@ export function CartDrawer() {
                               <p>LKR {(unitPrice * item.quantity).toLocaleString()}</p>
                               <StockNote item={item} />
                               <div className="lx-bag-actions">
-                                 {(maxQty > 1 || item.quantity > 1) && (
+                                 {maxQty > 0 && (
                                     <span className="lx-bag-qty">
                                        <button type="button" aria-label="Decrease quantity" disabled={item.quantity <= 1} onClick={() => updateQuantity(item.product?._id, item.size, item.color, Math.max(1, item.quantity - 1))}><Minus size={13} strokeWidth={1.4} /></button>
                                        <span>{item.quantity}</span>
