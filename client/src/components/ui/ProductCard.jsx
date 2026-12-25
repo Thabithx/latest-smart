@@ -2,7 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../utils/cn';
 import { getProductFallbackImage } from '../../utils/colorSwatch';
-import { toThumbnailImageSrc, handleImageError } from '../../utils/imageOptimizer';
+import { toThumbnailImageSrc, handleImageError, setBackClass } from '../../utils/imageOptimizer';
+import { productMatchesCategory } from '../../utils/categories';
 import { hasPrivateOffer } from '../../utils/privateOffer';
 
 /** A piece shown the way a gallery would: one image, its name, its price. Sizes are chosen on its own page. */
@@ -11,6 +12,8 @@ export function ProductCard({ product, priority = false }) {
    const images = Array.isArray(product.images) ? product.images : [];
    const primary = images[0] || fallbackImg;
    const secondary = images[1] && images[1] !== primary ? images[1] : null;
+
+   const isTrousers = productMatchesCategory(product, 'trousers') || productMatchesCategory(product, 'denims');
 
    const variants = product.variants || [];
    const inStoreOnly = Boolean(product.inStoreOnly);
@@ -31,10 +34,10 @@ export function ProductCard({ product, priority = false }) {
                width="800"
                height="1000"
                onError={(e) => handleImageError(e, fallbackImg)}
-               className={cn(secondary && 'lx-card-first')}
+               className={cn(setBackClass(primary, isTrousers), secondary && 'lx-card-first')}
             />
             {secondary && (
-               <img src={toThumbnailImageSrc(secondary)} alt="" loading="lazy" decoding="async" width="800" height="1000" className="lx-card-second" />
+               <img src={toThumbnailImageSrc(secondary)} alt="" loading="lazy" decoding="async" width="800" height="1000" className={cn(setBackClass(secondary, isTrousers), 'lx-card-second')} />
             )}
          </span>
          <span className="lx-card-text">

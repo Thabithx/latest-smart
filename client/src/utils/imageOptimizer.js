@@ -17,6 +17,16 @@ export function toOptimizedImageSrc(src) {
 export const R2_THUMB_SUFFIX = '.640.webp';
 
 /**
+ * Class that sets a product photo back from its frame, with space around it. Only for the store's own uploads,
+ * which are cut out on a transparent background; anything else would show its edges. It sits in the
+ * middle, fading out where the photo is cut: above the collar or waistband, and for tops below the hem too.
+ */
+export function setBackClass(src, isTrousers) {
+   if (!/^https:\/\/[^/]+\.r2\.dev\//.test(src || '')) return '';
+   return isTrousers ? 'lx-set-back' : 'lx-set-back lx-set-back-fade';
+}
+
+/**
  * Swaps a failed thumbnail for its full-size original first, then for the fallback image.
  * Use as onError={(e) => handleImageError(e, fallbackSrc)}.
  */

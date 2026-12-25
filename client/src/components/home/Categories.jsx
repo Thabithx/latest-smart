@@ -20,7 +20,7 @@ export function Categories() {
             {TILES.map(({ label, slug, photo }) => (
                <Link key={slug} to={`/products?category=${slug}`}>
                   <span className="lx-category-photo">
-                     <img src={`/images/categories/${photo}.webp`} alt="" width="880" height="1100" loading="lazy" decoding="async" />
+                     <img src={`/images/categories/${photo}-set-back.webp`} alt="" width="880" height="1100" loading="lazy" decoding="async" />
                   </span>
                   <span className="lx-category-name">{label}</span>
                </Link>

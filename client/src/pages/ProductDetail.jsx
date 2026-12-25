@@ -12,12 +12,13 @@ import { KokoWidget } from '../components/ui/KokoWidget';
 import { InStoreOnlyPanel, SHOP_MAP_URL } from '../components/ui/InStoreOnlyPanel';
 import CountdownTimer from '../components/ui/CountdownTimer';
 import { getColorHex, getProductFallbackImage } from '../utils/colorSwatch';
-import { toOptimizedImageSrc, handleImageError } from '../utils/imageOptimizer';
+import { toOptimizedImageSrc, handleImageError, setBackClass } from '../utils/imageOptimizer';
 import { SizeChartDiagram } from '../components/ui/SizeChartDiagram';
 import { getSizeChartDiagramType } from '../utils/sizeChartHelper';
 import { productOffer, validGtin } from '../utils/productSchema';
 import { RefundBanner } from '../components/ui/RefundBanner';
 import { advisorLink } from '../utils/clientService';
+import { productMatchesCategory } from '../utils/categories';
 import { hasPrivateOffer } from '../utils/privateOffer';
 
 const DEFAULT_SIZE_CHART = {
@@ -211,6 +212,7 @@ export function ProductDetail() {
 
    const sellsPastZero = Boolean(product.continueSellingOutOfStock);
    const isOutOfStock = !sellsPastZero && (!hasAvailableSize || variantStock <= 0);
+   const isTrousers = productMatchesCategory(product, 'trousers') || productMatchesCategory(product, 'denims');
    // What is on the shelf, less what the shopper already has in the bag
    const inBag = cart.filter((i) => i.product?._id === product._id && (i.size || '') === (selectedSize || '')).reduce((sum, i) => sum + i.quantity, 0);
    const maxSelectableQty = sellsPastZero ? 99 : Math.max(1, (Number(variantStock) || 1) - inBag);
@@ -293,6 +295,7 @@ export function ProductDetail() {
                         <img
                            src={img}
                            alt={`${product.name}, view ${index + 1}`}
+                           className={index < Math.max(2, productImages.length - 1) ? setBackClass(img, isTrousers) : ''} // the last photo is a close-up
                            loading={index === 0 ? 'eager' : 'lazy'}
                            fetchPriority={index === 0 ? 'high' : 'low'}
                            decoding="async"

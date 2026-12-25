@@ -1266,3 +1266,10 @@ html[data-theme] #root .ls-storefront main dialog[class~="border"][class][class]
   83% { transform: translate(-83px, 13px); }
 }
 @media (prefers-reduced-motion: reduce) { .lx-grain { animation: none; } }
+
+/* Product photos set back in the middle of the frame. They are cut at the face or waist, so that edge fades away */
+.lx-set-back { --lx-cut: linear-gradient(transparent 2%, #000 11%); -webkit-mask-image: var(--lx-cut); mask-image: var(--lx-cut); }
+.lx-set-back-fade { --lx-cut: linear-gradient(transparent 3%, #000 12%, #000 91%, transparent 99%); }
+#root .lx-card-frame img.lx-set-back { inset: 0; margin: auto; width: 78%; height: auto; }
+.lx-piece-photo { display: grid; place-items: center; }
+.lx-piece-photo img.lx-set-back { width: 78%; height: auto; }
