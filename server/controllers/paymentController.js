@@ -2,12 +2,25 @@ const Order = require('../models/Order');
 const crypto = require('crypto');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
+const Product = require('../models/Product');
+const { saleBlock } = require('../utils/saleState');
 const { finalizeOrder } = require('../utils/orderFinalizer');
 const { buildPayHereParams, buildKokoParams, normalizePemKey, isPayHereSandbox, isKokoEnabled } = require('../utils/paymentPayloads');
 
 async function findOrderAny(orderId) {
    if (isDevStore()) return devStore.findDevOrder(orderId);
    return Order.findById(orderId);
+}
+
+/** An online order started earlier can't be paid once one of its pieces has left sale. Orders staff made can. */
+async function blockedItem(order) {
+   if (order.isPaid || (order.channel || 'Online Store') !== 'Online Store') return null;
+   for (const item of order.orderItems || []) {
+      const product = isDevStore() ? devStore.getProduct(String(item.product)) : await Product.findById(item.product).lean();
+      const blocked = saleBlock(product);
+      if (blocked) return blocked;
+   }
+   return null;
 }
 
 // @desc    Public gateway configuration readiness (no secrets exposed)
@@ -39,6 +52,8 @@ exports.initiatePayHerePayment = async (req, res) => {
       if (!order) {
          return res.status(404).json({ success: false, message: 'Order not found' });
       }
+      const blocked = await blockedItem(order);
+      if (blocked) return res.status(409).json({ success: false, message: blocked });
       const params = buildPayHereParams(order);
       if (!params.configured && !params.simulationAvailable) {
          return res.status(400).json({ success: false, message: params.reason });
@@ -63,6 +78,8 @@ exports.initiateKokoPayment = async (req, res) => {
       if (!order) {
          return res.status(404).json({ success: false, message: 'Order not found' });
       }
+      const blocked = await blockedItem(order);
+      if (blocked) return res.status(409).json({ success: false, message: blocked });
       const params = buildKokoParams(order);
       if (!params.configured && !params.simulationAvailable) {
          return res.status(400).json({ success: false, message: params.reason });

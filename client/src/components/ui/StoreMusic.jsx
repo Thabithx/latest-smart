@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import { Music, Volume2, VolumeX } from 'lucide-react';
 
 /** An original piece made for the shop, played with the Steinway sounds that come with GarageBand (Apple allows these in your own music). */
 const TRACK = '/audio/latest-smart-theme.mp3';
@@ -17,10 +17,12 @@ const remember = (on) => {
  * Soft background music with a sound button. Browsers refuse sound until the visitor has tapped, clicked or
  * pressed a key, so it tries at once and otherwise starts on their first one. Turning it off is remembered.
  *
+ * `note` shows it as a music note, for postcards.
+ *
  * The track is fetched whole and played from memory because Safari refuses to stream audio from a host that
  * does not answer byte-range requests, and ours does not.
  */
-export function StoreMusic() {
+export function StoreMusic({ note = false }) {
    const audioRef = useRef(null);
    const buttonRef = useRef(null);
    const loadRef = useRef(null);
@@ -102,9 +104,10 @@ export function StoreMusic() {
             onClick={toggle}
             aria-label={playing ? 'Mute music' : 'Play music'}
             title={playing ? 'Mute music' : 'Play music'}
-            className="lx-sound"
+            className={note ? 'lx-sound pc-note' : 'lx-sound'}
+            data-playing={playing || undefined}
          >
-            {playing ? <Volume2 size={15} strokeWidth={1.5} /> : <VolumeX size={15} strokeWidth={1.5} />}
+            {note ? <Music size={18} strokeWidth={1.5} /> : playing ? <Volume2 size={15} strokeWidth={1.5} /> : <VolumeX size={15} strokeWidth={1.5} />}
          </button>
       </>
    );

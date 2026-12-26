@@ -5,6 +5,7 @@ import { getProductFallbackImage } from '../../utils/colorSwatch';
 import { toThumbnailImageSrc, handleImageError, setBackClass } from '../../utils/imageOptimizer';
 import { productMatchesCategory } from '../../utils/categories';
 import { SaveButton } from './SaveButton';
+import { offSale } from '../../utils/saleState';
 import { hasPrivateOffer } from '../../utils/privateOffer';
 
 /** A piece shown the way a gallery would: one image, then its name and price centred beneath. Sizes are chosen on its own page. */
@@ -18,10 +19,11 @@ export function ProductCard({ product, priority = false }) {
 
    const variants = product.variants || [];
    const inStoreOnly = Boolean(product.inStoreOnly);
-   const soldOut = !inStoreOnly && !product.continueSellingOutOfStock && variants.length > 0 && variants.every((v) => v.stock <= 0);
+   const off = offSale(product);
+   const soldOut = !off && !inStoreOnly && !product.continueSellingOutOfStock && variants.length > 0 && variants.every((v) => v.stock <= 0);
    const offer = hasPrivateOffer(product);
    const price = Number((offer ? product.salePrice : product.price) || 0).toLocaleString();
-   const note = inStoreOnly ? 'In our showroom only' : soldOut ? 'Sold out' : '';
+   const note = off ? off.note : inStoreOnly ? 'In our showroom only' : soldOut ? 'Sold out' : '';
 
    return (
       <div className="lx-card-cell">
@@ -45,7 +47,7 @@ export function ProductCard({ product, priority = false }) {
             <span className="lx-card-text">
                <h3 className="lx-serif">{product.name}</h3>
                {note && <p className="lx-note">{note}</p>}
-               {!inStoreOnly && <p>LKR {price}</p>}
+               {!inStoreOnly && !off?.hidePrice && <p>LKR {price}</p>}
             </span>
          </Link>
          <SaveButton product={product} />

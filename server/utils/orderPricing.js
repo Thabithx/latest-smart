@@ -1,5 +1,6 @@
 const Product = require('../models/Product');
 const Discount = require('../models/Discount');
+const { saleBlock } = require('./saleState');
 const enterpriseStore = require('../services/enterpriseStore');
 const { evaluateDiscountEligibility } = require('../controllers/discountController');
 
@@ -42,9 +43,8 @@ async function priceOnlineOrder({ orderItems = [], discountCode = '', city = '' 
       if (!product || product.status === 'draft' || product.status === 'archived') {
          throw priceError(`${raw.name || 'An item'} is no longer available. Please remove it from your cart.`);
       }
-      if (product.inStoreOnly) {
-         throw priceError(`${product.name} is available in our shop only. Please remove it from your cart to order online.`);
-      }
+      const blocked = saleBlock(product);
+      if (blocked) throw priceError(`${blocked} Please remove it from your bag to continue.`, 409);
       const unitPrice = Number(product.salePrice) > 0 ? Number(product.salePrice) : Number(product.price || 0);
       lines.push({
          name: product.name,

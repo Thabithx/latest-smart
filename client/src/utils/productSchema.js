@@ -55,16 +55,16 @@ export function validGtin(code) {
    return (10 - (sum % 10)) % 10 === digits[13] ? c : undefined;
 }
 
-export function productOffer({ url, price, inStock, inStoreOnly = false, sellerName = 'Latest Smart Clothing' }) {
+export function productOffer({ url, price, inStock, inStoreOnly = false, offSale = false, saleEnds = null, sellerName = 'Latest Smart Clothing' }) {
    const year = new Date().getFullYear();
-   // Shop-only pieces are not sold on the website and show no price, so they carry no online offer
-   if (inStoreOnly) return undefined;
+   // Shop-only pieces and pieces off sale can't be bought on the website, so they carry no online offer
+   if (inStoreOnly || offSale) return undefined;
    return {
       '@type': 'Offer',
       url,
       priceCurrency: 'LKR',
       price: Number(price || 0).toFixed(2),
-      priceValidUntil: `${year + 1}-12-31`,
+      priceValidUntil: saleEnds ? new Date(saleEnds).toISOString().slice(0, 10) : `${year + 1}-12-31`,
       availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@type': 'Organization', name: sellerName },

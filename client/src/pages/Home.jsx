@@ -7,6 +7,7 @@ import { Categories } from '../components/home/Categories';
 import { PrivateClient } from '../components/home/PrivateClient';
 import { ClientService } from '../components/home/ClientService';
 import api from '../services/api';
+import { leadingLaunch, offSale, offSaleLast, shopDate } from '../utils/saleState';
 import { compareFeatured } from '../utils/productSort';
 
 export function Home() {
@@ -39,7 +40,12 @@ export function Home() {
       return () => window.removeEventListener('ls:api-updated', onSwrUpdate);
    }, []);
 
-   const showroomProducts = useMemo(() => [...allProducts].sort(compareFeatured).slice(0, 8), [allProducts]);
+   const launch = useMemo(() => leadingLaunch(allProducts), [allProducts]);
+   // The launch now open leads, then the rest of what can be bought
+   const showroomProducts = useMemo(() => {
+      const inLaunch = (p) => Number(Boolean(launch) && p.launch?._id === launch._id && !offSale(p));
+      return offSaleLast([...allProducts].sort(compareFeatured).sort((a, b) => inLaunch(b) - inLaunch(a))).slice(0, 8);
+   }, [allProducts, launch]);
 
    const testimonials = useMemo(() => {
       const liveReviews = allProducts
@@ -68,7 +74,13 @@ export function Home() {
          <Categories />
 
          <section className="lx-collection" aria-labelledby="lx-collection-title">
-            <h2 id="lx-collection-title" className="lx-serif">The collection</h2>
+            <h2 id="lx-collection-title" className="lx-serif">{launch ? launch.name : 'The collection'}</h2>
+            {launch && (
+               <div className="lx-launch">
+                  {launch.line && <p>{launch.line}</p>}
+                  <p>Available until {shopDate(launch.endsAt)}</p>
+               </div>
+            )}
             {error && !loading ? (
                <div className="lx-empty">
                   <p>We could not load the collection just now.</p>

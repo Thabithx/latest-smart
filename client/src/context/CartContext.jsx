@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import { useAuth } from './AuthContext';
+import { offSale } from '../utils/saleState';
 import * as metaPixel from '../utils/metaPixel';
 
 const CartContext = createContext();
@@ -44,7 +45,7 @@ export const maxQtyFor = (product, size) => {
 /**
  * A guest bag keeps a copy of each product in the browser. Swap those copies for the live
  * products so prices, stock and availability match what the server will charge; lines whose
- * product was removed or is now sold in the shop only drop out.
+ * product was removed, has left sale or is now sold in the shop only drop out.
  */
 async function refreshGuestLines(items) {
    if (!items.length) return items;
@@ -61,11 +62,14 @@ async function refreshGuestLines(items) {
             const quantity = left > 0 ? Math.min(item.quantity, left) : item.quantity;
             return { ...item, product, quantity };
          })
-         .filter((item) => item.product && !item.product.inStoreOnly);
+         .filter((item) => item.product && !item.product.inStoreOnly && !offSale(item.product));
    } catch {
       return items;
    }
 }
+
+// Pieces that have left sale since they were added drop out of the bag; the server would refuse them anyway
+const serverLines = (res) => (res.data.data.items || []).filter((item) => item.product && !offSale(item.product));
 
 const sameLine = (item, productId, size, color) =>
    item?.product?._id === productId && item.size === size && (item.color || '') === (color || '');
@@ -105,7 +109,7 @@ export const CartProvider = ({ children }) => {
             }
 
             const res = await api.get('/cart');
-            const items = (res.data.data.items || []).filter(item => item.product !== null);
+            const items = serverLines(res);
             setCart(items);
          } catch (err) {
             console.error('Error fetching/merging cart:', err.response?.data?.message || err.message);
@@ -132,6 +136,8 @@ export const CartProvider = ({ children }) => {
 
    const addToCart = async (product, quantity, size, color = '', options = {}) => {
       const { openDrawer = false } = options;
+      const off = offSale(product);
+      if (off) return { success: false, message: `${off.title}. ${off.text}` };
       if (product?.inStoreOnly) {
          return { success: false, message: 'This piece is available in our shop only.' };
       }
@@ -152,7 +158,7 @@ export const CartProvider = ({ children }) => {
                size,
                color
             });
-            const items = (res.data.data.items || []).filter(item => item.product !== null);
+            const items = serverLines(res);
             setCart(items);
             setLastAddedItem({ product, quantity, size, color, at: Date.now() });
             if (openDrawer) setIsCartOpen(true);
@@ -185,7 +191,7 @@ export const CartProvider = ({ children }) => {
             const res = await api.delete(
                `/cart/${encodeURIComponent(productId)}/${encodeURIComponent(size || '_')}/${encodeURIComponent(color || '_')}`
             );
-            const items = (res.data.data.items || []).filter(item => item.product !== null);
+            const items = serverLines(res);
             setCart(items);
          } catch (err) {
             console.error('Error removing from cart:', err);
@@ -227,7 +233,7 @@ export const CartProvider = ({ children }) => {
                color: color || '',
                quantity: nextQty
             });
-            const items = (res.data.data.items || []).filter(item => item.product !== null);
+            const items = serverLines(res);
             setCart(items);
          } catch (err) {
             console.error('Error syncing cart quantity:', err);

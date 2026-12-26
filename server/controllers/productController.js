@@ -256,13 +256,15 @@ exports.adjustInventory = async (req, res) => {
 // @access  Private/Admin
 exports.bulkUpdateProducts = async (req, res) => {
    try {
-      const { ids = [], action, status, inStoreOnly } = req.body;
+      const { ids = [], action, status } = req.body;
+      const inStoreOnly = Boolean(req.body.inStoreOnly);
+      const notForSale = Boolean(req.body.notForSale);
       if (!Array.isArray(ids) || ids.length === 0) {
          return res.status(400).json({ success: false, message: 'No product IDs selected' });
       }
 
       if (isDevStore()) {
-         const result = devStore.bulkUpdateProducts({ ids, action, status, inStoreOnly });
+         const result = devStore.bulkUpdateProducts({ ids, action, status, inStoreOnly, notForSale });
          return res.status(200).json({ success: true, ...result });
       }
 
@@ -273,8 +275,7 @@ exports.bulkUpdateProducts = async (req, res) => {
       }
 
       if (action === 'availability') {
-         const inStoreOnly = Boolean(req.body.inStoreOnly);
-         const resUpd = await Product.updateMany({ _id: { $in: ids } }, { $set: { inStoreOnly } });
+         const resUpd = await Product.updateMany({ _id: { $in: ids } }, { $set: { inStoreOnly, notForSale } });
          clearCache();
          return res.status(200).json({ success: true, modifiedCount: resUpd.modifiedCount });
       }

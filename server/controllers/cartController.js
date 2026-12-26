@@ -2,6 +2,7 @@ const Cart = require('../models/Cart');
 const Product = require('../models/Product');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
+const { saleBlock } = require('../utils/saleState');
 
 const devCarts = new Map();
 
@@ -68,6 +69,8 @@ exports.addItemToCart = async (req, res) => {
 
       if (isDevStore()) {
          const devProduct = devStore.getProducts({ status: 'all' }).find((p) => p._id === productId);
+         const devBlocked = saleBlock(devProduct);
+         if (devBlocked) return res.status(400).json({ success: false, message: devBlocked });
          const devLimit = stockLimit(devProduct, size);
          if (devLimit <= 0) return res.status(400).json({ success: false, message: soldOutMessage(devProduct, size) });
          const cur = devCarts.get(req.user.id) || { _id: `dev-cart-${req.user.id}`, user: req.user.id, items: [] };
@@ -80,7 +83,8 @@ exports.addItemToCart = async (req, res) => {
 
       const product = await Product.findById(productId).lean();
       if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
-      if (product.inStoreOnly) return res.status(400).json({ success: false, message: 'This piece is available in our shop only.' });
+      const blocked = saleBlock(product);
+      if (blocked) return res.status(400).json({ success: false, message: blocked });
       const limit = stockLimit(product, size);
       if (limit <= 0) return res.status(400).json({ success: false, message: soldOutMessage(product, size) });
 
@@ -119,6 +123,8 @@ exports.updateCartItem = async (req, res) => {
          const idx = cur.items.findIndex((i) => i.productId === productId && i.size === size && i.color === colorToMatch);
          if (idx === -1) return res.status(404).json({ success: false, message: 'Item not found in cart' });
          const devProduct = devStore.getProducts({ status: 'all' }).find((p) => p._id === productId);
+         const devBlocked = saleBlock(devProduct);
+         if (devBlocked) return res.status(400).json({ success: false, message: devBlocked });
          const devLimit = stockLimit(devProduct, size);
          if (devLimit <= 0) return res.status(400).json({ success: false, message: soldOutMessage(devProduct, size) });
          cur.items[idx].quantity = Math.min(devLimit, qty);
@@ -134,6 +140,8 @@ exports.updateCartItem = async (req, res) => {
       if (itemIndex === -1) return res.status(404).json({ success: false, message: 'Item not found in cart' });
 
       const product = await Product.findById(productId).lean();
+      const blocked = saleBlock(product);
+      if (blocked) return res.status(400).json({ success: false, message: blocked });
       const limit = stockLimit(product, size);
       if (limit <= 0) return res.status(400).json({ success: false, message: soldOutMessage(product, size) });
       cart.items[itemIndex].quantity = Math.min(limit, qty);

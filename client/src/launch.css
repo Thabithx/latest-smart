@@ -1,0 +1,8 @@
+/* Launches: the line under the home page title, and what replaces the buy buttons once a piece is off sale */
+.lx-collection > h2:has(+ .lx-launch) { margin-bottom: 14px; }
+.lx-launch { max-width: 560px; margin: 0 auto 52px; padding: 0 20px; text-align: center; font-size: 14px; line-height: 1.7; color: var(--lx-soft); text-wrap: balance; }
+.lx-launch p:first-child:not(:last-child) { color: var(--lx-ink); }
+.lx-off-sale { padding: 22px 0; border-block: 1px solid var(--lx-line); font-size: 14px; line-height: 1.6; }
+.lx-off-sale .lx-serif { margin-bottom: 6px; font-size: 25px; line-height: 1.15; }
+.lx-off-sale .lx-inline { display: inline-block; margin-top: 14px; }
+@media (max-width: 767px) { .lx-launch { margin-bottom: 32px; } }

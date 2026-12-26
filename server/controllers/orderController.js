@@ -13,6 +13,7 @@ const ORDER_STATUSES = ['draft', 'pending', 'paid', 'processing', 'packaged', 'o
 const { buildPayHereParams, buildKokoParams, isKokoEnabled } = require('../utils/paymentPayloads');
 const crypto = require('crypto');
 const { priceOnlineOrder } = require('../utils/orderPricing');
+const { saleBlock } = require('../utils/saleState');
 const { deductStockOnce, restockOnce } = require('../utils/orderStock');
 
 const CLOSED_STATUSES = ['cancelled', 'returned'];
@@ -61,11 +62,11 @@ exports.createOrder = async (req, res) => {
          if (!req.body.orderItems || req.body.orderItems.length === 0) {
             return res.status(400).json({ success: false, message: 'No order items' });
          }
-         const shopOnly = req.body.orderItems
-            .map((i) => devStore.getProducts({ status: 'all' }).find((p) => String(p._id) === String(i.product)))
-            .find((p) => p?.inStoreOnly);
-         if (shopOnly) {
-            return res.status(400).json({ success: false, message: `${shopOnly.name} is available in our shop only. Please remove it from your cart to order online.` });
+         const blocked = req.body.orderItems
+            .map((i) => saleBlock(devStore.getProducts({ status: 'all' }).find((p) => String(p._id) === String(i.product))))
+            .find(Boolean);
+         if (blocked) {
+            return res.status(409).json({ success: false, message: `${blocked} Please remove it from your bag to continue.` });
          }
          const createdDevOrder = devStore.createOrder({ ...req.body, paymentMethod: requestedMethod }, req.user);
          const payhereParams = requestedMethod === 'PayHere' ? buildPayHereParams(createdDevOrder) : null;

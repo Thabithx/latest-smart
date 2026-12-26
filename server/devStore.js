@@ -467,6 +467,37 @@ function getCategories() {
    return [...categories].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
 }
 
+const launches = [];
+
+function getLaunches() {
+   return [...launches].sort((a, b) => new Date(b.startsAt) - new Date(a.startsAt));
+}
+
+function saveLaunch(id, fields, productIds) {
+   if (launches.some((l) => l._id !== id && l.name.toLowerCase() === fields.name.toLowerCase())) {
+      throw Object.assign(new Error('Another launch already has this name.'), { statusCode: 400 });
+   }
+   let launch = launches.find((l) => l._id === id);
+   if (id && !launch) return null;
+   if (!launch) {
+      launch = { _id: `dev-launch-${Date.now().toString(36)}` };
+      launches.push(launch);
+   }
+   Object.assign(launch, fields);
+   products.forEach((p) => {
+      if (productIds.includes(p._id)) p.launch = launch;
+      else if (p.launch?._id === launch._id) p.launch = null;
+   });
+   return launch;
+}
+
+function deleteLaunch(id) {
+   const idx = launches.findIndex((l) => l._id === id);
+   if (idx === -1) return false;
+   launches.splice(idx, 1);
+   return true;
+}
+
 function getProducts(query = {}) {
    let list = [...products];
    if (query.status && query.status !== 'all') {
@@ -774,6 +805,9 @@ function createProduct(payload) {
       compareAtPrice: Number(prepared.compareAtPrice || 0),
       costPerItem: Number(prepared.costPerItem || 0),
       status: prepared.status || 'active',
+      inStoreOnly: Boolean(prepared.inStoreOnly),
+      notForSale: Boolean(prepared.notForSale),
+      launch: launches.find((l) => l._id === prepared.launch) || null,
       vendor: prepared.vendor || 'Latest Smart',
       productType: prepared.productType || 'Apparel',
       tags: prepared.tags || [],
@@ -820,6 +854,7 @@ function updateProduct(id, payload) {
    products[idx] = {
       ...existing,
       ...prepared,
+      launch: prepared.launch === undefined ? existing.launch : launches.find((l) => l._id === prepared.launch) || null,
       categories: resolvedCats,
       category: resolvedCats[0] || existing.category,
       variants,
@@ -854,12 +889,13 @@ function setFeaturedOrder(ids = []) {
    });
 }
 
-function bulkUpdateProducts({ ids = [], action, status, inStoreOnly }) {
+function bulkUpdateProducts({ ids = [], action, status, inStoreOnly, notForSale }) {
    let modifiedCount = 0;
    if (action === 'availability') {
       products.forEach((p) => {
          if (ids.includes(p._id)) {
             p.inStoreOnly = Boolean(inStoreOnly);
+            p.notForSale = Boolean(notForSale);
             modifiedCount++;
          }
       });
@@ -2005,6 +2041,9 @@ function updateDevUserProfile(id, payload = {}) {
 }
 
 module.exports = {
+   getLaunches,
+   saveLaunch,
+   deleteLaunch,
    setFeaturedOrder,
    getCategories,
    createCategory,

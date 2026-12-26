@@ -1,6 +1,7 @@
 const Product = require('../models/Product');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
+const { saleBlock } = require('../utils/saleState');
 
 const escapeXml = (unsafe) => {
    if (!unsafe) return '';
@@ -26,8 +27,8 @@ exports.getFacebookFeed = async (req, res) => {
             .sort({ createdAt: -1 })
             .lean();
       }
-      // Shop-only pieces can't be bought online, so they stay out of the ads catalog
-      products = products.filter((p) => !p.inStoreOnly);
+      // Pieces that can't be bought online (shop only, not for sale, launch not open) stay out of the ads catalog
+      products = products.filter((p) => !saleBlock(p));
 
       const feedHeader = `<?xml version="1.0" encoding="UTF-8"?>
 <rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">

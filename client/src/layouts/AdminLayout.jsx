@@ -6,6 +6,7 @@ import {
    BarChart3,
    Bell,
    Boxes,
+   CalendarRange,
    ChevronDown,
    ChevronRight,
    ClipboardList,
@@ -71,6 +72,7 @@ const NAV_GROUPS = [
       label: 'CATALOGUE',
       items: [
          { to: '/admin/products', label: 'Products', icon: Package, module: 'products' },
+         { to: '/admin/launches', label: 'Launches', icon: CalendarRange, module: 'products' },
          { to: '/admin/categories', label: 'Collections', icon: Layers, module: 'collections' },
          { to: '/admin/inventory', label: 'Inventory', icon: Warehouse, module: 'inventory' },
          { to: '/admin/purchase-orders', label: 'Purchase Orders', icon: ClipboardList, module: 'purchase_orders' },

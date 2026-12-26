@@ -5,6 +5,7 @@ import { ProductCard } from '../components/ui/ProductCard';
 import Meta from '../components/ui/Meta';
 import { RefreshCw } from 'lucide-react';
 import api from '../services/api';
+import { offSaleLast } from '../utils/saleState';
 import { compareFeatured } from '../utils/productSort';
 import { cn } from '../utils/cn';
 import * as metaPixel from '../utils/metaPixel';
@@ -169,7 +170,7 @@ export function ProductList() {
    }, [products, activeCategory, searchQuery, colorFilter, sizeFilter]);
 
    const sortedProducts = useMemo(() => {
-      return [...filteredProducts].sort((a, b) => {
+      return offSaleLast([...filteredProducts].sort((a, b) => {
          switch (sortBy) {
             case 'featured':
                return compareFeatured(a, b);
@@ -179,7 +180,7 @@ export function ProductList() {
             default:
                return new Date(b.createdAt) - new Date(a.createdAt);
          }
-      });
+      }));
    }, [filteredProducts, sortBy]);
 
    const activeFiltersCount =

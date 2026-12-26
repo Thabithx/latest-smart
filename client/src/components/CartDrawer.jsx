@@ -7,6 +7,7 @@ import { getProductFallbackImage } from '../utils/colorSwatch';
 import { toThumbnailImageSrc, handleImageError } from '../utils/imageOptimizer';
 import api from '../services/api';
 import * as metaPixel from '../utils/metaPixel';
+import { offSale } from '../utils/saleState';
 import { useShippingRules, computeShipping, SHIPPING_LABEL, SHIPPING_ETA } from '../utils/shipping';
 
 export function CartDrawer() {
@@ -23,7 +24,7 @@ export function CartDrawer() {
    }, [isCartOpen, catalog.length]);
 
    const upsellItems = useMemo(
-      () => metaPixel.rankRecommendedProducts(catalog.filter((p) => !p?.inStoreOnly), { cartItems: cart, limit: 2 }),
+      () => metaPixel.rankRecommendedProducts(catalog.filter((p) => !p?.inStoreOnly && !offSale(p)), { cartItems: cart, limit: 2 }),
       [catalog, cart]
    );
 

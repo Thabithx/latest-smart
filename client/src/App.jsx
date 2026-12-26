@@ -39,6 +39,8 @@ const Home = lazyWithRetry(() => import('./pages/Home').then(module => ({ defaul
 const ProductList = lazyWithRetry(() => import('./pages/ProductList').then(module => ({ default: module.ProductList })));
 const ProductDetail = lazyWithRetry(() => import('./pages/ProductDetail').then(module => ({ default: module.ProductDetail })));
 const Saved = lazyWithRetry(() => import('./pages/Saved').then(module => ({ default: module.Saved })));
+const PostcardSend = lazyWithRetry(() => import('./pages/PostcardSend').then(module => ({ default: module.PostcardSend })));
+const PostcardOpen = lazyWithRetry(() => import('./pages/PostcardOpen').then(module => ({ default: module.PostcardOpen })));
 const Cart = lazyWithRetry(() => import('./pages/Cart').then(module => ({ default: module.Cart })));
 const Checkout = lazyWithRetry(() => import('./pages/Checkout').then(module => ({ default: module.Checkout })));
 const Login = lazyWithRetry(() => import('./pages/Login').then(module => ({ default: module.Login })));
@@ -66,6 +68,7 @@ const AdminLayout = lazyWithRetry(() => import('./layouts/AdminLayout'));
 const Dashboard = lazyWithRetry(() => import('./pages/admin/Dashboard'));
 const AdminNotifications = lazyWithRetry(() => import('./pages/admin/AdminNotifications'));
 const AdminProducts = lazyWithRetry(() => import('./pages/admin/AdminProducts'));
+const AdminLaunches = lazyWithRetry(() => import('./pages/admin/AdminLaunches'));
 const AdminInventory = lazyWithRetry(() => import('./pages/admin/AdminInventory'));
 const AdminCategories = lazyWithRetry(() => import('./pages/admin/AdminCategories'));
 const AdminSuppliers = lazyWithRetry(() => import('./pages/admin/AdminSuppliers'));
@@ -188,6 +191,7 @@ function App() {
               <Route path="/products" element={<ProductList />} />
               <Route path="/products/:id" element={<ProductDetail />} />
               <Route path="/saved" element={<Saved />} />
+              <Route path="/postcard/:id" element={<PostcardSend />} />
               <Route path="/cart" element={<Cart />} />
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/payment-success" element={<PaymentSuccess />} />
@@ -214,6 +218,9 @@ function App() {
               <Route path="*" element={<NotFound />} />
             </Route>
 
+            {/* A friend's postcard fills the screen: no header or footer */}
+            <Route path="/postcard" element={<PostcardOpen />} />
+
             {/* Admin Enterprise Routes */}
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<Dashboard />} />
@@ -224,6 +231,7 @@ function App() {
               <Route path="abandoned-checkouts" element={<AdminAbandonedCheckouts />} />
               <Route path="products" element={<AdminProducts />} />
               <Route path="categories" element={<AdminCategories />} />
+              <Route path="launches" element={<AdminLaunches />} />
               <Route path="inventory" element={<AdminInventory />} />
               <Route path="purchase-orders" element={<AdminPurchaseOrders />} />
               <Route path="suppliers" element={<AdminSuppliers />} />

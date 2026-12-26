@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const slugify = require('slugify');
+require('./Launch'); // registered here because every product query loads it
 
 const productSchema = new mongoose.Schema({
    name: {
@@ -40,6 +41,17 @@ const productSchema = new mongoose.Schema({
    inStoreOnly: {
       type: Boolean,
       default: false
+   },
+   // Shown on the site but can't be bought, online or by asking for it at checkout
+   notForSale: {
+      type: Boolean,
+      default: false
+   },
+   // The launch it belongs to: it can only be bought between that launch's dates
+   launch: {
+      type: mongoose.Schema.ObjectId,
+      ref: 'Launch',
+      default: null
    },
    // Position in the homepage Featured grid, set by the admin (1 = first, 0 = not ordered)
    featuredOrder: {
@@ -248,6 +260,7 @@ productSchema.index({ slug: 1 });
 productSchema.index({ categories: 1 });
 productSchema.index({ price: 1 });
 productSchema.index({ createdAt: -1 });
+productSchema.index({ launch: 1 });
 
 // Create product slug from the name
 productSchema.pre('save', function (next) {
@@ -260,6 +273,11 @@ productSchema.pre('save', function (next) {
       }
    }
    next();
+});
+
+// Every product read carries its launch, so nothing can sell a piece without seeing the launch's dates
+productSchema.pre(['find', 'findOne', 'findOneAndUpdate'], function () {
+   this.populate('launch', 'name line startsAt endsAt');
 });
 
 // Any write to a product invalidates the cached storefront product list

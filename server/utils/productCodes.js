@@ -117,6 +117,9 @@ function normalizeSizeChartData(raw) {
 function prepareProductPayload(payload, { usedSkus = new Set(), usedBarcodes = new Set(), isCreate = false, fallbackSku = '' } = {}) {
    const next = { ...payload };
 
+   // The form may send back the whole launch it was given, or '' for none
+   if (next.launch !== undefined) next.launch = next.launch?._id || next.launch || null;
+
    if (isCreate || next.sku !== undefined) {
       next.sku = claimUniqueSku(next.sku, usedSkus, next.productType, next.name);
    }

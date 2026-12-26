@@ -24,6 +24,7 @@ import {
 import { cn } from '../../utils/cn';
 import { STORE_PRODUCT_TYPES, canonicalCategoryKey } from '../../utils/categories';
 import api from '../../services/api';
+import { offSale, shopDate } from '../../utils/saleState';
 import { sortByFeatured } from '../../utils/productSort';
 import { ShopifyModal } from '../../components/admin/EnterprisePrimitives';
 import { downloadCsv, parseCsvText } from '../../utils/adminFormatters';
@@ -404,7 +405,7 @@ function FeaturedOrderModal({ open, onClose, products, onSaved }) {
    );
 }
 
-const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categories, existingProducts = [] }) => {
+const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categories, launches, existingProducts = [] }) => {
    const [formData, setFormData] = useState({
       name: '',
       description: '',
@@ -414,6 +415,8 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
       costPerItem: '',
       status: 'active',
       inStoreOnly: false,
+      notForSale: false,
+      launch: '',
       vendor: 'Latest Smart',
       productType: '',
       tags: [],
@@ -516,6 +519,8 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
          variants,
             status: product.status || 'active',
             inStoreOnly: Boolean(product.inStoreOnly),
+            notForSale: Boolean(product.notForSale),
+            launch: product.launch?._id || '',
             vendor: product.vendor || 'Latest Smart',
             productType: /^apparel$/i.test(product.productType || '') ? '' : (product.productType || ''),
             tags: Array.isArray(product.tags) ? product.tags : [],
@@ -554,6 +559,8 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
             costPerItem: '',
             status: 'active',
             inStoreOnly: false,
+            notForSale: false,
+            launch: '',
             vendor: 'Latest Smart',
             productType: '',
             tags: [],
@@ -1429,8 +1436,8 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
                            <input
                               type="radio"
                               name="sold-where"
-                              checked={!formData.inStoreOnly}
-                              onChange={() => setFormData((prev) => ({ ...prev, inStoreOnly: false }))}
+                              checked={!formData.inStoreOnly && !formData.notForSale}
+                              onChange={() => setFormData((prev) => ({ ...prev, inStoreOnly: false, notForSale: false }))}
                               className="mt-0.5"
                            />
                            <span>
@@ -1442,8 +1449,8 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
                            <input
                               type="radio"
                               name="sold-where"
-                              checked={Boolean(formData.inStoreOnly)}
-                              onChange={() => setFormData((prev) => ({ ...prev, inStoreOnly: true }))}
+                              checked={Boolean(formData.inStoreOnly) && !formData.notForSale}
+                              onChange={() => setFormData((prev) => ({ ...prev, inStoreOnly: true, notForSale: false }))}
                               className="mt-0.5"
                            />
                            <span>
@@ -1451,6 +1458,33 @@ const ProductModal = ({ isOpen, onClose, product, onSave, onDuplicate, categorie
                               <span className="block text-[11px] text-[#8C9196]">Shown on the website with no Add to bag, so customers visit the shop to buy it.</span>
                            </span>
                         </label>
+                        <label className="flex items-start gap-2.5 cursor-pointer">
+                           <input
+                              type="radio"
+                              name="sold-where"
+                              checked={Boolean(formData.notForSale)}
+                              onChange={() => setFormData((prev) => ({ ...prev, inStoreOnly: false, notForSale: true }))}
+                              className="mt-0.5"
+                           />
+                           <span>
+                              <span className="block font-medium text-[#1A1A1A]">Not for sale</span>
+                              <span className="block text-[11px] text-[#8C9196]">Still shown on the website, but nobody can buy it.</span>
+                           </span>
+                        </label>
+                     </div>
+
+                     <div className="bg-white border border-[#E3E3E3] rounded-xl p-5 space-y-2">
+                        <label htmlFor="product-launch" className="block text-sm font-semibold text-[#1A1A1A]">Launch</label>
+                        <select
+                           id="product-launch"
+                           value={formData.launch || ''}
+                           onChange={(e) => setFormData((prev) => ({ ...prev, launch: e.target.value }))}
+                           className="w-full h-9 px-3 rounded-lg border border-[#DCDCDC] bg-white font-medium"
+                        >
+                           <option value="">None, always on sale</option>
+                           {launches.map((l) => <option key={l._id} value={l._id}>{l.name} (until {shopDate(l.endsAt)})</option>)}
+                        </select>
+                        <p className="text-[11px] text-[#8C9196]">A piece in a launch can only be bought between that launch&apos;s dates.</p>
                      </div>
 
                      <div className="bg-white border border-[#E3E3E3] rounded-xl p-5 space-y-4">
@@ -1546,6 +1580,7 @@ const AdminProducts = () => {
    const [searchParams] = useSearchParams();
    const [products, setProducts] = useState([]);
    const [categories, setCategories] = useState([]);
+   const [launches, setLaunches] = useState([]);
    const [loading, setLoading] = useState(true);
    const [statusTab, setStatusTab] = useState('all'); // 'all' | 'active' | 'draft' | 'archived'
    const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '');
@@ -1565,6 +1600,8 @@ const AdminProducts = () => {
          ]);
          setProducts(prodRes.data?.data || []);
          setCategories(catRes.data?.data || []);
+         // The product list still works if this one fails
+         api.get('/launches').then((res) => setLaunches(res.data?.data || [])).catch(() => {});
       } catch (err) {
          console.error('Failed to fetch products:', err);
       } finally {
@@ -1812,6 +1849,7 @@ const AdminProducts = () => {
                      <button type="button" onClick={() => handleBulk('status', 'archived')} className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium">Archive</button>
                      <button type="button" onClick={() => handleBulk('availability', undefined, { inStoreOnly: true })} className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium">Shop only</button>
                      <button type="button" onClick={() => handleBulk('availability', undefined, { inStoreOnly: false })} className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium">Sell online</button>
+                     <button type="button" onClick={() => handleBulk('availability', undefined, { notForSale: true })} className="px-2.5 py-1 rounded border border-[#DCDCDC] bg-white hover:bg-[#F1F1F1] font-medium">Not for sale</button>
                      <button type="button" onClick={() => handleBulk('delete')} className="px-2.5 py-1 rounded border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 font-medium">Delete</button>
                   </div>
                </div>
@@ -1875,7 +1913,10 @@ const AdminProducts = () => {
                                     <div className="flex items-center gap-3">
                                        <img src={p.images?.[0] || '/images/products/tee-black.jpg'} alt="" className="w-9 h-10 object-cover rounded border border-[#E3E3E3] bg-[#F6F6F7] shrink-0" />
                                        <span className="font-medium text-[#1A1A1A]">{p.name}</span>
-                                       {p.inStoreOnly && (
+                                       {offSale(p) && (
+                                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold whitespace-nowrap">{offSale(p).note}</span>
+                                       )}
+                                       {p.inStoreOnly && !offSale(p) && (
                                           <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-semibold whitespace-nowrap">Shop only</span>
                                        )}
                                     </div>
@@ -1958,6 +1999,7 @@ const AdminProducts = () => {
                setEditingProduct(null);
             }}
             product={editingProduct}
+            launches={launches}
             onSave={handleSaveProduct}
             onDuplicate={handleDuplicateProduct}
             categories={categories}

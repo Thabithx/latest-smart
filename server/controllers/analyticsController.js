@@ -4,6 +4,7 @@ const Visit = require('../models/Visit');
 const PixelEvent = require('../models/PixelEvent');
 const Product = require('../models/Product');
 const Settings = require('../models/Settings');
+const { saleBlock } = require('../utils/saleState');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
 
@@ -328,6 +329,7 @@ exports.getRecommendations = async (req, res) => {
 
       const scored = products
          .filter((p) => String(p._id) !== String(excludeId))
+         .filter((p) => !saleBlock(p))
          .map((p) => {
             let score = (Number(p.rating) || 4.2) * 2 + (p.salePrice > 0 ? 1.5 : 0);
             score += (globalProductScores.get(String(p._id)) || 0) * 1.4;

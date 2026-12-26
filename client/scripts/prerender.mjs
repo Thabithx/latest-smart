@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { offSale, openLaunch } from '../src/utils/saleState.js';
 import { productOffer, validGtin } from '../src/utils/productSchema.js';
 
 const ORIGIN = 'https://latestsmartclothing.com';
@@ -107,6 +108,7 @@ function productPage(template, p) {
    const price = Number(productPrice(p) || 0);
    const images = (Array.isArray(p.images) ? p.images : []).filter((u) => /^https?:\/\//.test(u));
    const category = productCategory(p);
+   const off = offSale(p);
    const inStock = p.continueSellingOutOfStock || Number(p.stock || 0) > 0;
    const description = clip(
       (p.seoDescription || p.description || `${p.name} from ${BRAND} Clothing, Anuradhapura, Sri Lanka.`).replace(/\s+/g, ' ').trim() +
@@ -128,7 +130,7 @@ function productPage(template, p) {
          category,
          color: Array.isArray(p.colors) && p.colors.length ? p.colors.join(', ') : undefined,
          url,
-         offers: productOffer({ url, price, inStock, inStoreOnly: Boolean(p.inStoreOnly), sellerName: `${BRAND} Clothing` })
+         offers: productOffer({ url, price, inStock, inStoreOnly: Boolean(p.inStoreOnly), offSale: Boolean(off), saleEnds: openLaunch(p)?.endsAt, sellerName: `${BRAND} Clothing` })
       },
       {
          '@context': 'https://schema.org',
@@ -149,10 +151,10 @@ function productPage(template, p) {
           <div style="flex:1;min-width:260px">
             <p style="margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.6">${esc(category)}</p>
             <h1 style="margin:6px 0 10px;font-size:26px">${esc(p.name)}</h1>
-            ${p.inStoreOnly ? '' : `<p style="margin:0 0 12px;font-size:18px;font-weight:700">LKR ${price.toLocaleString('en-US')}</p>`}
+            ${p.inStoreOnly || off?.hidePrice ? '' : `<p style="margin:0 0 12px;font-size:18px;font-weight:700">LKR ${price.toLocaleString('en-US')}</p>`}
             <p style="line-height:1.6">${esc(p.description || '')}</p>
             ${Array.isArray(p.sizes) && p.sizes.length ? `<p>Sizes: ${p.sizes.map(esc).join(', ')}</p>` : ''}
-            <p>${p.inStoreOnly ? 'Available in our Anuradhapura shop only (New Bus Stand, near BOC Bank)' : `${inStock ? 'In stock' : 'Sold out'} · Island-wide delivery across Sri Lanka · Showroom at New Bus Stand, Anuradhapura`}</p>
+            <p>${off ? esc(off.title) : p.inStoreOnly ? 'Available in our Anuradhapura shop only (New Bus Stand, near BOC Bank)' : `${inStock ? 'In stock' : 'Sold out'} · Island-wide delivery across Sri Lanka · Showroom at New Bus Stand, Anuradhapura`}</p>
           </div>
         </article>
       </main>`;
@@ -169,7 +171,7 @@ function collectionPage(template, products) {
          (p) => `<li style="list-style:none"><a href="/products/${esc(p._id)}" style="color:inherit;text-decoration:none">
             ${p.images?.[0] ? `<img src="${esc(p.images[0])}" alt="${esc(p.name)}" width="240" height="300" loading="lazy" style="width:100%;height:auto;object-fit:cover" />` : ''}
             <span style="display:block;font-size:13px;margin-top:6px">${esc(p.name)}</span>
-            <span style="display:block;font-size:12px;font-weight:700">${p.inStoreOnly ? 'Available in shop' : `LKR ${Number(productPrice(p) || 0).toLocaleString('en-US')}`}</span>
+            <span style="display:block;font-size:12px;font-weight:700">${offSale(p) ? esc(offSale(p).note) : p.inStoreOnly ? 'Available in shop' : `LKR ${Number(productPrice(p) || 0).toLocaleString('en-US')}`}</span>
           </a></li>`
       )
       .join('');
@@ -188,6 +190,20 @@ function collectionPage(template, products) {
         <ul style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px;padding:0">${items}</ul>
       </main>`;
    return renderPage(template, { title, description, url, jsonLd, body });
+}
+
+// What a friend's postcard link looks like in WhatsApp before it is opened. One page serves every postcard: which
+// one it is sits in the part of the link after "#", which link previews never see.
+function postcardPage(template) {
+   return renderPage(template, {
+      title: 'A postcard for you',
+      description: 'It came a long way. Turn it over.',
+      url: `${ORIGIN}/postcard`,
+      image: `${ORIGIN}/images/postcard/preview.jpg`,
+      body: '<div style="min-height:100vh;background:#4E667A"></div>'
+   })
+      .replace(/<meta name="robots" content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex, follow" />')
+      .replace(/<meta property="og:image:alt" content="[^"]*"\s*\/?>/, '<meta property="og:image:alt" content="A vintage postcard of Lake Como" />');
 }
 
 function sitemap(products) {
@@ -254,6 +270,7 @@ async function main() {
    for (const p of products) {
       fs.writeFileSync(path.join(dist, 'products', `${p._id}.html`), withSeed(productPage(template, p)));
    }
+   fs.writeFileSync(path.join(dist, 'postcard.html'), withSeed(postcardPage(template)));
    fs.writeFileSync(path.join(dist, 'sitemap.xml'), sitemap(products));
    console.log(`[prerender] Wrote ${products.length} product pages, /products and sitemap.xml`);
 }

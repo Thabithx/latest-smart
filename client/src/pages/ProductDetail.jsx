@@ -20,6 +20,7 @@ import { SaveButton } from '../components/ui/SaveButton';
 import { RefundBanner } from '../components/ui/RefundBanner';
 import { advisorLink } from '../utils/clientService';
 import { productMatchesCategory } from '../utils/categories';
+import { offSale, openLaunch, shopDate } from '../utils/saleState';
 import { hasPrivateOffer } from '../utils/privateOffer';
 
 const DEFAULT_SIZE_CHART = {
@@ -146,7 +147,7 @@ export function ProductDetail() {
             const allRes = await api.get('/products?limit=1000');
             const allProds = allRes.data.data || [];
             const catHint = prodData.category?.name || prodData.productType || '';
-            const rankedLocal = metaPixel.rankRecommendedProducts(allProds, {
+            const rankedLocal = metaPixel.rankRecommendedProducts(allProds.filter((p) => !offSale(p)), {
                excludeIds: [id],
                categoryHint: catHint,
                limit: 4
@@ -222,9 +223,11 @@ export function ProductDetail() {
    const fallbackImg = getProductFallbackImage(product);
    const rawImages = product.images?.length > 0 ? product.images : [fallbackImg];
    const productImages = rawImages.map((src) => toOptimizedImageSrc(src));
-   const inStoreOnly = Boolean(product.inStoreOnly);
+   const off = offSale(product);
+   const launch = openLaunch(product);
+   const inStoreOnly = Boolean(product.inStoreOnly) && !off;
    const fallbackChart = getSizeChartDiagramType(product) === 'pants' ? DEFAULT_PANTS_CHART : DEFAULT_SIZE_CHART;
-   const canPurchase = !inStoreOnly && !isOutOfStock && (!product.sizes?.length || Boolean(selectedSize));
+   const canPurchase = !off && !inStoreOnly && !isOutOfStock && (!product.sizes?.length || Boolean(selectedSize));
 
    const handleAddToCart = async () => {
       if (!canPurchase) return;
@@ -281,12 +284,14 @@ export function ProductDetail() {
                   url: `https://latestsmartclothing.com/products/${product._id}`,
                   price: effectivePrice,
                   inStock: !isOutOfStock,
-                  inStoreOnly
+                  inStoreOnly,
+                  offSale: Boolean(off),
+                  saleEnds: launch?.endsAt
                })
             }}
          />
 
-         {!inStoreOnly && <RefundBanner />}
+         {!inStoreOnly && !off && <RefundBanner />}
          <div className="lx-piece">
             {/* LEFT: PHOTOS */}
             <div className="lx-piece-gallery">
@@ -331,17 +336,18 @@ export function ProductDetail() {
                <div className="lx-piece-info">
                   <div>
                      <h1>{product.name}</h1>
-                     {(inStoreOnly || isOutOfStock) && (
+                     {launch && <p className="mt-1.5 text-[13px] text-white/75">{launch.name}, until {shopDate(launch.endsAt)}</p>}
+                     {!off && (inStoreOnly || isOutOfStock) && (
                         <p className="mt-1.5 text-[13px] text-white/65">{inStoreOnly ? 'In shop only' : 'Sold out'}</p>
                      )}
-                     {!inStoreOnly && (
+                     {!inStoreOnly && !off?.hidePrice && (
                         <>
                            <p className="lx-piece-price">
                               <span>LKR {effectivePrice.toLocaleString()}</span>
                               {hasSale && <s>LKR {product.price.toLocaleString()}</s>}
                               {hasSale && <em className="lx-accent">The Private Offer</em>}
                            </p>
-                           <KokoWidget price={effectivePrice} className="mt-2" />
+                           {!off && <KokoWidget price={effectivePrice} className="mt-2" />}
                         </>
                      )}
                   </div>
@@ -370,7 +376,7 @@ export function ProductDetail() {
                      </div>
                   )}
 
-                  <div>
+                  {!off && <div>
                      <div className="flex justify-between items-center gap-3 mb-2">
                         <p className="lx-piece-label"><b>Size</b> <span>{selectedSize}</span></p>
                         <button
@@ -405,9 +411,15 @@ export function ProductDetail() {
                            );
                         })}
                      </div>
-                  </div>
+                  </div>}
 
-                  {inStoreOnly ? (
+                  {off ? (
+                     <div className="lx-off-sale">
+                        <p className="lx-serif">{off.title}</p>
+                        <p>{off.text}</p>
+                        <Link to="/products" className="lx-inline">See what is available</Link>
+                     </div>
+                  ) : inStoreOnly ? (
                      <div>
                         <InStoreOnlyPanel productName={product.name} size={selectedSize} color={selectedColor} />
                      </div>
@@ -492,6 +504,13 @@ export function ProductDetail() {
                   </div>
                   )}
 
+                  {!off && (
+                     <p className="text-[13px] text-white/75">
+                        Know someone it would suit?{' '}
+                        <Link to={`/postcard/${product._id}`} className="lx-inline">Send them a postcard</Link>
+                     </p>
+                  )}
+
                   <div className="lx-folds">
                      <details>
                         <summary>Product details</summary>
@@ -556,9 +575,11 @@ export function ProductDetail() {
          <div className="lg:hidden fixed bottom-0 inset-x-0 z-[85] bg-[#161616]/95 backdrop-blur-md border-t border-white/15 px-4 py-3 flex items-center justify-between gap-2.5">
             <div className="min-w-0">
                <p className="text-xs font-bold text-white truncate">{product.name}</p>
-               <p className="text-sm font-extrabold text-white">{inStoreOnly ? 'Available in our shop' : `LKR ${effectivePrice.toLocaleString()}`}</p>
+               <p className="text-sm font-extrabold text-white">{off ? off.note : inStoreOnly ? 'Available in our shop' : `LKR ${effectivePrice.toLocaleString()}`}</p>
             </div>
-            {inStoreOnly ? (
+            {off ? (
+               <Link to="/products" className="lx-inline shrink-0 py-3 text-[13px] text-white">See what is available</Link>
+            ) : inStoreOnly ? (
                <a
                   href={SHOP_MAP_URL}
                   target="_blank"
