@@ -13,7 +13,7 @@ export function ClientService() {
             <div>
                <img src="/images/service-delivery.webp" alt="" width="519" height="460" loading="lazy" decoding="async" />
                <h3 className="lx-serif">Delivered to your door</h3>
-               <p>Anywhere in Sri Lanka in one to three business days. Complimentary above LKR 10,000.</p>
+               <p>Free express fast shipping anywhere in Sri Lanka, in one to three business days.</p>
                <Link to="/shipping-policy">Discover more</Link>
             </div>
             <div>

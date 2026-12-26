@@ -33,8 +33,8 @@ export function RefundPolicy() {
                'Refunds are made to the card or account you paid with, through our payment provider, PayHere.',
                'We start the refund within 7 business days of approving it. Approval happens after we receive and inspect the returned item, where a return is needed.',
                'Your bank may take a further 5-10 business days to show the money in your account.',
-               'If we are at fault (wrong, damaged or defective item), you pay nothing: the original delivery fee is refunded too, and the return pickup is free.',
-               'For any other refund, we refund the item price. The original delivery fee is not refunded, and a Rs. 900 return courier fee is taken from the refund.'
+               'If we are at fault (wrong, damaged or defective item), you pay nothing: the return pickup is free.',
+               'For any other refund, we refund the item price, less a Rs. 900 return courier fee.'
             ]} />
          </PolicySection>
 

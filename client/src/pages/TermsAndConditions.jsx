@@ -34,7 +34,7 @@ export function TermsAndConditions() {
          <PolicySection n={4} title="Payment">
             <p>
                Online orders are paid at checkout by credit or debit card or the other options shown, processed securely by PayHere. Your order is
-               confirmed once payment is successful. The delivery fee is shown before you pay.
+               confirmed once payment is successful. Delivery is free on every order.
             </p>
          </PolicySection>
 

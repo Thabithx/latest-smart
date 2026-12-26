@@ -1,11 +1,10 @@
 const Product = require('../models/Product');
 const Discount = require('../models/Discount');
 const { saleBlock } = require('./saleState');
-const enterpriseStore = require('../services/enterpriseStore');
 const { evaluateDiscountEligibility } = require('../controllers/discountController');
 
-const DEFAULT_FREE_SHIPPING_FROM = 10000;
-const DEFAULT_SHIPPING_RATE = 390;
+/** Delivery is free on every online order. */
+const SHIPPING_PRICE = 0;
 
 function priceError(message, statusCode = 400) {
    const err = new Error(message);
@@ -13,26 +12,11 @@ function priceError(message, statusCode = 400) {
    return err;
 }
 
-/** Same rule matching the checkout page uses, so both sides agree on shipping. */
-async function resolveShipping(city, subtotal) {
-   let rules = [];
-   try {
-      rules = (await enterpriseStore.listCollection('shippingRules')).filter((r) => r.active !== false);
-   } catch {
-      rules = [];
-   }
-   const cityKey = String(city || '').toLowerCase();
-   const matched = rules.find((r) => cityKey && String(r.zone || '').toLowerCase().includes(cityKey)) || rules[0];
-   const freeLimit = matched?.freeThreshold > 0 ? Number(matched.freeThreshold) : DEFAULT_FREE_SHIPPING_FROM;
-   const baseRate = matched?.rate > 0 ? Number(matched.rate) : DEFAULT_SHIPPING_RATE;
-   return subtotal >= freeLimit ? 0 : baseRate;
-}
-
 /**
  * Rebuilds an online order's lines and totals from the database so the amount charged
  * can never be lowered by editing the request in the browser.
  */
-async function priceOnlineOrder({ orderItems = [], discountCode = '', city = '' }) {
+async function priceOnlineOrder({ orderItems = [], discountCode = '' }) {
    if (!Array.isArray(orderItems) || orderItems.length === 0) throw priceError('No order items');
 
    const lines = [];
@@ -84,7 +68,6 @@ async function priceOnlineOrder({ orderItems = [], discountCode = '', city = '' 
    const itemsPrice = lines.reduce((s, l) => s + l.price * l.qty, 0);
 
    let discountAmount = 0;
-   let freeShipping = false;
    let appliedCode = '';
    const code = String(discountCode || '').trim().toUpperCase();
    if (code) {
@@ -96,11 +79,10 @@ async function priceOnlineOrder({ orderItems = [], discountCode = '', city = '' 
       );
       if (!result.valid) throw priceError(`Discount ${code}: ${result.message}`);
       discountAmount = Math.min(itemsPrice, Number(result.discountAmount || 0));
-      freeShipping = Boolean(result.freeShipping);
       appliedCode = code;
    }
 
-   const shippingPrice = freeShipping ? 0 : await resolveShipping(city, itemsPrice);
+   const shippingPrice = SHIPPING_PRICE;
    const totalPrice = Math.max(0, itemsPrice - discountAmount + shippingPrice);
 
    return {
@@ -113,4 +95,4 @@ async function priceOnlineOrder({ orderItems = [], discountCode = '', city = '' 
    };
 }
 
-module.exports = { priceOnlineOrder, resolveShipping };
+module.exports = { priceOnlineOrder };

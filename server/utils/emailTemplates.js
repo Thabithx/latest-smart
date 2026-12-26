@@ -132,7 +132,7 @@ exports.orderConfirmationTemplate = (order, user, isAdmin = false) => {
             </tr>` : ''}
             <tr>
                <td style="padding: 5px 0; color: #666666;">Express Fast Shipping (1-2 business days)</td>
-               <td class="text-right" style="padding: 5px 0;">Rs ${order.shippingPrice.toLocaleString()}.00</td>
+               <td class="text-right" style="padding: 5px 0;">${Number(order.shippingPrice || 0) > 0 ? `Rs ${Number(order.shippingPrice).toLocaleString()}.00` : 'Free'}</td>
             </tr>
             <tr class="total-row">
                <td>Total</td>

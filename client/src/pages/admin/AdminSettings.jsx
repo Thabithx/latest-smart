@@ -22,20 +22,14 @@ const SETTINGS_SECTIONS = [
 export default function AdminSettings() {
    const { section = 'store' } = useParams();
    const [settings, setSettings] = useState({});
-   const [shippingRules, setShippingRules] = useState([]);
-   const [newRule, setNewRule] = useState({ name: '', zone: 'All Island', conditionType: 'flat', rate: 450, freeThreshold: 10000 });
    const [loading, setLoading] = useState(true);
    const [saving, setSaving] = useState(false);
 
    const loadAll = async () => {
       setLoading(true);
       try {
-         const [sRes, rRes] = await Promise.all([
-            api.get('/settings'),
-            api.get('/enterprise/shipping-rules').catch(() => ({ data: { data: [] } }))
-         ]);
+         const sRes = await api.get('/settings');
          setSettings(sRes.data?.data || {});
-         setShippingRules(rRes.data?.data || []);
       } catch (err) {
          console.error('Settings load error:', err);
       } finally {
@@ -55,22 +49,6 @@ export default function AdminSettings() {
          alert('Save failed: ' + (err.response?.data?.message || err.message));
       } finally {
          setSaving(false);
-      }
-   };
-
-   const addShippingRule = async (e) => {
-      e.preventDefault();
-      try {
-         const res = await api.post('/enterprise/shipping-rules', {
-            ...newRule,
-            rate: Number(newRule.rate || 0),
-            freeThreshold: Number(newRule.freeThreshold || 0),
-            active: true
-         });
-         setShippingRules((p) => [res.data.data, ...p]);
-         setNewRule({ name: '', zone: 'Colombo Metro', conditionType: 'flat', rate: 350, freeThreshold: 10000 });
-      } catch (err) {
-         alert('Add shipping rule failed: ' + (err.response?.data?.message || err.message));
       }
    };
 
@@ -151,10 +129,6 @@ export default function AdminSettings() {
                      {section === 'checkout' && (
                         <ShopifyCard title="Checkout Rules & Order Formatting">
                            <div className="space-y-3 text-xs">
-                              <div className="grid grid-cols-2 gap-4">
-                                 <div><label className="block font-medium mb-1">Free Express Shipping Above (LKR)</label><input type="number" value={settings.freeShippingThreshold ?? 10000} onChange={(e) => updateField('freeShippingThreshold', Number(e.target.value))} className="w-full px-3 py-2 border rounded-lg" /></div>
-                                 <div><label className="block font-medium mb-1">Standard Islandwide Delivery Fee (LKR)</label><input type="number" value={settings.standardShippingFee ?? 450} onChange={(e) => updateField('standardShippingFee', Number(e.target.value))} className="w-full px-3 py-2 border rounded-lg" /></div>
-                              </div>
                               <label className="flex items-center gap-2 font-medium cursor-pointer"><input type="checkbox" checked={settings.allowGuestCheckout !== false} onChange={(e) => updateField('allowGuestCheckout', e.target.checked)} /> Enable frictionless guest checkout</label>
                               <label className="flex items-center gap-2 font-medium cursor-pointer"><input type="checkbox" checked={settings.requireSecondPhoneForFadar === true} onChange={(e) => updateField('requireSecondPhoneForFadar', e.target.checked)} /> Request secondary phone number at checkout</label>
                            </div>
@@ -181,22 +155,8 @@ export default function AdminSettings() {
                                  <div><label className="block font-medium mb-1">Default Parcel Weight (kg)</label><input type="number" step="0.1" value={settings.fadarDefaultWeight ?? 1} onChange={(e) => updateField('fadarDefaultWeight', Number(e.target.value))} className="w-full px-3 py-2 border rounded-lg" /></div>
                               </div>
                            </ShopifyCard>
-                           <ShopifyCard title="Zone & Weight Shipping Rules">
-                              <form onSubmit={addShippingRule} className="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-4 text-xs">
-                                 <input required placeholder="Rule name" value={newRule.name} onChange={(e) => setNewRule({ ...newRule, name: e.target.value })} className="px-2.5 py-2 border rounded-lg" />
-                                 <input placeholder="Zone (e.g. Colombo)" value={newRule.zone} onChange={(e) => setNewRule({ ...newRule, zone: e.target.value })} className="px-2.5 py-2 border rounded-lg" />
-                                 <input type="number" placeholder="Fee (LKR)" value={newRule.rate} onChange={(e) => setNewRule({ ...newRule, rate: e.target.value })} className="px-2.5 py-2 border rounded-lg" />
-                                 <input type="number" placeholder="Free above" value={newRule.freeThreshold} onChange={(e) => setNewRule({ ...newRule, freeThreshold: e.target.value })} className="px-2.5 py-2 border rounded-lg" />
-                                 <button type="submit" className="px-3 py-2 rounded-lg bg-[#1A1A1A] text-white font-semibold inline-flex items-center justify-center gap-1"><Plus size={13} /> Add Rule</button>
-                              </form>
-                              <div className="divide-y text-xs">
-                                 {shippingRules.map((r) => (
-                                    <div key={r._id} className="py-2 flex items-center justify-between">
-                                       <span><strong>{r.name}</strong> ({r.zone}) — LKR {r.rate} {r.freeThreshold > 0 ? `(Free above ${Number(r.freeThreshold).toLocaleString()})` : ''}</span>
-                                       <ActionDeleteButton onClick={async () => { await api.delete(`/enterprise/shipping-rules/${r._id}`); setShippingRules((p) => p.filter((x) => x._id !== r._id)); }} />
-                                    </div>
-                                 ))}
-                              </div>
+                           <ShopifyCard title="Delivery charge">
+                              <p className="text-xs text-[#616161]">Delivery is free on every online order, so there are no rates to set.</p>
                            </ShopifyCard>
                         </div>
                      )}

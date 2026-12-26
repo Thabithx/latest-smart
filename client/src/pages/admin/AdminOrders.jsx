@@ -76,7 +76,7 @@ const CreateOrderModal = ({ isOpen, onClose, onCreated, defaultDraft = false }) 
    const [discountCode, setDiscountCode] = useState('');
    const [discountAmount, setDiscountAmount] = useState(0);
    const [discountFeedback, setDiscountFeedback] = useState('');
-   const [shippingPrice, setShippingPrice] = useState(450);
+   const [shippingPrice, setShippingPrice] = useState(0);
    const [parcelWeight, setParcelWeight] = useState(1);
    const [tagsInput, setTagsInput] = useState('');
    const [isPaid, setIsPaid] = useState(false);
@@ -154,7 +154,6 @@ const CreateOrderModal = ({ isOpen, onClose, onCreated, defaultDraft = false }) 
    };
 
    const itemsSubtotal = items.reduce((sum, it) => sum + Number(it.price || 0) * Number(it.qty || 1), 0);
-   const effectiveShipping = itemsSubtotal >= 10000 && Number(shippingPrice) === 450 ? 0 : Number(shippingPrice || 0);
    const total = Math.max(0, itemsSubtotal + Number(shippingPrice || 0) - Number(discountAmount || 0));
 
    const applyDiscount = async () => {
@@ -463,15 +462,6 @@ const CreateOrderModal = ({ isOpen, onClose, onCreated, defaultDraft = false }) 
                            <span className="text-[11px] font-medium text-[#008060]">{discountFeedback}</span>
                         )}
                      </div>
-                     {itemsSubtotal >= 10000 && Number(shippingPrice) > 0 && effectiveShipping === 0 && (
-                        <button
-                           type="button"
-                           onClick={() => setShippingPrice(0)}
-                           className="text-[11px] font-medium text-[#008060] hover:underline"
-                        >
-                           Order over LKR 10,000 · Set Free Shipping
-                        </button>
-                     )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 border-t border-[#EFEFEF]">

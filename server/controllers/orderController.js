@@ -83,8 +83,7 @@ exports.createOrder = async (req, res) => {
 
       const priced = await priceOnlineOrder({
          orderItems,
-         discountCode: req.body.discountCode,
-         city: shippingAddress.city
+         discountCode: req.body.discountCode
       });
 
       if (clientTotal !== undefined && Math.abs(Number(clientTotal) - priced.totalPrice) > 1) {

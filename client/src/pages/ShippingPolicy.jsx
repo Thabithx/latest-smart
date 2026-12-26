@@ -18,8 +18,8 @@ export function ShippingPolicy() {
                <p className="text-xs text-white/55">After dispatch, for most areas. All orders arrive within 1-5 business days.</p>
             </PolicyCard>
             <PolicyCard title="Free delivery">
-               <p className="text-base font-bold text-white">Over LKR 10,000</p>
-               <p className="text-xs text-white/55">The delivery fee is shown at checkout before you pay.</p>
+               <p className="text-base font-bold text-white">On every order</p>
+               <p className="text-xs text-white/55">No minimum spend, anywhere in Sri Lanka.</p>
             </PolicyCard>
          </div>
 
@@ -44,8 +44,7 @@ export function ShippingPolicy() {
 
          <PolicySection n={3} title="Delivery Charges">
             <p>
-               Express Fast Shipping is charged at the rate shown in your bag and at checkout, and is free on orders over LKR 10,000.
-               You will always see the delivery fee before you pay.
+               Express Fast Shipping is free on every order, anywhere in Sri Lanka. There is no minimum spend.
             </p>
          </PolicySection>
 

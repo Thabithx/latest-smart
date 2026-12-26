@@ -6,7 +6,7 @@ import Meta from '../components/ui/Meta';
 import { KokoWidget } from '../components/ui/KokoWidget';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import * as metaPixel from '../utils/metaPixel';
-import { useShippingRules, computeShipping, SHIPPING_LABEL, SHIPPING_ETA } from '../utils/shipping';
+import { SHIPPING_LABEL, SHIPPING_ETA } from '../utils/shipping';
 
 export function Cart() {
    const { cart, removeFromCart, updateQuantity, loading } = useCart();
@@ -18,10 +18,7 @@ export function Cart() {
       return acc + price * item.quantity;
    }, 0);
 
-   const shippingRules = useShippingRules();
-   const { fee: shippingPrice, freeFrom: freeThreshold } = computeShipping(shippingRules, '', subtotal);
-   const totalPrice = subtotal + shippingPrice;
-   const remaining = Math.max(0, freeThreshold - subtotal);
+   const totalPrice = subtotal;
 
    if (loading) {
       return (
@@ -148,23 +145,14 @@ export function Cart() {
                   <div className="bg-[#161616] border border-white/15 p-6 space-y-6 lg:sticky lg:top-24">
                      <h2 className="text-sm font-extrabold uppercase tracking-[0.16em] text-white">Order Summary</h2>
 
-                     <p className="text-[13px] text-white/70">
-                        {remaining === 0 ? 'Your delivery is complimentary.' : `Complimentary delivery with LKR ${remaining.toLocaleString()} more.`}
-                     </p>
-
                      <div className="space-y-3 text-sm">
                         <div className="flex justify-between text-white/65">
                            <span>Subtotal</span>
                            <span className="font-semibold text-white">LKR {subtotal.toLocaleString()}</span>
                         </div>
                         <div className="flex justify-between items-start text-white/65">
-                           <span className="flex flex-col">
-                              <span>{SHIPPING_LABEL}</span>
-                              <span className="text-[11px] text-white/45">{SHIPPING_ETA}</span>
-                           </span>
-                           <span className={shippingPrice === 0 ? 'text-white' : 'font-semibold text-white'}>
-                              {shippingPrice === 0 ? 'Complimentary' : `LKR ${shippingPrice.toLocaleString()}`}
-                           </span>
+                           <span>{SHIPPING_LABEL}</span>
+                           <span>{SHIPPING_ETA}</span>
                         </div>
                         <div className="border-t border-white/15 pt-4 flex justify-between items-baseline">
                            <span className="text-sm font-bold text-white">Total</span>

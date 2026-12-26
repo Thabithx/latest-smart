@@ -15,7 +15,7 @@ import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { getProductFallbackImage } from '../utils/colorSwatch';
 import { toOptimizedImageSrc } from '../utils/imageOptimizer';
 import * as metaPixel from '../utils/metaPixel';
-import { useShippingRules, computeShipping, SHIPPING_LABEL, SHIPPING_ETA } from '../utils/shipping';
+import { SHIPPING_LABEL, SHIPPING_ETA } from '../utils/shipping';
 
 function launchPayHereSdk(params, { onCompleted, onDismissed, onError }) {
    const ph = window.payhere;
@@ -62,7 +62,6 @@ export function Checkout() {
    const [errorMsg, setErrorMsg] = useState('');
    const [paymentMethod, setPaymentMethod] = useState('PayHere');
    const [showMobileSummary, setShowMobileSummary] = useState(false);
-   const shippingRules = useShippingRules();
    const [promoInput, setPromoInput] = useState('');
    const [appliedPromo, setAppliedPromo] = useState(null);
    const [promoMsg, setPromoMsg] = useState('');
@@ -122,10 +121,8 @@ export function Checkout() {
       }
    }, [validCart, subtotal]);
 
-   const rawShipping = computeShipping(shippingRules, formData.city, subtotal).fee;
-   const shippingPrice = appliedPromo?.freeShipping ? 0 : rawShipping;
    const discountAmount = Number(appliedPromo?.discountAmount || 0);
-   const totalPrice = Math.max(0, subtotal - discountAmount + shippingPrice);
+   const totalPrice = Math.max(0, subtotal - discountAmount);
 
    const applyPromoCode = async (codeOverride) => {
       const codeToTry = String(typeof codeOverride === 'string' ? codeOverride : promoInput).trim();
@@ -146,7 +143,6 @@ export function Checkout() {
             setAppliedPromo({
                code: res.data.discount?.code || codeToTry.toUpperCase(),
                discountAmount: Number(res.data.discountAmount || 0),
-               freeShipping: Boolean(res.data.freeShipping),
                subtotal
             });
             setPromoMsg('Discount applied');
@@ -225,7 +221,7 @@ export function Checkout() {
             },
             paymentMethod,
             itemsPrice: subtotal,
-            shippingPrice,
+            shippingPrice: 0,
             discountCode: appliedPromo?.code || '',
             discountAmount,
             totalPrice
@@ -667,13 +663,8 @@ export function Checkout() {
                            </div>
                         )}
                         <div className="flex justify-between items-start text-white/65">
-                           <span className="flex flex-col">
-                              <span>{SHIPPING_LABEL}</span>
-                              <span className="text-[11px] text-white/45">{SHIPPING_ETA}</span>
-                           </span>
-                           <span className={shippingPrice === 0 ? 'text-white font-semibold' : 'font-semibold text-white'}>
-                              {shippingPrice === 0 ? 'Complimentary' : `LKR ${shippingPrice.toLocaleString()}`}
-                           </span>
+                           <span>{SHIPPING_LABEL}</span>
+                           <span>{SHIPPING_ETA}</span>
                         </div>
                         <div className="border-t border-white/15 pt-4 flex justify-between items-baseline">
                            <span className="font-bold text-white">Total Due</span>

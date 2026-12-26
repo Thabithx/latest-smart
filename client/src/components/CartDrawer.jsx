@@ -8,7 +8,7 @@ import { toThumbnailImageSrc, handleImageError } from '../utils/imageOptimizer';
 import api from '../services/api';
 import * as metaPixel from '../utils/metaPixel';
 import { offSale } from '../utils/saleState';
-import { useShippingRules, computeShipping, SHIPPING_LABEL, SHIPPING_ETA } from '../utils/shipping';
+import { SHIPPING_LABEL, SHIPPING_ETA } from '../utils/shipping';
 
 export function CartDrawer() {
    const { cart, isCartOpen, closeCart, updateQuantity, removeFromCart } = useCart();
@@ -35,9 +35,6 @@ export function CartDrawer() {
       return acc + price * item.quantity;
    }, 0);
 
-   const shippingRules = useShippingRules();
-   const { fee: shippingPrice, freeFrom: freeShippingThreshold } = computeShipping(shippingRules, '', subtotal);
-   const remainingForFree = Math.max(0, freeShippingThreshold - subtotal);
 
    useEffect(() => {
       const dialog = dialogRef.current;
@@ -168,9 +165,8 @@ export function CartDrawer() {
          {/* Footer */}
          {validItems.length > 0 && (
             <div className="lx-bag-end">
-               <p><span>{SHIPPING_LABEL}, {SHIPPING_ETA}</span><span>{shippingPrice === 0 ? 'Complimentary' : `LKR ${shippingPrice.toLocaleString()}`}</span></p>
-               {remainingForFree > 0 && <p><span>Complimentary delivery with LKR {remainingForFree.toLocaleString()} more</span></p>}
-               <p className="lx-bag-total"><span>Total</span><span>LKR {(subtotal + shippingPrice).toLocaleString()}</span></p>
+               <p><span>{SHIPPING_LABEL}</span><span>{SHIPPING_ETA}</span></p>
+               <p className="lx-bag-total"><span>Total</span><span>LKR {subtotal.toLocaleString()}</span></p>
                <button
                   type="button"
                   onClick={() => {

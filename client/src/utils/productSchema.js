@@ -3,8 +3,6 @@
  * and the live product page. Keep these in step with the policy pages and checkout shipping.
  */
 const ORIGIN = 'https://latestsmartclothing.com';
-export const SHIPPING_RATE_LKR = 390; // checkout default when no custom shipping rule matches
-export const FREE_SHIPPING_FROM_LKR = 10000;
 export const EXCHANGE_DAYS = 7;
 export const EXCHANGE_COURIER_FEE_LKR = 400;
 
@@ -23,13 +21,13 @@ export const merchantReturnPolicy = {
    merchantReturnLink: `${ORIGIN}/exchange-policy`
 };
 
-/** Island-wide delivery, 1-3 business days, free from LKR 10,000: matches /shipping-policy. */
-export function shippingDetails(price) {
+/** Island-wide delivery, 1-3 business days, free on every order: matches /shipping-policy. */
+export function shippingDetails() {
    return {
       '@type': 'OfferShippingDetails',
       shippingRate: {
          '@type': 'MonetaryAmount',
-         value: Number(price) >= FREE_SHIPPING_FROM_LKR ? 0 : SHIPPING_RATE_LKR,
+         value: 0,
          currency: 'LKR'
       },
       shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'LK' },
@@ -68,7 +66,7 @@ export function productOffer({ url, price, inStock, inStoreOnly = false, offSale
       availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@type': 'Organization', name: sellerName },
-      shippingDetails: shippingDetails(price),
+      shippingDetails: shippingDetails(),
       hasMerchantReturnPolicy: merchantReturnPolicy
    };
 }

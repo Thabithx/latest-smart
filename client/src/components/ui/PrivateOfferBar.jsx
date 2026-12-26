@@ -5,7 +5,7 @@ import { advisorLink } from '../../utils/clientService';
 
 const NOTES = [
    { text: 'Book a private visit to our store', href: advisorLink('Hello Latest Smart, I would like to arrange a private visit.') },
-   { text: 'Complimentary delivery above LKR 10,000', to: '/products' },
+   { text: 'Free express fast shipping across Sri Lanka', to: '/products' },
    { text: 'Seven days to return, no reason needed', to: '/#showroom' },
    { text: 'Speak with your personal advisor', href: advisorLink() }
 ];
