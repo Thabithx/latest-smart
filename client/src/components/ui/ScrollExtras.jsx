@@ -37,7 +37,7 @@ export function ScrollExtras() {
                   transition={{ type: 'spring', stiffness: 320, damping: 24 }}
                   data-on-photo="true"
                   style={{ backgroundColor: '#FFFFFF', color: '#2B0B0F', borderColor: 'rgba(0,0,0,0.08)' }}
-                  className="ls-keep-dark ls-keep-white fixed right-4 bottom-24 md:bottom-6 z-[90] w-9 h-9 inline-flex items-center justify-center rounded-full border "
+                  className="ls-keep-dark ls-keep-white fixed right-5 bottom-[152px] md:right-4 md:bottom-6 z-[84] w-9 h-9 inline-flex items-center justify-center rounded-full border "
                >
                   <ArrowUp size={15} strokeWidth={1.4} />
                </Motion.button>

@@ -5,6 +5,7 @@ import { CartDrawer } from '../CartDrawer';
 import { MobileBottomNav } from './MobileBottomNav';
 import { initSmoothScroll } from '../../utils/smoothScroll';
 import { ScrollExtras } from '../ui/ScrollExtras';
+import { StoreMusic } from '../ui/StoreMusic';
 
 export function Layout({ children }) {
    // Inertial wheel scrolling on desktop storefront pages only (admin keeps native scrolling)
@@ -23,6 +24,7 @@ export function Layout({ children }) {
          <MobileBottomNav />
          <CartDrawer />
          <ScrollExtras />
+         <StoreMusic />
       </div>
    );
 }
