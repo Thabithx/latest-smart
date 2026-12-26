@@ -78,6 +78,14 @@ function readBuildSeed(key) {
    return { ts: 0, data };
 }
 
+/** With the server unreachable, a product page can still show its piece from the list built into the HTML */
+function readSeedProduct(url, err) {
+   const id = /^\/products\/([\w-]+)$/.exec(url)?.[1];
+   if (!id || (err.response && err.response.status < 500)) return null;
+   const data = readBuildSeed('/products?limit=1000')?.data?.data?.find((p) => p._id === id || p.slug === id);
+   return data ? { success: true, data } : null;
+}
+
 export function clearApiCache() {
    responseCache.clear();
    try {
@@ -152,6 +160,11 @@ api.get = (url, config = {}) => {
          responseCache.set(key, { ts: Date.now(), response: res });
          writePersistentCache(key, res.data);
          return res;
+      })
+      .catch((err) => {
+         const data = readSeedProduct(url, err);
+         if (!data) throw err;
+         return { status: 200, data, headers: {}, config, stale: true };
       })
       .finally(() => {
          inflightReads.delete(key);
