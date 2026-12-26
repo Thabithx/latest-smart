@@ -77,7 +77,7 @@ function Delivered({ card }) {
                </div>
             )}
          </div>
-         <StoreMusic note />
+         <StoreMusic />
       </main>
    );
 }

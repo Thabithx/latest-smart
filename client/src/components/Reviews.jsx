@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Star, Upload, X, Check, Loader2, ChevronDown, Trash2 } from 'lucide-react';
+import { BadgeCheck, Star, Upload, X, Loader2, ChevronDown, Trash2 } from 'lucide-react';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { cn } from '../utils/cn';
@@ -181,6 +181,7 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
                         required
                      />
                   </div>
+                  <p className="text-[12px] text-white/60">Use the email from your order and your review is marked Verified buyer.</p>
 
                   <textarea
                      value={formData.comment}
@@ -237,9 +238,11 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
                   <div className="flex items-center justify-between gap-3 pr-8">
                      <div className="flex items-center gap-2.5 flex-wrap">
                         <span className="text-sm font-bold text-white">{review.name || 'Client'}</span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-white/10 text-[10px] font-bold uppercase tracking-wider text-white/80">
-                           <Check size={10} /> Verified
-                        </span>
+                        {review.isVerified && (
+                           <span className="inline-flex items-center gap-1 text-[13px] text-[var(--lx-wine)]">
+                              <BadgeCheck size={16} strokeWidth={1.6} aria-hidden="true" /> Verified buyer
+                           </span>
+                        )}
                      </div>
                      <div className="flex gap-0.5">
                         {[...Array(5)].map((_, idx) => (

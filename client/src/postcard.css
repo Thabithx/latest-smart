@@ -119,9 +119,7 @@
 .pc-lost { max-width: 420px; text-align: center; }
 .pc-lost h1 { font-size: 38px; line-height: 1.1; color: inherit; }
 .pc-lost p { margin: 18px 0 26px; }
-#root .lx-sound.pc-note { mix-blend-mode: normal; color: #FBF3E2 !important; opacity: 0.55; }
-#root .lx-sound.pc-note[data-playing] { opacity: 1; }
-.pc-note[data-playing] svg { animation: pc-bob 900ms ease-in-out infinite alternate; }
+#root .pc-room .lx-sound { mix-blend-mode: normal; color: #FBF3E2 !important; }
 
 @media (max-width: 899px) {
   .pc-send { grid-template-columns: minmax(0, 1fr); min-height: 0; }
@@ -133,6 +131,6 @@
   .pc-room { padding: 28px 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pc-card *, .pc-arrive, .pc-flown, .pc-after, .pc-desk > .pc-flip, .pc-note svg { animation: none !important; transition: none !important; }
+  .pc-card *, .pc-arrive, .pc-flown, .pc-after, .pc-desk > .pc-flip { animation: none !important; transition: none !important; }
   .pc-plane { display: none; }
 }

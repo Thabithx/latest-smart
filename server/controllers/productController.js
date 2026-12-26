@@ -2,7 +2,7 @@ const Product = require('../models/Product');
 const slugify = require('slugify');
 const { isDevStore } = require('../config/database');
 const devStore = require('../devStore');
-const { isStaffRole } = require('../middleware/rbac');
+const { hasBought } = require('../utils/verifiedBuyer');
 const { collectCodesFromList, prepareProductPayload } = require('../utils/productCodes');
 
 async function getUsedCodes(excludeId = null) {
@@ -446,6 +446,8 @@ exports.createProductReview = async (req, res) => {
       }
       const cleanImages = Array.isArray(images) ? images.filter((u) => typeof u === 'string' && /^(https?:\/\/|\/)/.test(u)).slice(0, 8) : [];
 
+      const isVerified = await hasBought({ productId: req.params.id, userId: req.user?._id, email });
+
       if (isDevStore()) {
          const review = devStore.addProductReview(req.params.id, {
             rating,
@@ -453,7 +455,7 @@ exports.createProductReview = async (req, res) => {
             name,
             email,
             images: cleanImages,
-            isVerified: req.user ? isStaffRole(req.user.role) : false
+            isVerified
          });
          if (!review) {
             return res.status(404).json({ success: false, message: 'Product not found' });
@@ -474,7 +476,7 @@ exports.createProductReview = async (req, res) => {
          comment: cleanComment,
          images: cleanImages,
          user: req.user ? req.user._id : null,
-         isVerified: req.user ? isStaffRole(req.user.role) : false,
+         isVerified,
          createdAt: new Date()
       };
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { BadgeCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Meta, { HOME_TITLE, HOME_DESCRIPTION } from '../components/ui/Meta';
 import { ProductCard } from '../components/ui/ProductCard';
@@ -52,8 +53,8 @@ export function Home() {
          .flatMap((p) =>
             (p.reviews || []).map((r) => ({
                id: r._id || `${p._id}-${r.name}`,
-               name: r.name || 'Verified Buyer',
-               location: 'Verified Customer',
+               name: r.name || 'Client',
+               verified: Boolean(r.isVerified),
                item: p.name,
                quote: r.comment
             }))
@@ -107,7 +108,10 @@ export function Home() {
                {testimonials.map((t) => (
                   <blockquote key={t.id}>
                      <p className="lx-serif">{t.quote}</p>
-                     <footer>{t.name}, on the {t.item}</footer>
+                     <footer>
+                        {t.name}, on the {t.item}
+                        {t.verified && <span className="mt-1.5 flex items-center justify-center gap-1 text-[var(--lx-wine)]"><BadgeCheck size={16} strokeWidth={1.6} aria-hidden="true" /> Verified buyer</span>}
+                     </footer>
                   </blockquote>
                ))}
             </section>

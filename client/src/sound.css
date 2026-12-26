@@ -1,0 +1,7 @@
+/* The music note: it sways while the music plays and is crossed out while it doesn't */
+.lx-sound svg { grid-area: 1 / 1; }
+.lx-sound::after { content: ''; grid-area: 1 / 1; width: 24px; height: 1.5px; background: currentColor; transform: rotate(-45deg); transition: transform 300ms ease; }
+.lx-sound[data-playing]::after { transform: rotate(-45deg) scaleX(0); }
+.lx-sound[data-playing] svg { animation: lx-note-sway 900ms ease-in-out infinite alternate; }
+@keyframes lx-note-sway { from { transform: translateY(1px) rotate(-5deg); } to { transform: translateY(-1px) rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .lx-sound svg { animation: none !important; } .lx-sound::after { transition: none; } }
