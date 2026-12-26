@@ -102,11 +102,9 @@ export function StoreMusic() {
             onClick={toggle}
             aria-label={playing ? 'Mute music' : 'Play music'}
             title={playing ? 'Mute music' : 'Play music'}
-            data-on-photo="true"
-            style={{ backgroundColor: '#FFFFFF', color: '#2B0B0F', borderColor: 'rgba(0,0,0,0.08)' }}
-            className="ls-keep-dark ls-keep-white fixed right-4 bottom-24 md:right-auto md:left-4 md:bottom-6 z-[84] w-11 h-11 inline-flex items-center justify-center rounded-full border"
+            className="lx-sound"
          >
-            {playing ? <Volume2 size={17} strokeWidth={1.4} /> : <VolumeX size={17} strokeWidth={1.4} />}
+            {playing ? <Volume2 size={15} strokeWidth={1.5} /> : <VolumeX size={15} strokeWidth={1.5} />}
          </button>
       </>
    );

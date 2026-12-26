@@ -1304,3 +1304,7 @@ html[data-theme] #root .ls-storefront main dialog[class~="border"][class][class]
 .lx-about .lx-link { color: var(--lx-ink); }
 .lx-about p { max-width: 58ch; margin: 32px 0 36px; font-size: 15px; line-height: 1.9; text-wrap: pretty; }
 @media (max-width: 767px) { .lx-page > .lx-about { padding: 88px 24px; } .lx-about p { margin: 24px 0 28px; font-size: 14px; } }
+
+/* Sound button: just the icon. It inverts against whatever is behind it, so it shows on white pages and dark film alike. */
+#root .lx-sound { position: fixed; right: 12px; bottom: 96px; z-index: 84; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: none !important; border: 0 !important; box-shadow: none !important; color: #FFFFFF !important; mix-blend-mode: difference; }
+@media (min-width: 768px) { #root .lx-sound { right: auto; left: 12px; bottom: 16px; } }
