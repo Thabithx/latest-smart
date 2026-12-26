@@ -228,6 +228,16 @@ export function ProductDetail() {
    const inStoreOnly = Boolean(product.inStoreOnly) && !off;
    const fallbackChart = getSizeChartDiagramType(product) === 'pants' ? DEFAULT_PANTS_CHART : DEFAULT_SIZE_CHART;
    const canPurchase = !off && !inStoreOnly && !isOutOfStock && (!product.sizes?.length || Boolean(selectedSize));
+   const postcardButton = (
+      <Link to={`/postcard/${product._id}`} className="lx-quiet ls-keep-dark ls-keep-white sm:col-span-2 min-h-[52px] text-xs font-bold uppercase tracking-[0.16em] flex items-center justify-center gap-2.5 transition-colors border hover:opacity-70">
+         <svg width="22" height="16" viewBox="0 0 24 17" fill="none" stroke="currentColor" strokeWidth="1.3" className="shrink-0" aria-hidden="true">
+            <path d="M.6.6h22.8v15.8H.6zM12 4v9M3.8 6.500h4.700M3.8 10.500h4.700M15.500 12.500h4.700" />
+            <path d="M16.200 4h4v4.500h-4z" fill="currentColor" stroke="none" />
+         </svg>
+         Share as a Postcard
+      </Link>
+   );
+
 
    const handleAddToCart = async () => {
       if (!canPurchase) return;
@@ -420,8 +430,9 @@ export function ProductDetail() {
                         <Link to="/products" className="lx-inline">See what is available</Link>
                      </div>
                   ) : inStoreOnly ? (
-                     <div>
+                     <div className="grid gap-3">
                         <InStoreOnlyPanel productName={product.name} size={selectedSize} color={selectedColor} />
+                        {postcardButton}
                      </div>
                   ) : (
                   <div className="space-y-4">
@@ -486,6 +497,7 @@ export function ProductDetail() {
                         >
                            Buy Now
                         </button>
+                        {postcardButton}
                      </div>
 
                      <p className="text-[13px] text-white/75">
@@ -502,19 +514,6 @@ export function ProductDetail() {
                         />
                      )}
                   </div>
-                  )}
-
-                  {!off && (
-                     <p className="flex items-center gap-2.5 text-[13px] text-white/75">
-                        <svg width="24" height="17" viewBox="0 0 24 17" fill="none" stroke="currentColor" strokeWidth="1.2" className="shrink-0" aria-hidden="true">
-                           <path d="M.6.6h22.8v15.8H.6zM12 4v9M3.8 6.500h4.700M3.8 10.500h4.700M15.500 12.500h4.700" />
-                           <path d="M16.200 4h4v4.500h-4z" fill="currentColor" stroke="none" />
-                        </svg>
-                        <span>
-                           Know someone it would suit?{' '}
-                           <Link to={`/postcard/${product._id}`} className="lx-inline">Send them a postcard</Link>
-                        </span>
-                     </p>
                   )}
 
                   <div className="lx-folds">

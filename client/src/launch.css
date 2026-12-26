@@ -6,3 +6,6 @@
 .lx-off-sale .lx-serif { margin-bottom: 6px; font-size: 25px; line-height: 1.15; }
 .lx-off-sale .lx-inline { display: inline-block; margin-top: 14px; }
 @media (max-width: 767px) { .lx-launch { margin-bottom: 32px; } }
+
+/* A link drawn as the quiet button, such as "Share as a Postcard" under Buy Now */
+html[data-theme] .ls-storefront a.lx-quiet { background: transparent !important; border-color: var(--lx-ink) !important; color: var(--lx-ink) !important; }

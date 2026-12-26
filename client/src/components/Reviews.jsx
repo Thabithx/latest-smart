@@ -181,7 +181,6 @@ export function Reviews({ productId, reviews = [], onReviewAdded, onReviewDelete
                         required
                      />
                   </div>
-                  <p className="text-[12px] text-white/60">Use the email from your order and your review is marked Verified buyer.</p>
 
                   <textarea
                      value={formData.comment}
