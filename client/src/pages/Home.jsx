@@ -7,6 +7,7 @@ import { CampaignHero } from '../components/home/CampaignHero';
 import { Categories } from '../components/home/Categories';
 import { PrivateClient } from '../components/home/PrivateClient';
 import { ClientService } from '../components/home/ClientService';
+import { DropStory } from '../components/story/DropStory';
 import api from '../services/api';
 import { leadingLaunch, offSale, offSaleLast, shopDate } from '../utils/saleState';
 import { compareFeatured } from '../utils/productSort';
@@ -73,6 +74,8 @@ export function Home() {
          <CampaignHero />
 
          <Categories />
+
+         <DropStory />
 
          <section className="lx-collection" aria-labelledby="lx-collection-title">
             <h2 id="lx-collection-title" className="lx-serif">{launch ? launch.name : 'The collection'}</h2>

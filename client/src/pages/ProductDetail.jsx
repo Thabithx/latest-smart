@@ -22,6 +22,8 @@ import { advisorLink } from '../utils/clientService';
 import { productMatchesCategory } from '../utils/categories';
 import { offSale, openLaunch, shopDate } from '../utils/saleState';
 import { hasPrivateOffer } from '../utils/privateOffer';
+import { chapterOf } from '../utils/stories';
+import { PieceStory } from '../components/story/PieceStory';
 
 const DEFAULT_SIZE_CHART = {
    columns: ['Chest', 'Shoulder', 'Length'],
@@ -225,6 +227,7 @@ export function ProductDetail() {
    const productImages = rawImages.map((src) => toOptimizedImageSrc(src));
    const off = offSale(product);
    const launch = openLaunch(product);
+   const chapter = chapterOf(product._id);
    const inStoreOnly = Boolean(product.inStoreOnly) && !off;
    const fallbackChart = getSizeChartDiagramType(product) === 'pants' ? DEFAULT_PANTS_CHART : DEFAULT_SIZE_CHART;
    const canPurchase = !off && !inStoreOnly && !isOutOfStock && (!product.sizes?.length || Boolean(selectedSize));
@@ -346,6 +349,7 @@ export function ProductDetail() {
                <div className="lx-piece-info">
                   <div>
                      <h1>{product.name}</h1>
+                     {chapter && <p className="lx-serif lx-man">{chapter.man}</p>}
                      {launch && <p className="mt-1.5 text-[13px] text-white/75">{launch.name}, until {shopDate(launch.endsAt)}</p>}
                      {!off && (inStoreOnly || isOutOfStock) && (
                         <p className="mt-1.5 text-[13px] text-white/65">{inStoreOnly ? 'In shop only' : 'Sold out'}</p>
@@ -535,6 +539,8 @@ export function ProductDetail() {
                </div>
             </div>
          </div>
+
+         {chapter && <PieceStory chapter={chapter} product={product} isTrousers={isTrousers} />}
 
          <div className="pt-20 space-y-20">
          {/* Reviews */}

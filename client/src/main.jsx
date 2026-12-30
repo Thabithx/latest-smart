@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './fonts.css';
 import './index.css';
 import './launch.css';
+import './story.css';
 import App from './App.jsx';
 
 import { HelmetProvider } from 'react-helmet-async';

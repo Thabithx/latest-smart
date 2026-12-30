@@ -54,6 +54,7 @@ const PaymentSuccess = lazyWithRetry(() => import('./pages/PaymentSuccess').then
 const ExchangePolicy = lazyWithRetry(() => import('./pages/ExchangePolicy').then(module => ({ default: module.ExchangePolicy })));
 const PrivacyPolicy = lazyWithRetry(() => import('./pages/PrivacyPolicy').then(module => ({ default: module.PrivacyPolicy })));
 const RefundPolicy = lazyWithRetry(() => import('./pages/RefundPolicy').then(module => ({ default: module.RefundPolicy })));
+const Inheritance = lazyWithRetry(() => import('./pages/Inheritance').then(module => ({ default: module.Inheritance })));
 const ShippingPolicy = lazyWithRetry(() => import('./pages/ShippingPolicy').then(module => ({ default: module.ShippingPolicy })));
 const TermsAndConditions = lazyWithRetry(() => import('./pages/TermsAndConditions').then(module => ({ default: module.TermsAndConditions })));
 const ReturnPolicy = lazyWithRetry(() => import('./pages/ReturnPolicy').then(module => ({ default: module.ReturnPolicy })));
@@ -191,6 +192,7 @@ function App() {
               <Route path="/products" element={<ProductList />} />
               <Route path="/products/:id" element={<ProductDetail />} />
               <Route path="/saved" element={<Saved />} />
+              <Route path="/the-inheritance" element={<Inheritance />} />
               <Route path="/postcard/:id" element={<PostcardSend />} />
               <Route path="/cart" element={<Cart />} />
               <Route path="/checkout" element={<Checkout />} />

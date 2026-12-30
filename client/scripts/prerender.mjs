@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { offSale, openLaunch } from '../src/utils/saleState.js';
+import { DROP, chapterOf, chapters } from '../src/utils/stories.js';
 import { productOffer, validGtin } from '../src/utils/productSchema.js';
 
 const ORIGIN = 'https://latestsmartclothing.com';
@@ -109,6 +110,7 @@ function productPage(template, p) {
    const images = (Array.isArray(p.images) ? p.images : []).filter((u) => /^https?:\/\//.test(u));
    const category = productCategory(p);
    const off = offSale(p);
+   const chapter = chapterOf(p._id);
    const inStock = p.continueSellingOutOfStock || Number(p.stock || 0) > 0;
    const description = clip(
       (p.seoDescription || p.description || `${p.name} from ${BRAND} Clothing, Anuradhapura, Sri Lanka.`).replace(/\s+/g, ' ').trim() +
@@ -153,6 +155,7 @@ function productPage(template, p) {
             <h1 style="margin:6px 0 10px;font-size:26px">${esc(p.name)}</h1>
             ${p.inStoreOnly || off?.hidePrice ? '' : `<p style="margin:0 0 12px;font-size:18px;font-weight:700">LKR ${price.toLocaleString('en-US')}</p>`}
             <p style="line-height:1.6">${esc(p.description || '')}</p>
+            ${chapter ? `<h2 style="font-size:20px">${esc(chapter.title)}</h2>${chapter.story.map((t) => `<p style="line-height:1.6">${esc(t)}</p>`).join('')}` : ''}
             ${Array.isArray(p.sizes) && p.sizes.length ? `<p>Sizes: ${p.sizes.map(esc).join(', ')}</p>` : ''}
             <p>${off ? esc(off.title) : p.inStoreOnly ? 'Available in our Anuradhapura shop only (New Bus Stand, near BOC Bank)' : `${inStock ? 'In stock' : 'Sold out'} · Island-wide delivery across Sri Lanka · Showroom at New Bus Stand, Anuradhapura`}</p>
           </div>
@@ -206,6 +209,23 @@ function postcardPage(template) {
       .replace(/<meta property="og:image:alt" content="[^"]*"\s*\/?>/, '<meta property="og:image:alt" content="A vintage postcard of Lake Como" />');
 }
 
+function storyPage(template, products) {
+   const found = chapters.filter((c) => products.some((p) => p._id === c.id));
+   const text = (list) => list.map((t) => `<p style="line-height:1.6">${esc(t)}</p>`).join('');
+   return renderPage(template, {
+      title: `${DROP.name} | ${BRAND}`,
+      description: `${DROP.line} The story behind the new pieces at ${BRAND}.`,
+      url: `${ORIGIN}${DROP.path}`,
+      body: `
+      <main style="${wrapStyle}">
+        <h1>${esc(DROP.name)}</h1>
+        <p>${esc(DROP.line)}</p>
+        ${text(DROP.opening)}
+        ${found.map((c) => `<h2><a href="/products/${esc(c.id)}">${esc(c.title)}</a></h2>${text(c.story)}`).join('')}
+      </main>`
+   });
+}
+
 function sitemap(products) {
    const today = new Date().toISOString().slice(0, 10);
    const staticPages = [
@@ -216,6 +236,7 @@ function sitemap(products) {
       ['/products?category=denims', '0.85', 'weekly'],
       ['/products?category=hoodies', '0.85', 'weekly'],
       ['/products?category=jackets', '0.85', 'weekly'],
+      [DROP.path, '0.8', 'weekly'],
       ['/contact', '0.6', 'monthly'],
       ['/faq', '0.5', 'monthly'],
       ['/shipping-policy', '0.3', 'yearly'],
@@ -270,6 +291,7 @@ async function main() {
    for (const p of products) {
       fs.writeFileSync(path.join(dist, 'products', `${p._id}.html`), withSeed(productPage(template, p)));
    }
+   fs.writeFileSync(path.join(dist, `${DROP.path.slice(1)}.html`), withSeed(storyPage(template, products)));
    fs.writeFileSync(path.join(dist, 'postcard.html'), withSeed(postcardPage(template)));
    fs.writeFileSync(path.join(dist, 'sitemap.xml'), sitemap(products));
    console.log(`[prerender] Wrote ${products.length} product pages, /products and sitemap.xml`);

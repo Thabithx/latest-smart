@@ -9,6 +9,7 @@ import { useTheme } from '../../context/ThemeContext';
 
 const LINKS = [
    ['The collection', '/products'],
+   ['The Inheritance', '/the-inheritance'],
    ['Visit us', '/#showroom'],
    ['Questions', '/faq'],
    ['Exchanges', '/exchange-policy'],
