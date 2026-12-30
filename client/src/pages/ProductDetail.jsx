@@ -10,7 +10,6 @@ import { Reviews } from '../components/Reviews';
 import * as metaPixel from '../utils/metaPixel';
 import { KokoWidget } from '../components/ui/KokoWidget';
 import { InStoreOnlyPanel, SHOP_MAP_URL } from '../components/ui/InStoreOnlyPanel';
-import CountdownTimer from '../components/ui/CountdownTimer';
 import { getColorHex, getProductFallbackImage } from '../utils/colorSwatch';
 import { toOptimizedImageSrc, handleImageError, setBackClass } from '../utils/imageOptimizer';
 import { SizeChartDiagram } from '../components/ui/SizeChartDiagram';
@@ -59,7 +58,6 @@ export function ProductDetail() {
    const [adding, setAdding] = useState(false);
    const [added, setAdded] = useState(false);
    const [showSizeGuide, setShowSizeGuide] = useState(false);
-   const [globalSettings, setGlobalSettings] = useState(null);
 
    const [activeImageIndex, setActiveImageIndex] = useState(0);
    const scrollContainerRef = useRef(null);
@@ -171,10 +169,6 @@ export function ProductDetail() {
          }
       };
       fetchProduct();
-
-      api.get('/settings')
-         .then((res) => setGlobalSettings(res.data.data))
-         .catch(() => {});
 
       window.scrollTo(0, 0);
    }, [id]);
@@ -358,8 +352,6 @@ export function ProductDetail() {
                         <>
                            <p className="lx-piece-price">
                               <span>LKR {effectivePrice.toLocaleString()}</span>
-                              {hasSale && <s>LKR {product.price.toLocaleString()}</s>}
-                              {hasSale && <em className="lx-accent">The Private Offer</em>}
                            </p>
                            {!off && <KokoWidget price={effectivePrice} className="mt-2" />}
                         </>
@@ -510,13 +502,6 @@ export function ProductDetail() {
                            Ask your personal advisor
                         </a>
                      </p>
-
-                     {globalSettings?.timerEnabled && (
-                        <CountdownTimer
-                           endTime={globalSettings.timerEndTime}
-                           message={globalSettings.timerMessage}
-                        />
-                     )}
                   </div>
                   )}
 

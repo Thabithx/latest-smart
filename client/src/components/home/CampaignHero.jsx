@@ -10,7 +10,8 @@ export function CampaignHero() {
          <div className="lx-hero-copy">
             <h1 id="lx-hero-title" className="lx-serif">
                <span className="visually-hidden">Latest Smart Clothing. </span>
-               Reserved for the Elite
+               <span className="lx-hero-line">Some doors open for the man.</span>{' '}
+               <span className="lx-hero-line">Dress like him.</span>
             </h1>
             <Link to="/products" className="lx-link">Enter the collection</Link>
          </div>

@@ -128,11 +128,6 @@ export function Cart() {
                                     <p className="text-sm sm:text-base font-extrabold text-white tabular-nums">
                                        LKR {(unitPrice * item.quantity).toLocaleString()}
                                     </p>
-                                    {item.product?.salePrice > 0 && (
-                                       <p className="text-xs text-white/40 line-through tabular-nums">
-                                          LKR {(item.product.price * item.quantity).toLocaleString()}
-                                       </p>
-                                    )}
                                  </div>
                               </div>
                            </div>
