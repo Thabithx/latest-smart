@@ -7,7 +7,8 @@ import { CampaignHero } from '../components/home/CampaignHero';
 import { Categories } from '../components/home/Categories';
 import { PrivateClient } from '../components/home/PrivateClient';
 import { ClientService } from '../components/home/ClientService';
-import { DropStory } from '../components/story/DropStory';
+import { DropBanner } from '../components/story/DropBanner';
+import { DROP } from '../utils/stories';
 import api from '../services/api';
 import { leadingLaunch, offSale, offSaleLast, shopDate } from '../utils/saleState';
 import { compareFeatured } from '../utils/productSort';
@@ -43,6 +44,8 @@ export function Home() {
    }, []);
 
    const launch = useMemo(() => leadingLaunch(allProducts), [allProducts]);
+   // The banner belongs to The Riviera Drop; a later launch under another name gets a plain title until it has its own
+   const riviera = !launch || launch.name.trim().toLowerCase() === DROP.name.toLowerCase();
    // The launch now open leads, then the rest of what can be bought
    const showroomProducts = useMemo(() => {
       const inLaunch = (p) => Number(Boolean(launch) && p.launch?._id === launch._id && !offSale(p));
@@ -75,15 +78,17 @@ export function Home() {
 
          <Categories />
 
-         <DropStory />
-
-         <section className="lx-collection" aria-labelledby="lx-collection-title">
-            <h2 id="lx-collection-title" className="lx-serif">{launch ? launch.name : 'The collection'}</h2>
-            {launch && (
-               <div className="lx-launch">
-                  {launch.line && <p>{launch.line}</p>}
-                  <p>Available until {shopDate(launch.endsAt)}</p>
-               </div>
+         <section className={riviera ? 'lx-collection lx-under-banner' : 'lx-collection'} aria-labelledby="lx-collection-title">
+            {riviera ? (
+               <DropBanner id="lx-collection-title" until={launch && shopDate(launch.endsAt)} linked />
+            ) : (
+               <>
+                  <h2 id="lx-collection-title" className="lx-serif">{launch.name}</h2>
+                  <div className="lx-launch">
+                     {launch.line && <p>{launch.line}</p>}
+                     <p>Available until {shopDate(launch.endsAt)}</p>
+                  </div>
+               </>
             )}
             {error && !loading ? (
                <div className="lx-empty">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Meta from '../components/ui/Meta';
 import api from '../services/api';
+import { DropBanner } from '../components/story/DropBanner';
 import { DROP, stories } from '../utils/stories';
 import { handleImageError, setBackClass, toOptimizedImageSrc } from '../utils/imageOptimizer';
 import { productMatchesCategory } from '../utils/categories';
@@ -18,13 +19,16 @@ export function DropPage() {
 
    return (
       <div className="lx-page">
-         <Meta title={DROP.name} description={`${DROP.line} The story behind the new pieces at Latest Smart.`} />
-         <header className="lx-tale-open">
-            <h1 className="lx-serif">{DROP.name}</h1>
-            <p className="lx-serif lx-drop-line">{DROP.line}</p>
-            {DROP.opening.map((text) => <p key={text}>{text}</p>)}
-            <p className="lx-drop-rule">{DROP.rule}</p>
-         </header>
+         <Meta title={DROP.name} description={`${DROP.short} The story behind the new pieces at Latest Smart.`} />
+         <DropBanner as="h1" />
+         <div className="lx-tale-open">
+            {DROP.chapters.map((chapter) => (
+               <section key={chapter.title}>
+                  <h2 className="lx-serif">{chapter.title}</h2>
+                  {chapter.text.map((text) => <p key={text}>{text}</p>)}
+               </section>
+            ))}
+         </div>
          <ol className="lx-tale">
             {stories.map((story) => {
                const product = products?.find((p) => p._id === story.id);
@@ -39,9 +43,9 @@ export function DropPage() {
                         )}
                      </Link>
                      <div>
-                        <p className="lx-serif lx-man">{story.identity}</p>
                         <h2 className="lx-serif">{story.creed}</h2>
                         <p>{story.story[0]}</p>
+                        {story.man && <p>{story.man}</p>}
                         <Link to={`/products/${story.id}`} className="lx-link">{product?.name || 'See the piece'}</Link>
                      </div>
                   </li>

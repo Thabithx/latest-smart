@@ -155,7 +155,7 @@ function productPage(template, p) {
             <h1 style="margin:6px 0 10px;font-size:26px">${esc(p.name)}</h1>
             ${p.inStoreOnly || off?.hidePrice ? '' : `<p style="margin:0 0 12px;font-size:18px;font-weight:700">LKR ${price.toLocaleString('en-US')}</p>`}
             <p style="line-height:1.6">${esc(p.description || '')}</p>
-            ${story ? `<h2 style="font-size:20px">${esc(story.creed)}</h2>${story.story.map((t) => `<p style="line-height:1.6">${esc(t)}</p>`).join('')}<ul>${story.craft.map(([d, r]) => `<li><b>${esc(d)}.</b> ${esc(r)}</li>`).join('')}</ul>` : ''}
+            ${story ? `<h2 style="font-size:20px">${esc(story.creed)}</h2>${[...story.story, story.man].filter(Boolean).map((t) => `<p style="line-height:1.6">${esc(t)}</p>`).join('')}<ul>${story.craft.map(([d, r]) => `<li><b>${esc(d)}.</b> ${esc(r)}</li>`).join('')}</ul>` : ''}
             ${Array.isArray(p.sizes) && p.sizes.length ? `<p>Sizes: ${p.sizes.map(esc).join(', ')}</p>` : ''}
             <p>${off ? esc(off.title) : p.inStoreOnly ? 'Available in our Anuradhapura shop only (New Bus Stand, near BOC Bank)' : `${inStock ? 'In stock' : 'Sold out'} · Island-wide delivery across Sri Lanka · Showroom at New Bus Stand, Anuradhapura`}</p>
           </div>
@@ -214,14 +214,14 @@ function storyPage(template, products) {
    const text = (list) => list.map((t) => `<p style="line-height:1.6">${esc(t)}</p>`).join('');
    return renderPage(template, {
       title: `${DROP.name} | ${BRAND}`,
-      description: `${DROP.line} The story behind the new pieces at ${BRAND}.`,
+      description: `${DROP.short} The story behind the new pieces at ${BRAND}.`,
       url: `${ORIGIN}${DROP.path}`,
       body: `
       <main style="${wrapStyle}">
         <h1>${esc(DROP.name)}</h1>
-        <p>${esc(DROP.line)}</p>
-        ${text(DROP.opening)}
-        ${found.map((c) => `<h2><a href="/products/${esc(c.id)}">${esc(c.identity)}</a></h2>${text([c.creed, c.story[0]])}`).join('')}
+        <p>${esc(DROP.quote)}</p>
+        ${DROP.chapters.map((c) => `<h2>${esc(c.title)}</h2>${text(c.text)}`).join('')}
+        ${found.map((c) => `<h2><a href="/products/${esc(c.id)}">${esc(products.find((p) => p._id === c.id).name)}</a></h2>${text([c.creed, c.story[0]])}`).join('')}
       </main>`
    });
 }

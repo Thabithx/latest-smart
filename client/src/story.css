@@ -1,14 +1,8 @@
 /* The story of a drop: its page, its place on the home page, and the story behind each piece */
 .lx-drop { display: grid; justify-items: center; padding: 140px var(--lx-edge); text-align: center; }
-.lx-drop h2, .lx-tale-open h1 { font-size: clamp(46px, 6.4vw, 100px); line-height: 1; letter-spacing: -0.02em; text-wrap: balance; }
+.lx-drop h2 { font-size: clamp(38px, 4.4vw, 68px); line-height: 1; letter-spacing: -0.02em; text-wrap: balance; }
 .lx-drop p, .lx-tale-open p { max-width: 540px; margin-top: 20px; font-size: 15px; line-height: 1.8; color: var(--lx-soft); text-wrap: pretty; }
-#root .lx-drop-line { margin-top: 22px; font-size: clamp(22px, 2vw, 29px); line-height: 1.35; font-style: italic; color: var(--lx-wine); text-wrap: balance; }
 .lx-drop .lx-link { margin-top: 30px; }
-
-.lx-man { margin-top: 8px; font-size: 21px; font-style: italic; line-height: 1.3; color: var(--lx-wine); text-wrap: balance; }
-
-#root .lx-card-identity { margin-top: 2px; font-size: 16px; font-style: italic; line-height: 1.3; color: var(--lx-wine); }
-#root .lx-tale-open .lx-drop-rule { margin-top: 34px; padding-top: 24px; border-top: 1px solid var(--lx-line); color: var(--lx-ink); }
 
 .lx-story-tag { font-size: 14px; color: var(--lx-soft); }
 .lx-story { display: grid; grid-template-columns: 1fr 1fr; align-items: center; background: var(--lx-cream-band, #F7F4ED); color: var(--lx-ink); }
@@ -18,7 +12,7 @@ html:not([data-theme="white"]) .lx-story { background: var(--lx-stage); }
 .lx-story-photo img, .lx-tale-photo img { width: 78%; height: auto; }
 .lx-story-text { max-width: 540px; margin: 0 auto; padding: 88px 24px; }
 .lx-story-text h2, .lx-tale h2 { margin: 14px 0 22px; font-size: clamp(38px, 4vw, 62px); line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; }
-.lx-story-text > p:not(.lx-story-tag):not(.lx-story-ways), .lx-tale li > div > p:not(.lx-man) { margin-top: 16px; font-size: 16px; line-height: 1.8; text-wrap: pretty; }
+.lx-story-text > p:not(.lx-story-tag):not(.lx-story-ways), .lx-tale li > div > p { margin-top: 16px; font-size: 16px; line-height: 1.8; text-wrap: pretty; }
 .lx-story-text h3 { margin-top: 38px; font-size: 23px; }
 .lx-story-text dl { margin: 10px 0 0; }
 .lx-story-text dl > div { padding: 14px 0; border-bottom: 1px solid var(--lx-line); font-size: 14px; line-height: 1.6; }
@@ -26,7 +20,7 @@ html:not([data-theme="white"]) .lx-story { background: var(--lx-stage); }
 .lx-story-text dd { margin: 2px 0 0; color: var(--lx-soft); text-wrap: pretty; }
 .lx-story-ways { display: flex; flex-wrap: wrap; gap: 14px 32px; margin-top: 30px; }
 
-.lx-tale-open { display: grid; justify-items: center; padding: 130px var(--lx-edge) 120px; text-align: center; }
+.lx-tale-open { display: grid; justify-items: center; padding: 56px var(--lx-edge) 110px; text-align: center; }
 .lx-tale { margin: 0; padding: 0; list-style: none; }
 .lx-tale li { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
 .lx-tale li > div { max-width: 520px; margin: 0 auto; padding: 72px 24px; }
@@ -38,7 +32,7 @@ html:not([data-theme="white"]) .lx-story { background: var(--lx-stage); }
 
 @media (max-width: 767px) {
    .lx-drop { padding: 88px 22px; }
-   .lx-tale-open { padding: 76px 22px 72px; }
+   .lx-tale-open { padding: 32px 22px 64px; }
    .lx-story, .lx-tale li { grid-template-columns: minmax(0, 1fr); }
    .lx-story-photo { min-height: 0; aspect-ratio: 1; }
    .lx-story-text { padding: 48px 22px 60px; }
@@ -47,3 +41,20 @@ html:not([data-theme="white"]) .lx-story { background: var(--lx-stage); }
    .lx-tale-photo img { width: 78%; }
    .lx-tale li > div { padding: 34px 22px 72px; }
 }
+
+/* The drop's title. On the home page the pieces sit straight beneath it */
+/* A slim strip of the store's burgundy, the same in every theme */
+.lx-banner { position: relative; display: grid; justify-items: center; padding: 44px var(--lx-edge) 40px; overflow: hidden; text-align: center; background: #4A0F12; color: #FBF3EC; }
+.lx-banner picture { position: absolute; inset: 0; }
+.lx-banner picture::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 34% 90% at 50% 50%, rgba(43, 6, 9, 0.62), transparent); }
+.lx-banner img { width: 100%; height: 100%; object-fit: cover; }
+.lx-banner > :not(picture) { position: relative; }
+.lx-banner :is(h1, h2) { font-size: clamp(36px, 3.6vw, 54px); line-height: 1; letter-spacing: -0.02em; color: inherit; text-wrap: balance; }
+#root .lx-banner-quote { margin-top: 10px; font-size: clamp(19px, 1.5vw, 23px); line-height: 1.3; font-style: italic; color: #F0D9C4; text-wrap: balance; }
+.lx-banner-until { margin-top: 8px; font-size: 14px; }
+.lx-banner .lx-link { margin-top: 10px; font-size: 14px; }
+.lx-tale-open section + section { margin-top: 72px; }
+.lx-tale-open h2 { font-size: clamp(30px, 3vw, 44px); line-height: 1.12; text-wrap: balance; }
+#root .lx-creed { margin-top: 8px; font-size: 21px; font-style: italic; line-height: 1.3; color: var(--lx-wine); text-wrap: balance; }
+.lx-collection.lx-under-banner { padding-top: 0; }
+@media (max-width: 767px) { .lx-banner { padding: 34px 22px 30px; } .lx-banner picture::after { background: rgba(43, 6, 9, 0.3); } .lx-tale-open section + section { margin-top: 52px; } }

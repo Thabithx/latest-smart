@@ -349,7 +349,7 @@ export function ProductDetail() {
                <div className="lx-piece-info">
                   <div>
                      <h1>{product.name}</h1>
-                     {story && <p className="lx-serif lx-man">{story.identity}. {story.creed}</p>}
+                     {story && <p className="lx-serif lx-creed">{story.creed}</p>}
                      {launch && <p className="mt-1.5 text-[13px] text-white/75">{launch.name}, until {shopDate(launch.endsAt)}</p>}
                      {!off && (inStoreOnly || isOutOfStock) && (
                         <p className="mt-1.5 text-[13px] text-white/65">{inStoreOnly ? 'In shop only' : 'Sold out'}</p>
