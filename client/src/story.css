@@ -62,3 +62,6 @@ html:not([data-theme="white"]) .lx-story { background: var(--lx-stage); }
 /* The home page line: one sentence to a line, a little smaller than a short title would be */
 .lx-hero .lx-hero-line { display: block; text-wrap: balance; }
 .lx-hero h1 { font-size: clamp(38px, 4.8vw, 76px); line-height: 1.06; }
+
+/* The short description above "Menswear" */
+#root .lx-categories-line { margin-bottom: 18px; font-size: 18px; line-height: 1.45; text-wrap: balance; }

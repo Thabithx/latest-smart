@@ -13,6 +13,7 @@ export function Categories() {
    return (
       <section className="lx-categories" aria-labelledby="lx-categories-title">
          <div className="lx-categories-intro">
+            <p className="lx-serif lx-categories-line">A considered wardrobe for the man whose presence arrives before he does.</p>
             <h2 id="lx-categories-title">Menswear</h2>
          </div>
          <nav aria-label="Shop by category">
