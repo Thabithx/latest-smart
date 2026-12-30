@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { offSale, openLaunch } from '../src/utils/saleState.js';
-import { DROP, chapterOf, chapters } from '../src/utils/stories.js';
+import { DROP, storyOf, stories } from '../src/utils/stories.js';
 import { productOffer, validGtin } from '../src/utils/productSchema.js';
 
 const ORIGIN = 'https://latestsmartclothing.com';
@@ -110,7 +110,7 @@ function productPage(template, p) {
    const images = (Array.isArray(p.images) ? p.images : []).filter((u) => /^https?:\/\//.test(u));
    const category = productCategory(p);
    const off = offSale(p);
-   const chapter = chapterOf(p._id);
+   const story = storyOf(p._id);
    const inStock = p.continueSellingOutOfStock || Number(p.stock || 0) > 0;
    const description = clip(
       (p.seoDescription || p.description || `${p.name} from ${BRAND} Clothing, Anuradhapura, Sri Lanka.`).replace(/\s+/g, ' ').trim() +
@@ -155,7 +155,7 @@ function productPage(template, p) {
             <h1 style="margin:6px 0 10px;font-size:26px">${esc(p.name)}</h1>
             ${p.inStoreOnly || off?.hidePrice ? '' : `<p style="margin:0 0 12px;font-size:18px;font-weight:700">LKR ${price.toLocaleString('en-US')}</p>`}
             <p style="line-height:1.6">${esc(p.description || '')}</p>
-            ${chapter ? `<h2 style="font-size:20px">${esc(chapter.title)}</h2>${chapter.story.map((t) => `<p style="line-height:1.6">${esc(t)}</p>`).join('')}` : ''}
+            ${story ? `<h2 style="font-size:20px">${esc(story.creed)}</h2>${story.story.map((t) => `<p style="line-height:1.6">${esc(t)}</p>`).join('')}<ul>${story.craft.map(([d, r]) => `<li><b>${esc(d)}.</b> ${esc(r)}</li>`).join('')}</ul>` : ''}
             ${Array.isArray(p.sizes) && p.sizes.length ? `<p>Sizes: ${p.sizes.map(esc).join(', ')}</p>` : ''}
             <p>${off ? esc(off.title) : p.inStoreOnly ? 'Available in our Anuradhapura shop only (New Bus Stand, near BOC Bank)' : `${inStock ? 'In stock' : 'Sold out'} · Island-wide delivery across Sri Lanka · Showroom at New Bus Stand, Anuradhapura`}</p>
           </div>
@@ -210,7 +210,7 @@ function postcardPage(template) {
 }
 
 function storyPage(template, products) {
-   const found = chapters.filter((c) => products.some((p) => p._id === c.id));
+   const found = stories.filter((c) => products.some((p) => p._id === c.id));
    const text = (list) => list.map((t) => `<p style="line-height:1.6">${esc(t)}</p>`).join('');
    return renderPage(template, {
       title: `${DROP.name} | ${BRAND}`,
@@ -221,7 +221,7 @@ function storyPage(template, products) {
         <h1>${esc(DROP.name)}</h1>
         <p>${esc(DROP.line)}</p>
         ${text(DROP.opening)}
-        ${found.map((c) => `<h2><a href="/products/${esc(c.id)}">${esc(c.title)}</a></h2>${text(c.story)}`).join('')}
+        ${found.map((c) => `<h2><a href="/products/${esc(c.id)}">${esc(c.identity)}</a></h2>${text([c.creed, c.story[0]])}`).join('')}
       </main>`
    });
 }

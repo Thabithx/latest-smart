@@ -9,7 +9,7 @@ import { useTheme } from '../../context/ThemeContext';
 
 const LINKS = [
    ['The collection', '/products'],
-   ['The Inheritance', '/the-inheritance'],
+   ['The Riviera Drop', '/the-riviera-drop'],
    ['Visit us', '/#showroom'],
    ['Questions', '/faq'],
    ['Exchanges', '/exchange-policy'],

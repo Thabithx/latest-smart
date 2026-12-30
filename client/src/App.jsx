@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, Outlet, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { Layout } from './components/layout/Layout';
 import ScrollToTop from './components/ScrollToTop';
@@ -54,7 +54,7 @@ const PaymentSuccess = lazyWithRetry(() => import('./pages/PaymentSuccess').then
 const ExchangePolicy = lazyWithRetry(() => import('./pages/ExchangePolicy').then(module => ({ default: module.ExchangePolicy })));
 const PrivacyPolicy = lazyWithRetry(() => import('./pages/PrivacyPolicy').then(module => ({ default: module.PrivacyPolicy })));
 const RefundPolicy = lazyWithRetry(() => import('./pages/RefundPolicy').then(module => ({ default: module.RefundPolicy })));
-const Inheritance = lazyWithRetry(() => import('./pages/Inheritance').then(module => ({ default: module.Inheritance })));
+const DropPage = lazyWithRetry(() => import('./pages/DropPage').then(module => ({ default: module.DropPage })));
 const ShippingPolicy = lazyWithRetry(() => import('./pages/ShippingPolicy').then(module => ({ default: module.ShippingPolicy })));
 const TermsAndConditions = lazyWithRetry(() => import('./pages/TermsAndConditions').then(module => ({ default: module.TermsAndConditions })));
 const ReturnPolicy = lazyWithRetry(() => import('./pages/ReturnPolicy').then(module => ({ default: module.ReturnPolicy })));
@@ -192,7 +192,8 @@ function App() {
               <Route path="/products" element={<ProductList />} />
               <Route path="/products/:id" element={<ProductDetail />} />
               <Route path="/saved" element={<Saved />} />
-              <Route path="/the-inheritance" element={<Inheritance />} />
+              <Route path="/the-riviera-drop" element={<DropPage />} />
+              <Route path="/the-inheritance" element={<Navigate to="/the-riviera-drop" replace />} />
               <Route path="/postcard/:id" element={<PostcardSend />} />
               <Route path="/cart" element={<Cart />} />
               <Route path="/checkout" element={<Checkout />} />

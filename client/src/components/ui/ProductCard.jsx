@@ -7,6 +7,7 @@ import { productMatchesCategory } from '../../utils/categories';
 import { SaveButton } from './SaveButton';
 import { offSale } from '../../utils/saleState';
 import { hasPrivateOffer } from '../../utils/privateOffer';
+import { storyOf } from '../../utils/stories';
 
 /** A piece shown the way a gallery would: one image, then its name and price centred beneath. Sizes are chosen on its own page. */
 export function ProductCard({ product, priority = false }) {
@@ -20,6 +21,7 @@ export function ProductCard({ product, priority = false }) {
    const variants = product.variants || [];
    const inStoreOnly = Boolean(product.inStoreOnly);
    const off = offSale(product);
+   const story = storyOf(product._id);
    const soldOut = !off && !inStoreOnly && !product.continueSellingOutOfStock && variants.length > 0 && variants.every((v) => v.stock <= 0);
    const offer = hasPrivateOffer(product);
    const price = Number((offer ? product.salePrice : product.price) || 0).toLocaleString();
@@ -46,6 +48,7 @@ export function ProductCard({ product, priority = false }) {
             </span>
             <span className="lx-card-text">
                <h3 className="lx-serif">{product.name}</h3>
+               {story && <p className="lx-serif lx-card-identity">{story.identity}</p>}
                {note && <p className="lx-note">{note}</p>}
                {!inStoreOnly && !off?.hidePrice && <p>LKR {price}</p>}
             </span>

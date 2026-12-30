@@ -59,7 +59,7 @@ function LaunchModal({ launch, products, onClose, onSaved }) {
          <form id="launch-form" onSubmit={save} className="space-y-4">
             <label className="block">
                <span className="block font-medium mb-1">Name</span>
-               <input type="text" required maxLength={60} placeholder="The Inheritance" value={form.name} onChange={(e) => set({ name: e.target.value })} className={FIELD} />
+               <input type="text" required maxLength={60} placeholder="The Riviera Drop" value={form.name} onChange={(e) => set({ name: e.target.value })} className={FIELD} />
             </label>
             <label className="block">
                <span className="block font-medium mb-1">One line about it <span className="font-normal text-[#8C9196]">(optional, shown on the home page)</span></span>
