@@ -1,17 +1,17 @@
 import { Link } from 'react-router-dom';
 import { DROP, nextStory } from '../../utils/stories';
 import { advisorLink } from '../../utils/clientService';
-import { handleImageError, setBackClass, toOptimizedImageSrc } from '../../utils/imageOptimizer';
+import { handleImageError, pieceClass, toOptimizedImageSrc } from '../../utils/imageOptimizer';
 
 /** The story behind a piece, told below the buying panel: where its design comes from, and what each detail does */
-export function PieceStory({ story, product, isTrousers }) {
+export function PieceStory({ story, product }) {
    const next = nextStory(story);
    const photo = product.images?.[2] || product.images?.[0];
    return (
       <section className="lx-story" aria-labelledby="lx-story-title">
          {photo && (
             <div className="lx-story-photo">
-               <img src={toOptimizedImageSrc(photo)} alt="" loading="lazy" decoding="async" className={setBackClass(photo, isTrousers)} onError={(e) => handleImageError(e)} />
+               <img src={toOptimizedImageSrc(photo)} alt="" loading="lazy" decoding="async" className={pieceClass(photo)} onError={(e) => handleImageError(e)} />
             </div>
          )}
          <div className="lx-story-text">

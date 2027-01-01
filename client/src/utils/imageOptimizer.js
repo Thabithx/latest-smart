@@ -26,6 +26,14 @@ export function setBackClass(src, isTrousers) {
    return isTrousers ? 'lx-set-back' : 'lx-set-back lx-set-back-fade';
 }
 
+/** A garment laid flat, with space all round. The server ends these file names this way (server/utils/imageVariants.js). */
+const isFlatPhoto = (src) => /-flat\.webp$/.test(src || '');
+
+/** On a product's own page a flat photo keeps its space; a photo on a model fills the frame, so its cut edges never show. */
+export function pieceClass(src) {
+   return isFlatPhoto(src) ? 'lx-flat' : '';
+}
+
 /**
  * Swaps a failed thumbnail for its full-size original first, then for the fallback image.
  * Use as onError={(e) => handleImageError(e, fallbackSrc)}.

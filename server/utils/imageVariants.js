@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const sharp = require('sharp');
 const { isR2Configured, uploadToR2 } = require('../config/r2Config');
 
@@ -6,6 +7,9 @@ const { isR2Configured, uploadToR2 } = require('../config/r2Config');
 const THUMB_SUFFIX = '.640.webp';
 const THUMB_WIDTH = 640;
 const PRODUCT_FOLDER = 'latest-smart/products';
+// Ends the file name of every flat photo, so the site can tell it from a photo on a model.
+// Keep in sync with isFlatPhoto in client/src/utils/imageOptimizer.js.
+const FLAT_SUFFIX = '-flat.webp';
 
 sharp.cache(false);
 sharp.concurrency(1); // Render free instances have very little memory
@@ -23,7 +27,7 @@ const FLAT = { width: 1400, height: 1738, top: 0.76, trousers: 0.92, maxWidth: 0
 
 /** Where the garment sits in a transparent photo, or null when it has no transparency or nothing in it. */
 async function garmentBox(buffer) {
-   const { hasAlpha } = await sharp(buffer, { failOn: 'none' }).metadata();
+   const { hasAlpha, format } = await sharp(buffer, { failOn: 'none' }).metadata();
    if (!hasAlpha) return null;
    const { data, info } = await sharp(buffer, { failOn: 'none' }).rotate().extractChannel('alpha').raw().toBuffer({ resolveWithObject: true });
    let left = info.width, right = -1, top = info.height, bottom = -1;
@@ -36,7 +40,7 @@ async function garmentBox(buffer) {
          bottom = y;
       }
    }
-   return right < 0 ? null : { left, top, width: right - left + 1, height: bottom - top + 1, photo: info };
+   return right < 0 ? null : { left, top, width: right - left + 1, height: bottom - top + 1, photo: info, format };
 }
 
 /** How much to enlarge a flat garment for the shared layout. Null for photos on a model, which run to the edge. */
@@ -50,7 +54,7 @@ function flatFit(box) {
    return Math.min((FLAT.height * share) / height, (FLAT.width * FLAT.maxWidth) / width);
 }
 
-/** Centres a flat garment at the shared size. Returns null when the photo should stay as it is. */
+/** Centres a flat garment at the shared size. Returns null for any other photo, and the same file when it already fits. */
 async function evenOutFlatPhoto(buffer) {
    const box = await garmentBox(buffer);
    const fit = flatFit(box);
@@ -60,7 +64,7 @@ async function evenOutFlatPhoto(buffer) {
    const left = Math.round((FLAT.width - width) / 2);
    const top = Math.round((FLAT.height - height) / 2);
    const near = (a, b) => Math.abs(a - b) <= 6;
-   if (box.photo.width === FLAT.width && box.photo.height === FLAT.height && near(box.left, left) && near(box.top, top) && near(box.height, height)) return null;
+   if (box.format === 'webp' && box.photo.width === FLAT.width && box.photo.height === FLAT.height && near(box.left, left) && near(box.top, top) && near(box.height, height)) return buffer;
 
    const clear = { r: 0, g: 0, b: 0, alpha: 0 };
    return sharp(buffer, { failOn: 'none' })
@@ -74,19 +78,20 @@ async function evenOutFlatPhoto(buffer) {
 
 /** Uploads one photo plus its 640px copy. Returns the original's { url, public_id }. */
 async function uploadImageWithThumbnail({ buffer, originalName, mimeType, folder }) {
+   let key;
    if (folder === PRODUCT_FOLDER && /^image\/(png|webp|avif)$/i.test(mimeType || '')) {
       try {
          const even = await evenOutFlatPhoto(buffer);
          if (even) {
             buffer = even;
             mimeType = 'image/webp';
-            originalName = `${String(originalName || 'photo').replace(/\.[^.]+$/, '')}.webp`;
+            key = `${folder}/${Date.now()}-${crypto.randomBytes(6).toString('hex')}${FLAT_SUFFIX}`;
          }
       } catch (err) {
          console.warn(`[images] Kept ${originalName} at its own size: ${err.message}`);
       }
    }
-   const original = await uploadToR2({ buffer, originalName, mimeType, folder });
+   const original = await uploadToR2({ buffer, originalName, mimeType, folder, key });
    if (/^image\/(jpe?g|png|webp|avif|gif)$/i.test(mimeType || '')) {
       try {
          const thumb = await makeThumbnail(buffer);
@@ -135,7 +140,7 @@ async function backfillProductThumbnails() {
 
 /**
  * Evens out flat photos uploaded before uploads did it themselves. Each one is saved as a new file and the
- * product points at it; the old file stays. Photos already at the shared size are left alone, so it can run on every start.
+ * product points at it; the old file stays. Photos already named as flat are left alone, so it can run on every start.
  */
 async function evenOutProductPhotos() {
    if (!isR2Configured()) return;
@@ -147,7 +152,7 @@ async function evenOutProductPhotos() {
    let changed = 0;
    for (const product of await Product.find({}, { images: 1 }).lean()) {
       for (const url of product.images || []) {
-         if (typeof url !== 'string' || !url.startsWith(`${publicBase}/`)) continue;
+         if (typeof url !== 'string' || !url.startsWith(`${publicBase}/`) || url.endsWith(FLAT_SUFFIX)) continue;
          try {
             // The small copy is enough to tell a flat photo from one on a model
             const small = await fetch(`${url}${THUMB_SUFFIX}`);
