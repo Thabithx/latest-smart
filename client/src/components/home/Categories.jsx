@@ -8,7 +8,7 @@ const TILES = [
    { label: 'Denims', slug: 'denims', photo: 'blue-denims' }
 ];
 
-/** The words between the hero film and the drop. */
+/** The words above the categories. */
 export function MenswearIntro() {
    return (
       <header className="lx-menswear">

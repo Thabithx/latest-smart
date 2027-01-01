@@ -76,8 +76,6 @@ export function Home() {
 
          <CampaignHero />
 
-         <MenswearIntro />
-
          <section className={riviera ? 'lx-collection lx-under-banner' : 'lx-collection'} aria-labelledby="lx-collection-title">
             {riviera ? (
                <DropBanner id="lx-collection-title" until={launch && shopDate(launch.endsAt)} linked />
@@ -106,6 +104,8 @@ export function Home() {
                <p className="lx-more"><Link to="/products" className="lx-link">View all {allProducts.length} pieces</Link></p>
             )}
          </section>
+
+         <MenswearIntro />
 
          <Categories />
 

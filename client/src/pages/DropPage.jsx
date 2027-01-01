@@ -20,7 +20,7 @@ export function DropPage() {
    return (
       <div className="lx-page">
          <Meta title={DROP.name} description={`${DROP.short} The story behind the new pieces at Latest Smart.`} />
-         <DropBanner as="h1" />
+         <DropBanner as="h1" cloth />
          <div className="lx-tale-open">
             {DROP.chapters.map((chapter) => (
                <section key={chapter.title}>

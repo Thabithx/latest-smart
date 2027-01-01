@@ -1187,6 +1187,7 @@ html[data-theme="crimson"] .lx-service-row img { filter: brightness(0) invert(0.
 .lx-card-frame, .lx-gallery .lx-card-frame, .lx-card-frame.lx-lit { margin-bottom: 0; }
 .lx-gallery .lx-card-text, .lx-grid .lx-card-text { padding: 12px var(--lx-edge) 26px; }
 .lx-category-name { padding-bottom: 26px; }
+.lx-collection + .lx-menswear { padding-top: 0; }
 .lx-search-inner, .lx-service-row, .lx-footer-end { max-width: none; }
 .lx-search-inner { padding-left: var(--lx-edge); padding-right: var(--lx-edge); }
 .lx-search-pieces { gap: 0; }
