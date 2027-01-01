@@ -19,11 +19,13 @@ connectDB()
       require('./utils/orderStock')
          .runOrderMaintenance()
          .catch((err) => console.warn('[orders] Maintenance failed:', err.message));
-      // Create any missing 640px product photo copies in the background, after startup settles
+      // In the background, after startup settles: create missing 640px photo copies, then match the size of flat photos
       setTimeout(() => {
-         require('./utils/imageVariants')
+         const images = require('./utils/imageVariants');
+         images
             .backfillProductThumbnails()
-            .catch((err) => console.warn('[images] Backfill failed:', err.message));
+            .then(() => images.evenOutProductPhotos())
+            .catch((err) => console.warn('[images] Photo upkeep failed:', err.message));
       }, 15000);
    })
    .catch(() => {});
