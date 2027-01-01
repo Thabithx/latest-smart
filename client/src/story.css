@@ -65,4 +65,4 @@ html:not([data-theme="white"]) .lx-story { background: var(--lx-stage); }
 .lx-hero h1 { font-size: clamp(38px, 4.8vw, 76px); line-height: 1.06; }
 
 /* The short description above "Menswear" */
-#root .lx-categories-line { margin-bottom: 18px; font-size: 18px; line-height: 1.45; text-wrap: balance; }
+#root .lx-menswear-line { margin-bottom: 18px; font-size: 18px; line-height: 1.45; text-wrap: balance; }

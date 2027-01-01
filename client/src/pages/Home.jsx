@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import Meta, { HOME_TITLE, HOME_DESCRIPTION } from '../components/ui/Meta';
 import { ProductCard } from '../components/ui/ProductCard';
 import { CampaignHero } from '../components/home/CampaignHero';
-import { Categories } from '../components/home/Categories';
+import { Categories, MenswearIntro } from '../components/home/Categories';
 import { PrivateClient } from '../components/home/PrivateClient';
 import { ClientService } from '../components/home/ClientService';
 import { DropBanner } from '../components/story/DropBanner';
@@ -75,6 +75,8 @@ export function Home() {
          />
 
          <CampaignHero />
+
+         <MenswearIntro />
 
          <section className={riviera ? 'lx-collection lx-under-banner' : 'lx-collection'} aria-labelledby="lx-collection-title">
             {riviera ? (

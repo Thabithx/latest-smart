@@ -1091,9 +1091,8 @@ html[data-theme="white"] .ls-storefront :is(.lx-header, .lx-menu) .lx-vip { heig
 .lx-hero { height: calc(100svh - 118px); }
 
 /* ---------- Categories: one row of pale tiles, named underneath ---------- */
-.lx-categories { padding: 88px 0 0; }
-.lx-categories-intro { max-width: 620px; margin: 0 auto 56px; padding: 0 24px; text-align: center; text-wrap: balance; font-size: 14px; line-height: 1.7; }
-.lx-categories-intro h2 { margin-bottom: 10px; font-size: 20px; font-weight: 600; }
+.lx-menswear { max-width: 620px; margin: 0 auto; padding: 88px 24px 56px; text-align: center; text-wrap: balance; font-size: 14px; line-height: 1.7; }
+.lx-menswear h2 { font-size: 20px; font-weight: 600; }
 .lx-categories nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 34px 2px; }
 .lx-categories nav a { display: block; }
 .lx-category-photo { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--lx-backdrop); }
@@ -1158,8 +1157,7 @@ html[data-theme="crimson"] .lx-service-row img { filter: brightness(0) invert(0.
   .lx-header-side > * > span:not(.lx-bag-icon), .lx-header-account { display: none; }
   .lx-header .lx-header-account { display: none; }
   .lx-hero { height: calc(100svh - 104px); }
-  .lx-categories { padding-top: 56px; }
-  .lx-categories-intro { margin-bottom: 36px; }
+  .lx-menswear { padding: 56px 24px 36px; }
   .lx-categories nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 2px; }
   .lx-category-name { padding-top: 14px; }
   .lx-gallery, .lx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 2px; }
@@ -1189,7 +1187,6 @@ html[data-theme="crimson"] .lx-service-row img { filter: brightness(0) invert(0.
 .lx-card-frame, .lx-gallery .lx-card-frame, .lx-card-frame.lx-lit { margin-bottom: 0; }
 .lx-gallery .lx-card-text, .lx-grid .lx-card-text { padding: 12px var(--lx-edge) 26px; }
 .lx-category-name { padding-bottom: 26px; }
-.lx-collection + .lx-categories { padding-top: 0; }
 .lx-search-inner, .lx-service-row, .lx-footer-end { max-width: none; }
 .lx-search-inner { padding-left: var(--lx-edge); padding-right: var(--lx-edge); }
 .lx-search-pieces { gap: 0; }
